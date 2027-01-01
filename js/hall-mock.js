@@ -145,6 +145,10 @@
 //                      &need=20 hits it takes, whoever helps; &fighters=N others help: with mock=N or more the strollers go to it, shoot and are heard on the line. &quiet: the month's messages are used up;
 //                      &monsterlost: what I tell, wash or ask the result of is done, but no answer arrives; &monsterlost=2: the first two only
 //                      Hall.mockMonster: { state, asked: every request there has been, win(), lose(), hit(n) (somebody else has), gray() (lost, an hour ago), none(), next(s) (one comes in s seconds), call() (an admin has pressed the button) }
+//   ?mock&garden&room=garden (or village)     the tiny blots (js/hall-blot-plan.js): js/hall-blot-data.js is answered from here, by the rules of updates/0145_tiny_blots.sql. &noblots: the option is off;
+//                      &blotfull: today's fruits have all been given; =3: all but three; &blotlost: the first answer does not arrive, what was asked is done all the same; =2: the first two; &nofruit: there are no fruits at all.
+//                      &blots=slow, bouncy or gold (js/hall-blots.js puts one right before me): whichever is caught is one of that kind then, and its turn is not looked at.
+//                      Hall.mockBlots: { asked: every request there has been, caught: [{ zone, lane, turn, kind, fruits, at }], daily(n): so many of today's fruits are left }
 //   ?mock&draw          drawings made in the hall (js/hall-draw-plan.js): js/hall-draw-mock.js says what there is
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
@@ -221,7 +225,7 @@
     if (H.shopsPlan) startShops(params, settings, () => (guest ? '' : me.id), items);
     if (H.workshopPlan) startWorkshop(params, settings, () => (guest ? '' : me.id), items);
     if (H.mockCats) startCats(params, settings, () => (guest ? '' : me.id), items, key => own(key));
-    settings.folkEnabled = !!H.folkPlan && !params.has('nofolk'); if (H.talePlan) startNear(params, settings, () => (guest ? '' : me.id), items, key => own(key)); if (settings.folkEnabled) startFolk(params, settings, () => (guest ? '' : me.id), fresh); if (H.waterPlan) startWater(params, settings, () => (guest ? '' : me.id)); if (H.monsterPlan) startMonster(params, settings, () => (guest ? '' : me.id));
+    settings.folkEnabled = !!H.folkPlan && !params.has('nofolk'); if (H.talePlan) startNear(params, settings, () => (guest ? '' : me.id), items, key => own(key)); if (settings.folkEnabled) startFolk(params, settings, () => (guest ? '' : me.id), fresh); if (H.waterPlan) startWater(params, settings, () => (guest ? '' : me.id)); if (H.monsterPlan) startMonster(params, settings, () => (guest ? '' : me.id)); if (H.blotPlan) startBlots(params, settings, () => (guest ? '' : me.id));
 
     // ---- what a snack helps with ----
     const POWER = { drink: 'paint', bite: 'treasure', sweet: 'grow' }, powers = new Map(), found = { left: 0, day: Number(params.get('day0') || 15), n: 0, done: new Map() }; settings.hallTreatPowers = !params.has('nopower') && !!H.powers;
@@ -469,6 +473,26 @@
     };
     // Whoever reloads has left; a round with nobody but the rivals of this page in it would keep the garden busy.
     window.addEventListener('pagehide', () => { load(); for (const r of rounds.filter(o => !o.done && o.players.some(p => p.id === myId()))) { rpc.water_leave(myId(), r); if (!here(r).some(p => !/^bot-/.test(p.id)) && rounds.includes(r)) drop(r); } save(); });
+  }
+
+  // ---------- the tiny blots, played ----------
+  // The rules of updates/0145_tiny_blots.sql.
+  function startBlots(params, settings, myId) {
+    const P = H.blotPlan, WORTH = { slow: 1, bouncy: 2, gold: 3 }, want = WORTH[params.get('blots')] ? params.get('blots') : null, caught = [], asked = []; settings.blotsEnabled = !params.has('noblots') && settings.gardenEnabled === true;
+    let losing = params.has('blotlost') ? Number(params.get('blotlost')) || 1 : 0, before = params.has('blotfull') ? Math.max(0, P.rules({ ...settings, gardenFruitEnabled: true }).daily - (Number(params.get('blotfull')) || 0)) : 0;
+    const given = () => before + caught.filter(c => c.at > Date.now() - 864e5).reduce((n, c) => n + c.fruits, 0), fail = (reason, more) => ({ ok: false, reason, ...more });
+    function blot_catch({ p_zone: zone, p_lane: lane, p_turn: turn }) {
+      if (!myId()) return fail('signin'); let c = caught.find(o => o.zone === zone && o.lane === lane && o.turn === turn);
+      if (!c) {
+        const r = P.rules(settings), now = Date.now(), t = P.turnAt(lane, now), last = Math.max(0, ...caught.map(o => o.at)) + P.GAP * 1000; if (!P.on(settings) || !r.daily) return fail('off');
+        if (!(zone >= 1) || (zone > 100 && settings.villageEnabled !== true) || (!want && (!(lane >= 0 && lane < r.most) || (turn !== t && turn !== t - 1)))) return fail('gone');
+        if (last > now) return fail('soon', { wait: Math.ceil((last - now) / 100) / 10 }); const kind = want || P.kindOf(zone, lane, turn, r.gold);
+        c = { zone, lane, turn, kind, fruits: Math.min(WORTH[kind], Math.max(0, r.daily - given())), at: now }; caught.push(c); if (c.fruits && H.mockFruit) H.mockFruit({ add: c.fruits });
+      }
+      return { ok: true, reason: c.fruits ? null : 'daily', fruits: c.fruits, have: H.mockFruit ? H.mockFruit({}) : 0 };
+    }
+    H.mockBlotServer = async (fn, args = {}) => { asked.push({ fn, ...args }); await new Promise(go => setTimeout(go, 120)); const a = blot_catch(args); if (losing > 0) { losing--; throw new Error('the answer was lost'); } return a; };
+    H.mockBlots = { asked, caught, daily(n) { before = 0; before = P.rules(settings).daily - n - given(); } };
   }
 
   // ---------- the blot that eats colours, played ----------

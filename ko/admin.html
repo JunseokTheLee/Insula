@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/kit.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/base.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/admin.css?v=20270102-004823">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/kit.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/base.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/admin.css?v=20270102-010701">
 </head>
 
 <body>
@@ -233,6 +233,7 @@
                 <tr data-flow="in folk"><th scope="row">주민의 고마움</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in water"><th scope="row">물총 싸움 상금</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in monster"><th scope="row">마을 몬스터 물리치기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in blot"><th scope="row">꼬마 얼룩 물들이기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in admin"><th scope="row">관리자의 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in other" hidden><th scope="row">그 밖<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
               </tbody>
@@ -1365,6 +1366,25 @@
               </div>
             </div>
 
+            <div data-group="games" class="admin-option-card" id="adminBlotsCard" hidden>
+              <h3><span class="hi hi-monster" aria-hidden="true"></span>꼬마 얼룩</h3>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="blotsEnabled" disabled> <strong>꼬마 얼룩</strong> &mdash; 색을 잃은 작은 얼룩이 정원과 아뜰리에 마을에 가끔 나타나 통통 뛰어다닙니다. 물총으로 두세 번 맞히면 알록달록해져 기뻐하며 그림열매를 남깁니다. 느린 얼룩은 1개, 통통 튀는 얼룩은 2개, 드문 황금 얼룩은 3개입니다. 누구에게나 같은 곳에 보이지만 내가 맞힌 얼룩은 내 화면에서만 사라집니다. 로그인하지 않은 손님도 함께 놀 수 있고 열매는 회원만 받습니다. 우리의 정원이 켜져 있어야 하고, DB 업데이트 <code>0145 tiny_blots</code> 가 적용되면 스스로 켜집니다. <em>(기본: 꺼짐)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminBlotsMost">정원 한 구역이나 마을 하나에 <strong>한꺼번에 나타날 수 있는 수</strong>: 0~5마리. 나타나지 않을 때도 있습니다. 0 이면 나타나지 않습니다. <em>(기본: 3)</em></label>
+                <div class="admin-range"><input id="adminBlotsMost" type="number" min="0" max="5" step="1" data-setting="blotsMost" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminBlotsGold"><strong>황금 얼룩</strong>이 나올 확률(%): 0~50. <em>(기본: 5)</em></label>
+                <div class="admin-range"><input id="adminBlotsGold" type="number" min="0" max="50" step="1" data-setting="blotsGold" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminBlotsDaily">한 회원이 24시간에 얼룩에게서 받는 <strong>그림열매</strong>: 0~100개. 다 받은 뒤에도 얼룩과 놀 수는 있습니다. 0 이면 열매를 주지 않습니다. <em>(기본: 10)</em></label>
+                <div class="admin-range"><input id="adminBlotsDaily" type="number" min="0" max="100" step="1" data-setting="blotsDaily" disabled></div>
+              </div>
+            </div>
+
             <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-people" aria-hidden="true"></span>네트워크</h3>
               <div class="admin-setting admin-setting-range">
@@ -1771,27 +1791,27 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20270102-004823"></script>
-<script src="/js/i18n/ko.js?v=20270102-004823"></script>
-<script src="/js/common.js?v=20270102-004823"></script>
-<script src="/js/auth.js?v=20270102-004823"></script>
-<script src="/js/guest.js?v=20270102-004823"></script>
-<script src="/js/notifications.js?v=20270102-004823"></script>
-<script src="/js/push.js?v=20270102-004823"></script>
-<script src="/js/color-engine.js?v=20270102-004823"></script>
-<script src="/js/matching.js?v=20270102-004823"></script>
-<script src="/js/admin-roles.js?v=20270102-004823"></script>
-<script src="/js/admin-fruits.js?v=20270102-004823"></script>
-<script src="/js/admin-db.js?v=20270102-004823"></script>
-<script src="/js/admin-cats.js?v=20270102-004823"></script>
-<script src="/js/admin-recent.js?v=20270102-004823"></script>
-<script src="/js/admin-steps.js?v=20270102-004823"></script>
-<script src="/js/admin-monster.js?v=20270102-004823"></script>
-<script src="/js/hall-draw-plan.js?v=20270102-004823"></script>
-<script src="/js/hall-draw-ink.js?v=20270102-004823"></script>
-<script src="/js/admin-drawings.js?v=20270102-004823"></script>
-<script src="/js/admin-deploys.js?v=20270102-004823"></script>
-<script src="/js/admin.js?v=20270102-004823"></script>
+<script src="/js/supabase-client.js?v=20270102-010701"></script>
+<script src="/js/i18n/ko.js?v=20270102-010701"></script>
+<script src="/js/common.js?v=20270102-010701"></script>
+<script src="/js/auth.js?v=20270102-010701"></script>
+<script src="/js/guest.js?v=20270102-010701"></script>
+<script src="/js/notifications.js?v=20270102-010701"></script>
+<script src="/js/push.js?v=20270102-010701"></script>
+<script src="/js/color-engine.js?v=20270102-010701"></script>
+<script src="/js/matching.js?v=20270102-010701"></script>
+<script src="/js/admin-roles.js?v=20270102-010701"></script>
+<script src="/js/admin-fruits.js?v=20270102-010701"></script>
+<script src="/js/admin-db.js?v=20270102-010701"></script>
+<script src="/js/admin-cats.js?v=20270102-010701"></script>
+<script src="/js/admin-recent.js?v=20270102-010701"></script>
+<script src="/js/admin-steps.js?v=20270102-010701"></script>
+<script src="/js/admin-monster.js?v=20270102-010701"></script>
+<script src="/js/hall-draw-plan.js?v=20270102-010701"></script>
+<script src="/js/hall-draw-ink.js?v=20270102-010701"></script>
+<script src="/js/admin-drawings.js?v=20270102-010701"></script>
+<script src="/js/admin-deploys.js?v=20270102-010701"></script>
+<script src="/js/admin.js?v=20270102-010701"></script>
 
 </body>
 </html>

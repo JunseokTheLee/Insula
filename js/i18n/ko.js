@@ -480,6 +480,12 @@ const T = {
   monsterPrize: '그림열매 {n}개를 받았어요!', monsterPrizeFew: '그림열매는 {n}번 이상 맞히면 받아요. 다음에 또 함께해요', monsterPrizeLate: '이번 열매를 받는 시간은 지났어요. 다음에 또 함께해요', monsterWorks: '함께 쓴 그림의 색', monsterSeeWork: '{title}, {name}. 크게 보기',
   monsterJoin: '함께 물리쳐 볼까요?', monsterJoinText: '로그인하면 물총을 들고 함께할 수 있어요. 구경은 지금처럼 계속할 수 있어요.', monsterJoinWash: '로그인하면 물총으로 얼룩을 씻어 마을의 색을 되찾을 수 있어요. 둘러보기는 지금처럼 계속할 수 있어요.', monsterJustLook: '더 구경할래요', monsterSignUp: '로그인하기',
   monsterBell: '먹보\u00a0얼룩 알림', monsterBellNote: '켜 두면 먹보\u00a0얼룩이 마을에 올 때 알림을 보내요',
+  // the tiny blots (js/hall-blot-ui.js)
+  blotArm: '물총 들기', blotStop: '물총 내려놓기', blotSeek: '가까운 꼬마\u00a0얼룩 쪽 보기', blotTitle: '꼬마\u00a0얼룩을 물들여요', blotKind: '물감을 맞아도 아프지 않아요. 잃었던 색이 돌아와서 좋아해요.',
+  blotHow1: '물감 채우기', blotHow1Text: '떨어지면 그림 앞에 서요. 한 점에 {n}발씩 차요', blotHow2: '물감 쏘기', blotHow2Text: '가까이 가서 큰 단추를 눌러요. 두세 번이면 돼요', blotHow3: '그림열매 받기', blotHow3Text: '색이 돌아오면 기뻐하며 그림열매를 줘요', blotHow4: '색 되찾기', blotHow4Text: '알록달록 색이 돌아오면 폴짝 뛰며 기뻐해요',
+  blotEmpty: '그림 앞에 서면 물감이 채워져요', blotFull: '물감이 가득 찼어요', blotNone: '걷다 보면 꼬마\u00a0얼룩을 만날 수 있어요',
+  blotFruit: '꼬마\u00a0얼룩이 그림열매 {n}개를 주고 갔어요', blotFruits: '꼬마\u00a0얼룩이 그림열매 {n}개를 주고 갔어요', blotDaily: '꼬마\u00a0얼룩이 기뻐해요! 오늘 그림열매는 벌써 넉넉히 받았어요', blotLost: '꼬마\u00a0얼룩이 기뻐해요! 열매 소식은 아직 안 왔어요',
+  blotGlad1: '알록달록해진 꼬마\u00a0얼룩이 기뻐해요!', blotGlad2: '색을 되찾은 꼬마\u00a0얼룩이 폴짝 뛰어요', blotGlad3: '꼬마\u00a0얼룩이 고맙다고 깡충거려요',
   hallStoryName: '위보 이야기', hallStory1: '위보에 오신 것을 환영해요. 여기 걸린 그림은 모두 실제 작가들의 작품이에요', hallStory2: '장애가 있는 작가와 없는 작가가 구분 없이 나란히 함께해요',
   hallStory3: '그림 앞에 서면 그 색이 내게 스며들고, 그\u00a0색으로 정원에 꽃을 피워요', hallStory3Plain: '그림 앞에 서면 그 색이 내게 스며들어요', hallStoryLearn: '둘러보는 법 배우기', hallStoryAlone: '혼자 둘러볼게요', hallStoryMore: '소개 더 읽기',
   hallGuideYes: '배워 볼래요', hallGuideKnow: '이미 알아요', hallGuideSkip: '건너뛰기', hallGuideNext: '다음', hallGuideShow: '대신 보여 주기',
