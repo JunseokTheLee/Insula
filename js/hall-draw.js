@@ -52,6 +52,8 @@
     const { make, icon, button, dialog, endDialog, still } = H.ui, { world, actors, sound, settings, reduced, say, mount } = h, ink = H.drawInk, m = actors.me;
     const gallery = () => !!(D().gallery && D().gallery(settings) && R().build), ateliers = settings.atelierEnabled === true || !!H.mockAtelier;
     const guard = f => { try { return f(); } catch (e) { console.error('hall draw error:', e); return null; } };
+    // The site's own line, above everything; long enough to be read.
+    const flash = text => { toast(text); const t = document.getElementById('toast'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), Math.max(2200, 1400 + text.length * 75)); };
     const play = (name, ...how) => guard(() => sound.play(name, ...how));
     let room = null, here = 0, den = null, turn = 0;            // here: which gallery I am in · den: the atelier I am in
     let list = [], seen = false, failed = 0, retry = 0;         // the drawings that hang here; seen: that is known
@@ -142,7 +144,7 @@
       } catch (e) { console.error('hall draw error:', e); tellNow('error'); } finally { clearTimeout(slow); opening = false; }
     }
     // (Over the book what is said below could not be read.)
-    const tellNow = reason => { if (own1()) toast(tr('drawFailed')); else sorry(reason); };
+    const tellNow = reason => { if (own1()) flash(tr('drawFailed')); else sorry(reason); };
     const own1 = () => !!(view && view.isOpen) || card.open, others = () => h.anyOpen() && !own1();
     async function strokesOf(d) { const text = d.ink || (await inkOf(d)); return text ? Promise.resolve(ink.read(text)).catch(() => null) : null; }
     async function inkOf(d) { if (d.ink) return d.ink; const got = await Promise.resolve(D().ink([d.id])).catch(() => null), text = got && got.get(d.id); if (text) d.ink = text; return text || null; }
@@ -187,25 +189,25 @@
     }
     function known(one, text) { if (own && own.by === one.by) own.r = { ...own.r, draft: text ? { ink: text, at: Date.now() } : null }; }
     async function forget() { try { await D().keepDraft([]); } catch (e) { /* it lies there until the next one */ } }
-    async function drop() { const r = await Promise.resolve(D().dropDraft()).catch(() => ({ ok: false })); if (!r.ok) { toast(tr('drawFailed')); return false; } await forget(); if (own) own.r = { ...own.r, draft: null }; easel(); return true; }
+    async function drop() { const r = await Promise.resolve(D().dropDraft()).catch(() => ({ ok: false })); if (!r.ok) { flash(tr('drawFailed')); return false; } await forget(); if (own) own.r = { ...own.r, draft: null }; easel(); return true; }
 
     const NOT = { full: 'drawFull', empty: 'drawEmpty', big: 'drawBig' };
     // ticket: the same one until there is an answer, so that a lost one does not make two of it.
     async function complete(text, ticket) {
-      const r = await Promise.resolve(D().finish(text, ticket)).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); if (!r.ok || !r.drawing) { toast(tr(NOT[r.reason] || 'drawNotFinished', { n: (own && own.r.keep) || settings.drawKeep || 100 })); return null; }
+      const r = await Promise.resolve(D().finish(text, ticket)).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); if (!r.ok || !r.drawing) { flash(tr(NOT[r.reason] || 'drawNotFinished', { n: (own && own.r.keep) || settings.drawKeep || 100 })); return null; }
       const d = { ...r.drawing, ink: r.drawing.ink || text, mine: true }; await forget(); if (own) own.r = { ...own.r, draft: null, drawings: [d, ...own.r.drawings.filter(k => k.id !== d.id)] }; return d;
     }
     async function finish(one, strokes) {
-      if (one.over || one.finishing) return false; if (!strokes.length) { toast(tr('drawEmpty')); return false; } if (me.id !== one.by) { toast(tr('drawFailed')); return false; }
+      if (one.over || one.finishing) return false; if (!strokes.length) { flash(tr('drawEmpty')); return false; } if (me.id !== one.by) { flash(tr('drawFailed')); return false; }
       one.finishing = true; one.over = true;
       try {
         await one.saving; const w = await ink.write(strokes); if (!one.ticket || one.ticket.ink !== w.ink) one.ticket = { ink: w.ink, id: crypto.randomUUID() };
         const d = await complete(w.ink, one.ticket.id); if (!d) { one.over = false; return false; }
         one.done = d; setTimeout(() => { if (session === one && pad.isOpen) shut(); }, 900); return true;
-      } catch (e) { console.error('hall draw error:', e); one.over = false; toast(tr('drawNotFinished')); return false; } finally { one.finishing = false; }
+      } catch (e) { console.error('hall draw error:', e); one.over = false; flash(tr('drawNotFinished')); return false; } finally { one.finishing = false; }
     }
     // The draft goes into the book as it is, to make room for another one.
-    async function putByItself(strokes) { try { const w = await ink.write(strokes); return !!await complete(w.ink, crypto.randomUUID()); } catch (e) { toast(tr('drawNotFinished')); return false; } }
+    async function putByItself(strokes) { try { const w = await ink.write(strokes); return !!await complete(w.ink, crypto.randomUUID()); } catch (e) { flash(tr('drawNotFinished')); return false; } }
 
     async function closed(one) {
       if (session !== one) return; session = null; unarm(); h.uncover();
@@ -227,7 +229,7 @@
       }
     }
     // (Something is said where it can be read: over a card or the large view that is the site's own line.)
-    const word = (text, s = 5) => { if (own1()) toast(text); else say(text, s); };
+    const word = (text, s = 5) => { if (own1()) flash(text); else say(text, s); };
     const update1 = (d, more) => { Object.assign(d, more); if (own) { const k = own.r.drawings.find(q => q.id === d.id); if (k && k !== d) Object.assign(k, more); } const q = list.find(q => q.id === d.id); if (q && q !== d) Object.assign(q, more); };
     async function places(d, size) {
       const s = den && den.mine ? den.state : await (async () => { const r = await Promise.resolve(H.atelierData.mine()).catch(() => null); return r && r.ok ? r.state : null; })(); if (!s) return null;
@@ -285,7 +287,7 @@
       if (!allowed('drawReport', d.id) || d.mine) return; const at = turn;
       const why = await choose({ title: tr('drawReport'), text: tr('drawReportText'), list: P.WHYS.map(id => ({ id, text: tr(WHY[id] || 'drawWhyOther') })) }); if (!why) return;
       const r = await Promise.resolve(D().report(d.id, why)).catch(() => ({ ok: false, reason: 'error' })); if (!r.ok && !['already', 'gone', 'many'].includes(r.reason)) { word(tr('drawFailed')); return; }
-      if (at === turn) gone(d); toast(tr(r.reason === 'many' ? 'drawReportMany' : 'drawReported'));
+      if (at === turn) gone(d); flash(tr(r.reason === 'many' ? 'drawReportMany' : 'drawReported'));
     }
 
     // ==================== looking ====================
@@ -304,7 +306,7 @@
     async function dropAsked() { if (await choose({ title: tr('drawRemove'), text: tr('drawRemoveSureText'), pic: own && own.r.draft ? await Promise.resolve(ink.paint(own.r.draft.ink, 320, {})).catch(() => null) : null, list: [{ id: 'no', text: tr('drawRemoveNo'), main: true }, { id: 'yes', icon: 'close', text: tr('drawRemoveYes') }] }) === 'yes' && await drop()) word(tr('drawRemoved')); }
     // One thing at a time: what is pressed asks the database.
     let busy = false;
-    async function once(f) { if (busy) return; busy = true; try { await f(); } catch (e) { console.error('hall draw error:', e); toast(tr('drawFailed')); } finally { busy = false; } }
+    async function once(f) { if (busy) return; busy = true; try { await f(); } catch (e) { console.error('hall draw error:', e); flash(tr('drawFailed')); } finally { busy = false; } }
     function look(d) {
       if (!d || !ready() || h.anyOpen() || !theView()) return; inBook = false; h.cover();
       view.open(d, { list: list.slice().sort((a, b) => (a.slot || 0) - (b.slot || 0)), acts, onGone: off, onSignIn: (what, q = view.debug && view.debug.now && view.debug.now.d) => allowed('drawFlower', (q || d).id), onClose: () => { unarm(); h.uncover(); } });
