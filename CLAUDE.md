@@ -386,7 +386,7 @@ $1(common.js)로 받는다.** Supabase 는 응답을 기본 1,000행에서 조�
       - 도구는 연필·붓·물감·크레용·파스텔·지우개다. 번호(`drawPlan.TOOLS`)가 저장되므로 새 도구는 맨 끝에만 더하고, 화면 순서는 `js/hall-draw-pad.js` 의 `TOOLS` 가 따로 정한다(지우개가 늘 마지막). 시험: `&pastel[=N]`.
       - 좋아요·순위·인기순은 넣지 않는다(꽃만, 받은 수는 작가만 본다). 그린 그림은 모자이크·작가 방·포트폴리오·게임·정원 물감·옷 무늬·전시장 사진에 들어가지 않는다. 전시장 방을 가릴 때 `room.kind === 'gallery'` 를 함께 보고, 그곳의 그림은 `actors.me.art` 가 아니라 `draw.gaze` 로 묻는다.
       - **이젤 도움말**(2027.1.1 사용자 지시): "그림 그리기" 단추가 나온 동안 방 이름 아래 말풍선(`.halldr-tip`)으로 알린다. 그려 본 회원에게는 이 브라우저에서 세 번까지만 나온다(`weavo.draw.tips`).
-      - 작은 집의 자리(`drawPlan.HOUSE`)는 집터·공용 자리·몬스터의 길·이젤과 겹치지 않게 잰 곳이다. 그림판이 열려 있는 동안 3D 는 그리지 않는다.
+      - 작은 집의 자리(`drawPlan.HOUSE`)는 정원으로 가는 문 옆 돌담 앞이며, 집터 10곳과 공용 자리 20곳이 모두 찬 상태로 잰 곳이다. 옮기거나 키우면 `V.LOTS` 와 다시 잰다 — 처음에는 빈 마을에서 재어 7번 집과 겹쳤다. 그림판이 열려 있는 동안 3D 는 그리지 않는다.
       - 시험: `?mock&garden&atelier=3&village=3&draw=6`, `&draft`, `&gallery=N`, `&room=gallery`, `&drawfull`, `&drawhidden`, `&drawlost`, `&nodraw`, `Hall.mockDraw`.
     - 단추는 한 줄에 최대 3개이고, 아뜰리에 안에서는 한 자리를 "꾸미기"·"사진 찍기"를 위해 비워 둔다(`offers`, js/hall.js — 간식이 있으면 선물 단추가 그 자리를 양보한다). 시험: `?mock=2&garden=full&atelier=3&room=atelier`(`=2…5`·`=full`), 남의 방 `&room=atelier-bot-0`(bot-1 은 닫힘).
   - **우리의 정원** (2026.12.24 사용자 승인, `js/hall-garden*.js`·`js/hall-plants*.js`·`css/hall-garden.css`; 파일별 약속은 `js/hall-garden-plan.js` 머리 주석) — 서로 다른 그림 `gardenWorks`(5)점 앞에 `gardenSeconds`(5)초씩 머물면 몸이 물감으로 차고, 메인 룸의 아치문으로 나가 정원에 새싹을 심거나 내 식물을 한 단계 키운다. 붓고 나면 몸은 크림색이 되고 같은 그림의 색도 다시 받는다. **정원이 켜져 있으면 몸의 색은 조각이불이 아니라 물감 물결이고, 예전에 모은 조각이불 색은 지우지 않고 그대로 저장해 둔다**(`garden.quilt`, hall.js `keep()`) — 옵션을 끄면 되돌아온다.
