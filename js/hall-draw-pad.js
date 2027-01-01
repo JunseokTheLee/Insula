@@ -8,7 +8,7 @@
 //                                     offers to try again or to go all the same. leaving true: the page is going away or out of sight: nobody waits
 //        onDone(strokes) -> Promise<bool>      "finished". The pad is locked meanwhile, so that whoever wants to ask something can. true: it closes by itself. false: it stays as it is
 //        onClose()                             once, however it was closed
-//   pad.close() -> Promise       saves once if need be and is gone, whatever became of that (this browser has the drawing, too) · pad.back() -> true: something inside was open and is shut now
+//   pad.close() -> Promise       saves once if need be (leaving: true, for no card will ask again) and is gone, whatever became of that (this browser has the drawing, too) · pad.back() -> true: something inside was open and is shut now
 //   pad.isOpen · pad.debug (localhost)
 //
 // HOW IT STAYS QUICK. Under the finger only ONE canvas is ever drawn on, a few points at a time, once a frame. There are two: the whole sheet, as large as it is on the screen, and, while
@@ -74,9 +74,9 @@
         <div class="halldr-kinds" role="group" aria-label="${escapeHtml(tr('drawPadTools'))}">${TOOLS.map(t => `<button type="button" class="halldr-kind" data-tool="${t}" aria-pressed="false">${hi('d-' + t)}<span>${escapeHtml(tr('drawPadTool_' + t))}</span></button>`).join('')}</div>
         <div class="halldr-wide"><div class="halldr-widths" role="group" aria-label="${escapeHtml(tr('drawPadWidths'))}">${[0, 1, 2].map(i => btn('halldr-width', tr('drawPadWidth_' + i), `data-width="${i}" aria-pressed="false"`, '<i></i>')).join('')}</div>
           <button type="button" class="h-btn small soft halldr-swap" hidden></button></div>
-        <div class="halldr-colors base" role="group" aria-label="${escapeHtml(tr('drawPadBase'))}"></div>
         <p class="halldr-label" aria-hidden="true">${escapeHtml(tr('drawPadGathered'))}</p>
         <div class="halldr-colors mine" role="group" aria-label="${escapeHtml(tr('drawPadGathered'))}"></div>
+        <div class="halldr-colors base" role="group" aria-label="${escapeHtml(tr('drawPadBase'))}"></div>
       </div>
       <div class="halldr-stage">
         <canvas class="halldr-sheet" role="img"></canvas>
@@ -235,9 +235,10 @@
 
     // ==================== the buttons ====================
     const swatch = (c, name) => `<button type="button" class="halldr-color" data-color="${c}" style="--c:${c}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}" aria-pressed="false"></button>`;
+    // The colours I have gathered come first, where there is no room for both, too.
     function colours() {
       const extra = [...used()].filter(c => !BASE.includes(c) && !gathered.includes(c)), mine = [...gathered, ...extra]; $('.halldr-colors.base').innerHTML = BASE.map((c, i) => swatch(c, names[i] || c)).join(''); $('.halldr-colors.mine').innerHTML = mine.map((c, i) => swatch(c, tr('drawPadGatheredOne', { n: i + 1 }))).join('');
-      if (!BASE.includes(pen.color) && !mine.includes(pen.color)) pen.color = BASE[0]; swapBtn.hidden = !mine.length; pen.mine = mine.includes(pen.color); el.classList.toggle('has-mine', !!mine.length);
+      if (!BASE.includes(pen.color) && !mine.includes(pen.color)) pen.color = BASE[0]; swapBtn.hidden = !mine.length; pen.mine = !!mine.length; el.classList.toggle('has-mine', !!mine.length);
     }
     function rows() {
       for (const b of el.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === pen.tool)); for (const b of el.querySelectorAll('[data-width]')) b.setAttribute('aria-pressed', String(+b.dataset.width === pen.width[pen.tool]));
@@ -323,11 +324,13 @@
         gathered = [...new Set((o.palette || []).filter(isHex).map(c => c.toLowerCase()))].filter(c => !BASE.includes(c)).slice(0, P.GATHERED); view.z = 1; room.w = room.h = 0; hinted = true; try { hinted = Number(localStorage.getItem(KEY + '.hint')) >= 3; } catch (e) { /* shown every time */ }
         el.setAttribute('aria-label', o.title || tr('drawPadTitle')); colours(); el.hidden = false; document.documentElement.classList.add('drawing'); addEventListener('keydown', key, true); addEventListener('keyup', key, true); watch.observe(stage); layout(); rows(); words(); el.focus({ preventScroll: true });
         // As large as it is on this screen, whichever way the phone is held; no larger than the phone can bear.
-        const side = clamp(ceil(max(room.s * SIDE, min(innerWidth, innerHeight) - 14) * room.d / 2) * 2, 1024, MOST); base = surface(Ink, paper, side, side); eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); warm(base); if (strokes.length) await repaint(); else base.ready = true; if (mark1 !== turn) return; rows(); idle(300);
+        const side = clamp(ceil(max(room.s * SIDE, min(innerWidth, innerHeight) - 14) * room.d / 2) * 2, 1024, MOST); base = surface(Ink, paper, side, side); eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); warm(base);
+        // (the glass, too, has its layers from now on, as large as the stage)
+        Object.assign(glass.style, { left: 0, top: 0, width: room.w + 'px', height: room.h + 'px' }); pane.style.transform = 'translate3d(0,0,0)'; pane.width = pane.height = 8; pane.getContext('2d').fillRect(0, 0, 1, 1); if (strokes.length) await repaint(); else base.ready = true; if (mark1 !== turn) return; rows(); idle(300);
         // … and the one for what is enlarged, once it is quiet.
         for (const [ms, k] of [[900, 2], [1500, 5]]) setTimeout(() => { if (mark1 === turn && open && !live && !lens) try { const f = surface(Ink, document.createElement('canvas'), 32, 32, { x: 0, y: 0, k }); if (f.sharp) warm(f); f.dispose(); } catch (e) { /* made when it is needed */ } }, ms);
       },
-      async close() { if (!open) return; letGo(true); const mark1 = turn, late = slow(); hideCard(); lock(true); if (keptRev !== rev) keep(); await Promise.race([save(false), wait(4000)]); clearTimeout(late); if (mark1 === turn) shut(); },
+      async close() { if (!open) return; letGo(true); const mark1 = turn, late = slow(); hideCard(); lock(true); if (keptRev !== rev) keep(); await Promise.race([save(true), wait(4000)]); clearTimeout(late); if (mark1 === turn) shut(); },
       back() { if (!open) return false; if (card.classList.contains('on') && !card.querySelector('.halldr-acts').hidden) { answer('stay'); return true; } return locked; },
       get isOpen() { return open; }, el,
       get debug() { return { strokes, ahead, view, room, get base() { return base; }, get lens() { return lens; }, get live() { return live; }, get pinch() { return pinch; }, get full() { return guess(); }, get pieces() { return [base, lens].map(f => f && [f.states.length, round(f.bytes / 1e5) / 10]); }, pen, step, zoomAt, get rev() { return [rev, keptRev, savedRev]; } }; },

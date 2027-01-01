@@ -804,7 +804,7 @@ const T = {
   drawPadWidth_0: 'Thin',
   drawPadWidth_1: 'Medium',
   drawPadWidth_2: 'Thick',
-  drawPadBase: 'Basic colors',
+  drawPadBase: 'Basics',
   drawPadGathered: 'My colors',
   drawPadGatheredOne: 'Color I gathered, {n}',
   drawPadColors: 'Dark brown|Brown|Clay|Apricot|Milk|Red|Coral|Orange|Yellow|Light green|Green|Aqua|Blue|Navy|Purple|Pink',
