@@ -183,6 +183,12 @@
           <p class="admin-help admin-settings-unavailable" id="adminMonsterUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>0140 monster</code> 를 적용하세요.</p>
           <div id="adminMonsterBody" style="display:none;">
             <p class="admin-help admin-settings-unavailable" id="adminMonsterOff" style="display:none;">마을 몬스터가 꺼져 있어 지금은 나타나지 않습니다("사이트 옵션 → 미니 게임").</p>
+            <div class="admin-toolbar">
+              <button type="button" class="h-btn small main" id="adminMonsterCall" disabled>3분 뒤에 나타나게 하기</button>
+              <a class="h-btn small" id="adminMonsterGo" href="/ko/hall?monster" style="display:none;">마을로 가기</a>
+              <span class="admin-help" id="adminMonsterNow"></span>
+            </div>
+            <p class="admin-sub">누르면 바다에 그림자가 바로 나타나고, 3분 뒤 마을에 올라옵니다. 하루에 정해진 횟수와는 따로 셉니다.</p>
             <div class="admin-usage" id="adminMonsterTiles"></div>
             <p class="admin-sub" id="adminMonsterMore"></p>
           </div>
@@ -1271,7 +1277,7 @@
                 <label><input type="checkbox" data-setting="monsterPush" disabled> <strong>알림</strong> &mdash; 나타나면 회원 모두에게 알립니다. 회원은 전시장 메뉴에서 이 알림만 끌 수 있습니다. <em>(기본: 켜짐)</em></label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminMonsterPerDay">하루에 나타나는 <strong>횟수</strong>: 2 는 낮과 저녁, 1 은 저녁에만, 0 은 나타나지 않음. <em>(기본: 2)</em></label>
+                <label for="adminMonsterPerDay">하루에 나타나는 <strong>횟수</strong>: 2 는 낮과 저녁, 1 은 저녁에만, 0 은 저절로 나타나지 않음(대시보드의 단추로는 부를 수 있음). <em>(기본: 2)</em></label>
                 <div class="admin-range"><input id="adminMonsterPerDay" type="number" min="0" max="2" step="1" data-setting="monsterPerDay" disabled></div>
               </div>
               <div class="admin-setting admin-setting-range">
