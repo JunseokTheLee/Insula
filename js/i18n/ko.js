@@ -859,7 +859,7 @@ const T = {
   drawShown: '마을 전시장에 전시했어요', drawShowMany: '한 번에 {n}점까지 전시할 수 있어요. 한 점을 내리고 전시해 주세요', drawShowFull: '지금은 전시장에 빈자리가 없어요. 나중에 다시 해 주세요', drawBlocked: '이 계정은 지금 그림을 전시하거나 걸 수 없어요', drawWithdraw: '전시장에서 내리기', drawWithdrawn: '전시장에서 내려 그림책에 두었어요',
   drawCopy: '이어서 새로 그리기', drawRemoveAct: '그림 지우기', drawRemove: '이 그림을 지울까요?', drawRemoveText: '그림책에서도, 걸어 둔 곳에서도 사라져요.', drawRemoveYes: '지우기', drawRemoveNo: '그대로 두기', drawRemoveSure: '정말 지울까요?', drawRemoveSureText: '지운 그림은 되돌릴 수 없어요.', drawRemoveLast: '네, 지울게요', drawRemoved: '그림을 지웠어요',
   drawFlower: '꽃 놓기', drawFlowerNear: '그림 앞에 가면 꽃을 놓을 수 있어요', drawFlowerMine: '내 그림에는 꽃을 놓을 수 없어요', drawFlowerAlready: '오늘은 이 그림에 꽃을 놓았어요', drawFlowered: '그림 앞에 꽃을 놓았어요',
-  drawHidden: '지금 확인하고 있는 그림이 있어요. 확인이 끝나면 다시 전시할 수 있어요', drawGone: '이 그림은 이제 볼 수 없어요', drawReportMany: '오늘은 충분히 알려 주셨어요. 이 그림은 이제 보이지 않게 할게요',
+  drawHidden: '신고된 그림을 확인하고 있어서 지금은 새로 걸 수 없어요. 늦어도 3일 뒤에는 다시 걸 수 있어요', drawGone: '이 그림은 이제 볼 수 없어요', drawReportMany: '오늘은 충분히 알려 주셨어요. 이 그림은 이제 보이지 않게 할게요',
   drawReport: '신고하기', drawReportText: '어떤 점이 걱정되나요? 누가 알렸는지는 그린 사람에게 알리지 않아요.', drawReported: '알려 주셔서 고마워요. 확인할게요', drawWhySexual: '성적인 그림이에요', drawWhyHate: '누군가를 미워하거나 괴롭혀요', drawWhyViolence: '잔인하거나 무서워요', drawWhyPrivate: '개인 정보가 보여요', drawWhyCopied: '다른 사람의 그림을 베꼈어요', drawWhyOther: '다른 까닭이 있어요',
   drawGallery: '마을 전시장', drawGalleryN: '마을 전시장 {n}', drawGalleryPlate: '직접 그린 그림', drawGalleryFailed: '그림을 아직 불러오지 못했어요. 나갔다가 다시 들어와 주세요',
   drawHintEasel: '이젤 앞이에요. 그림을 그려 볼까요?', drawHintEaselOld: '그리던 그림이 기다리고 있어요', drawHintNear: '그림을 누르면 크게 볼 수 있어요', drawHintGallery: '여기 그림은 모두 전시장에 온 분들이 직접 그렸어요', drawHintEmpty: '아직 빈 벽이에요. 내 그림을 첫 번째로 걸어 볼까요?', drawHintEmptyGuest: '아직 빈 벽이에요. 곧 그림이 걸릴 거예요',

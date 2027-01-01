@@ -12,7 +12,10 @@
 //                    is new is written. The strokes must not be changed afterwards, an undone one left out and not emptied. [] is an empty sheet, not none
 //   saveDraft(ink)   also at, kept; the same ink twice in a row is asked only once. At most once in two seconds: of several that wait the last is sent, and all of them get its answer.
 //                    reason 'empty' | 'big' | 'full' (there is another drawing on the easel, from another device, and no room for it in the book: this one stays in this browser)
-//   dropDraft()      throws away the one that draft() has given, or that has been saved since, and no other
+//   dropDraft()      throws away the one that draft() has given, or that has been saved since, and no other. { empty: true }: because everything on it has been undone; when there is
+//                    something on the sheet by then, that stays in this browser
+//   finish(ink)      needs no ticket: the same strokes are one drawing, on whatever device they are finished, until it is thrown away. Then there is only one, and it is the answer
+//                    (also hung or on show already, when a copy has been finished without a change). What is on the sheet beyond this ink stays there as the draft
 //   mine(anew)       also blocked: I may draw and keep but not show (profiles.upload_blocked), exhibited: I have shown one before, so I need not be told again what that means.
 //                    Remembered for five minutes and put right with every answer of the others; mine(true) asks. drawings: newest first. The draft is brought along once only
 //   Drawing          also stays: an admin has looked at it and it stays hidden (hidden is true then as well). flowers: of all time; null for those of others
@@ -151,7 +154,7 @@
     } catch (e) { if (list) last = null; return false; }
   }
   async function forgetDraft(by) {
-    memory.delete(by); last = null; changes++; root = { by, base: null };
+    memory.delete(by); last = null; waiting = null; changes++; root = { by, base: null };
     return inLine(async () => { try { const t = await begin(['draft', 'about'], 'readwrite'), end = finished(t); t.objectStore('draft').delete(all(by)); t.objectStore('about').delete(by); await end; } catch (e) { /* nothing was there */ } });
   }
   async function readHere(by) {
@@ -170,15 +173,17 @@
   const strokesOf = async text => { try { return (H.drawInk && await H.drawInk.read(text)) || null; } catch (e) { return null; } };
   // What is stored has points a little to the side and no more than so many colours: only two that have both been stored can be compared.
   const inkOf = async strokes => { try { return (await H.drawInk.write(strokes)).ink || null; } catch (e) { return null; } };
-  // The same drawing has the same ticket, whoever puts it away and however often: it is in the book once.
-  function ticketOf(text) {
-    let out = ''; for (let k = 0; k < 4; k++) { let h = Math.imul(k + 1, 0x9e3779b9) ^ text.length; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193 + k * 2); h ^= h >>> 15; out += (h >>> 0).toString(16).padStart(8, '0'); }
+  // The same drawing has the same ticket, whoever finishes it, on whatever device and however often: it is in the book once, until it is thrown away. Made from the strokes, not from
+  // the ink: browsers pack the same strokes differently.
+  async function ticketOf(text) {
+    const l = await strokesOf(text), t = l ? JSON.stringify(l.map(s => [s.tool, s.width, s.tool === 'eraser' ? 0 : Array.from(s.color), s.points])) : text;
+    let out = ''; for (let k = 0; k < 4; k++) { let h = Math.imul(k + 1, 0x9e3779b9) ^ t.length; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193 + k * 2); h ^= h >>> 15; out += (h >>> 0).toString(16).padStart(8, '0'); }
     return `${out.slice(0, 8)}-${out.slice(8, 12)}-4${out.slice(13, 16)}-8${out.slice(17, 20)}-${out.slice(20, 32)}`;
   }
   // Into the book as it is. base: the draft in the database that it is, which goes from the easel with that; null: it is none of those.
   async function shelve(by, text, base, until) {
     if (!text || text.length > P.BYTES) return { ok: false, reason: 'big' };
-    const r = await ask('drawing_finish', { p_ink: text, p_ticket: ticketOf(text), p_base: base }, d => ({ drawing: toDrawing(d.drawing) }), { until }); if (!r.ok || by !== me.id) return { ok: false, reason: r.reason };
+    const r = await ask('drawing_finish', { p_ink: text, p_ticket: await ticketOf(text), p_base: base }, d => ({ drawing: toDrawing(d.drawing) }), { until }); if (!r.ok || by !== me.id) return { ok: false, reason: r.reason };
     learn(r.drawing); const o = ours(); if (base && o && o.draft && o.draft.at === base) o.draft = null; return { ok: true };
   }
 
@@ -314,23 +319,34 @@
   }
   // What is being saved comes first, but is not waited for for ever: if it arrives after all, leftover() sees to it.
   const settled = () => { if (queued) queued.off = true; return Promise.race([saving, pause(PATIENCE / 2)]); };
-  // The draft in the database that came from `base` is gone. n: `changes` when that was asked for. What has been drawn since is another sheet and stays in this
-  // browser; it goes back to no draft any more, unless it has been saved meanwhile and goes back to that one.
-  async function offEasel(by, n, base, left) {
-    const same = changes === n, o = ours(); if (left || !same) own = null; else if (o) o.draft = null;
-    if (same) { sent = null; await forgetDraft(by); return; }
+  // Is there nothing on the sheet in this browser that is not in this ink? n: `changes` when it was handed over; the sheet may have been behind it by then, but what has been taken back
+  // since is another sheet.
+  async function covered(by, text, n) {
+    for (;;) { const c = changes, r = await within(by, text, n); if (c === changes) return r; }        // (drawn on while it was being looked at)
+  }
+  async function within(by, text, n) {
+    const h = await readHere(by); if (!h || !h.strokes.length) return true; if (!text) return false;
+    const mineNow = await inkOf(last && last.by === by && h.at === seen ? last.list : h.strokes); if (!mineNow) return false; if (mineNow === text) return true;
+    const a = await strokesOf(mineNow), b = a && await strokesOf(text); return !!b && begins(a, b) && (a.length === b.length || changes === n);
+  }
+  // What lay on the easel is finished or thrown away, and with it the draft in the database that came from `base`. whole: so is the sheet in this browser. Otherwise that one
+  // stays, and goes back to no draft any more, unless it has been saved meanwhile and goes back to that one.
+  async function offEasel(by, whole, base, left) {
+    const o = ours(); if (left || !whole) own = null; else if (o) o.draft = null;
+    if (whole) { sent = null; await forgetDraft(by); return; }
     if (baseOf(by) !== base) return; sent = null; rootAt(by, null); const m = memory.get(by); if (m) m.dirty = true; await inLine(() => write(by, null, { base: null, dirty: true }));
   }
-  async function dropDraft() {
+  async function dropDraft({ empty = false } = {}) {
     const by = me.id, n = changes, until = Date.now() + PATIENCE; await settled(); const o = ours(), base = root && root.by === by ? root.base : o && o.draft ? o.draft.at : null, r = await ask('drawing_drop', { p_base: base }, d => ({ left: d.left === true }), { always: true, until });
-    if (!r.ok || by !== me.id) return { ok: false, reason: r.reason }; changed++; await offEasel(by, n, base, r.left); if (r.left) leftover(by).catch(() => {}); return { ok: true, reason: null, ...(r.left && { left: true }) };
+    if (!r.ok || by !== me.id) return { ok: false, reason: r.reason }; changed++; await offEasel(by, empty ? await covered(by, null, n) : changes === n, base, r.left); if (r.left) leftover(by).catch(() => {}); return { ok: true, reason: null, ...(r.left && { left: true }) };
   }
-  async function finish(text, ticket) {
+  async function finish(text) {
     const no = (reason, more) => ({ ok: false, drawing: null, reason, ...more }); if (!text) return no('empty'); if (text.length > P.BYTES) return no('big');
-    const by = me.id, n = changes, until = Date.now() + PATIENCE; await settled(); if (by !== me.id) return no('error'); const base = baseOf(by);
-    const r = await ask('drawing_finish', { p_ink: text, p_ticket: ticket, p_base: base }, d => ({ drawing: toDrawing(d.drawing), left: d.left === true }), { until });
+    const by = me.id, n = changes, until = Date.now() + PATIENCE; await settled(); const ticket = await ticketOf(text), whole = await covered(by, text, n); if (by !== me.id) return no('error');
+    // (With more on the sheet than this, its draft is not this one, and stays. Should the database have exactly this, it goes all the same.)
+    const base = baseOf(by), r = await ask('drawing_finish', { p_ink: text, p_ticket: ticket, p_base: whole ? base : null }, d => ({ drawing: toDrawing(d.drawing), left: d.left === true }), { until });
     if (!r.ok || by !== me.id) return no(r.ok ? 'error' : r.reason, r.lost && { lost: true });
-    learn(r.drawing); await offEasel(by, n, base, r.left);
+    learn(r.drawing); if (await covered(by, text, n)) await offEasel(by, true, base, r.left); else if (whole || !r.left) await offEasel(by, false, base, r.left); else own = null;
     if (r.drawing) { remember(by + '|' + r.drawing.id, text); put('inks', r.drawing.id, { ink: text }, INKS).catch(() => {}); } if (r.left) leftover(by).catch(() => {});
     return { ok: true, drawing: r.drawing, reason: null, ...(r.left && { left: true }) };
   }
