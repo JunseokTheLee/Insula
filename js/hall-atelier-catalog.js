@@ -12,6 +12,8 @@
 //   flat    one walks over it
 //   made    made in the workshop (js/hall-workshop-plan.js) and to be had nowhere else: its price is null, and no shop, no treasure, no
 //           present box has it; nobody takes it back either
+//   told    nobody has one before the database says so, though it costs nothing: what it is for comes with an update of the database
+//           (toOwned in js/hall-atelier-data.js), and until then a room with it in it could not be saved
 //   rolls   its radius: a cat rolls it about, so it is drawn by itself while it lies on the floor (js/hall-atelier-room.js, land.loose)
 //   say     [ko, en] a line on what it is, for things not everybody knows; shown
 //           where one looks at it alone. Only what is sure
@@ -188,9 +190,9 @@
     ['ball_wool', 'floor', 'play', null, '털실 공', 'Ball of wool', 0.3, 0.3, 0.24, { made: true, rolls: 0.112, small: true }],
     ['bed_cat', 'floor', 'play', null, '고양이 침대', 'Cat bed', 0.94, 0.66, 0.46, { made: true, cat: [0.04, 0.17, 0.05] }],
     // ---- for drawing oneself (js/hall-draw-plan.js, THE EASEL): everybody has one from the start ----
-    ['easel_mine', 'floor', 'art', 0, '내 그림 이젤', 'My drawing easel', 0.8, 0.72, 1.56, { say: ['손가락으로 그림을 그리는 이젤이에요. 그리던 그림은 나에게만 보여요', 'An easel for drawing with a finger. Only you can see a drawing you have not finished'] }],
+    ['easel_mine', 'floor', 'art', 0, '내 그림 이젤', 'My drawing easel', 0.8, 0.72, 1.56, { told: true, say: ['손가락으로 그림을 그리는 이젤이에요. 그리던 그림은 나에게만 보여요', 'An easel for drawing with a finger. Only you can see a drawing you have not finished'] }],
   ];
-  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, made: false, rolls: 0, ...more, index }));
+  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, made: false, told: false, rolls: 0, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
   window.ATELIER_ITEMS = Object.freeze(items);
   // The tabs of the shop, in this order: [group, icon].

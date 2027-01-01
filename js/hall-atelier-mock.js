@@ -35,7 +35,7 @@
       ['rug_x', 'rug', 7, 1.6, 1.1, 0.02], ['mat_x', 'rug', 4, 0.8, 0.5, 0.02], ['frame_x', 'wall', 3, 0.5, 0.05, 0.4], ['clock_x', 'wall', 5, 0.35, 0.08, 0.35], ['board_x', 'wall', 6, 0.8, 0.05, 0.6], ['lights_x', 'wall', 6, 1.2, 0.06, 0.25],
     ].map(([key, kind, price, w, d, h, seats = 0]) => ({ key, kind, group: 'play', price, ko: key, en: key, w, d, h, seats }));
     const member0 = myId; let guest = false; myId = () => (guest ? '' : member0());          // guest: this one question is asked without an account
-    const P = H.atelierPlan, how = params.get('atelier') || (/^(mine|all)$/.test(params.get('cat') || '') ? '2' : null), full = how === 'full', items = () => window.ATELIER_ITEMS || [], found = key => items().find(i => i.key === key), of = key => found(key) || forYard.find(i => i.key === key);
+    const P = H.atelierPlan, how = params.get('atelier') || (/^(mine|all)$/.test(params.get('cat') || '') ? '2' : null), full = how === 'full', items = () => (window.ATELIER_ITEMS || []).filter(i => !i.told || settings.drawEnabled === true), found = key => items().find(i => i.key === key), of = key => found(key) || forYard.find(i => i.key === key);
     const forYard = (H.yard ? H.yard.NEW : []).map(([key, kind, group, price, ko, en, w, d, h, more]) => ({ key, kind, group, price, ko, en, w, d, h, ...more }));       // (until they are in js/hall-atelier-catalog.js)
     settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
     settings.atelierVillage = H.mockVillage = !params.has('novillage');

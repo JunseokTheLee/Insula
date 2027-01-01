@@ -6,15 +6,19 @@
 // everything says 'off'. With ?mock on a local server js/hall-draw-mock.js answers (H.drawServer), and nothing is written but in this browser.
 //
 // Beyond the agreement
-//   draft()          { strokes, at, from: 'here' | 'there' } or null: THE ONE TO OPEN. Looks at both, this browser's and the database's, and knows which is the newer one, also when a
-//                    clock is wrong; one that has been finished on another device does not come back. Use it instead of comparing at
+//   draft()          { strokes, at, from: 'here' | 'there', kept } or null: THE ONE TO OPEN. Looks at both, this browser's and the database's; one that has been finished on another device
+//                    does not come back. Use it instead of comparing at. With one in this browser it waits four seconds for the database and no longer (TWO DEVICES, below)
 //   keepDraft(strokes)   → bool: false when this browser keeps nothing (a private window); it is remembered for as long as the page is open then. May be called after every stroke: only what
 //                    is new is written. The strokes must not be changed afterwards, an undone one left out and not emptied. [] is an empty sheet, not none
-//   saveDraft(ink)   also at; the same ink twice in a row is asked only once. reason 'empty' | 'big'
+//   saveDraft(ink)   also at, kept; the same ink twice in a row is asked only once. At most once in two seconds: of several that wait the last is sent, and all of them get its answer.
+//                    reason 'empty' | 'big' | 'full' (there is another drawing on the easel, from another device, and no room for it in the book: this one stays in this browser)
+//   dropDraft()      throws away the one that draft() has given, or that has been saved since, and no other
 //   mine(anew)       also blocked: I may draw and keep but not show (profiles.upload_blocked), exhibited: I have shown one before, so I need not be told again what that means.
 //                    Remembered for five minutes and put right with every answer of the others; mine(true) asks. drawings: newest first. The draft is brought along once only
 //   Drawing          also stays: an admin has looked at it and it stays hidden (hidden is true then as well). flowers: of all time; null for those of others
-//   finish           the same ticket is never kept twice. On an answer that was lost it is asked again here; lost: true when that was in vain, too: ask with the same ticket later on
+//   finish           the same ticket is never kept twice. On an answer that was lost it is asked again here; lost: true when that was in vain, too: ask with the same ticket later on.
+//                    left: true: there is another draft in the database, from another device, and it is still there. reason also 'many' (40 in a day)
+//   Saving, throwing away and finishing have an answer after 15 seconds, if only 'error'. Nothing is lost then: it lies in this browser
 //   hang             reason also 'blocked' | 'hidden' | 'none' (not mine, or it is gone). Hanging one that hangs moves it
 //   exhibit          reason also 'hidden' | 'none'. One that is shown already: ok, with its slot
 //   hang, unhang, exhibit, withdraw      also drawing: as it is now
@@ -25,13 +29,20 @@
 //   report           reason also 'many' (enough for one day) | 'gone' | 'mine'. Ids reported here: isGone(id)
 //   ink(ids)         leaves out what I may not see and what did not arrive
 //   kept, keep       size is part of the name: another size is another picture. Each account has its own; those of another one go
+//
+// TWO DEVICES. There is one easel, and somebody may draw at it on a phone and on a tablet. Every save, and every finish, says which draft of the database it has come from (base, its `at`).
+// When there is another one by then, the database changes nothing and says 'changed', and here it is settled, without asking and WITHOUT EVER THROWING ANYTHING AWAY:
+//   the one is the beginning of the other        the longer one is gone on with
+//   they are two different drawings              the later one stays on the easel; the other one goes into the book as it is, finished, seen by its artist alone: kept: true, and the
+//                                                artist is to be told so. What is being drawn on right now is the later one, and never changes under one's hands
+//   the book is full, or there is no answer      both stay where they are, the one here in this browser
 "use strict";
 (function (H) {
   const P = H.drawPlan; if (!P) return;
-  const PATIENCE = 15000, UPLOAD = 40000, AGAIN = 1200;            // ms; an answer that takes longer counts as lost
+  const PATIENCE = 15000, UPLOAD = 40000, AGAIN = 1200, HASTE = 4000, GAP = 2050;       // ms; an answer that takes longer counts as lost. HASTE: for the draft, when there is one here. GAP: between two saves
   const MINE_FOR = 300000, WALL_FOR = 60000, AT_ONCE = 12, PICTURES = 200, INKS = 400, GONE = 300;
   const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
-  const WHY = ['signin', 'name', 'off', 'full', 'empty', 'big', 'place', 'many', 'blocked', 'hidden', 'none', 'mine', 'already', 'gone'], why = r => (WHY.includes(r) ? r : 'error');
+  const WHY = ['signin', 'name', 'off', 'full', 'empty', 'big', 'place', 'many', 'blocked', 'hidden', 'none', 'mine', 'already', 'gone', 'changed', 'soon'], why = r => (WHY.includes(r) ? r : 'error');
   const pause = ms => new Promise(r => setTimeout(r, ms));
   H.drawData = { on, gallery, mine, ink, draft, saveDraft, dropDraft, finish, keepDraft, draftHere, remove, hang, unhang, exhibit, withdraw, wall, rooms, hall, flower, report, isGone: id => goneOf().has(id), kept, keep };
 
@@ -52,17 +63,17 @@
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
     return { lost: true };
   }
-  // All of them may be asked a second time: the database does nothing twice. guest: whoever is not signed in may, too. always: also while the option is off (what is
+  // All of them may be asked a second time, before `until` if there is one: the database does nothing twice. told: what it says with a no. guest: whoever is not signed in may, too. always: also while the option is off (what is
   // shown can be taken down whatever the options say).
-  async function ask(fn, args = {}, more = () => ({}), { guest = false, always = false, patience = PATIENCE } = {}) {
+  async function ask(fn, args = {}, more = () => ({}), { guest = false, always = false, patience = PATIENCE, until = Infinity } = {}) {
     const no = reason => ({ ok: false, reason });
     try {
       const s = await getSiteSettings(); if (always ? absent : !on(s)) return no('off');
       const by = me.id; if (!guest) { if (!by) return no('signin'); const w = await who(); if (w !== 'member') return no(w === 'unfinished' ? 'name' : w === 'guest' ? 'signin' : 'error'); }
       for (let k = 0; k < 2; k++) {
-        if (k) await pause(AGAIN);
-        const { data, off } = await once(fn, args, patience); if (off) return no('off'); if (by !== me.id) return no('error');
-        if (data && typeof data === 'object') return data.ok === true ? { ok: true, ...more(data), reason: null } : { ...no(why(data.reason)), again: k > 0 };
+        if (k) { if (until - Date.now() < AGAIN * 2) break; await pause(AGAIN); } const left = Math.min(patience, until - Date.now()); if (left <= 0) break;
+        const { data, off } = await once(fn, args, left); if (off) return no('off'); if (by !== me.id) return no('error');
+        if (data && typeof data === 'object') return data.ok === true ? { ok: true, ...more(data), reason: null } : { ...no(why(data.reason)), again: k > 0, told: data };
       }
     } catch (e) { console.error(`${fn} error:`, e); return no('error'); }
     return { ...no('error'), lost: true };
@@ -106,37 +117,40 @@
   async function begin(stores, mode) { const db = await Promise.race([open(), pause(2500).then(() => { throw new Error('too slow'); })]); return db.transaction(stores, mode); }
 
   const memory = new Map();                                        // by → { strokes, at, base, dirty }: where nothing can be written
+  // The draft in the database that the sheet of THIS PAGE goes back to (its `at`, null: none). Not the one in `about`: another tab may have saved since.
+  let root = null; const baseOf = by => (root && root.by === by ? root.base : null), rootAt = (by, base) => { root = { by, base }; const m = memory.get(by); if (m) m.base = base; };
   const all = by => IDBKeyRange.bound([by, 0], [by, Infinity]);
   const packed = s => { const a = new Uint16Array(s.points.length * 3); s.points.forEach((p, i) => { a[i * 3] = p[0]; a[i * 3 + 1] = p[1]; a[i * 3 + 2] = p[2]; }); return a; };
   const unpacked = a => Array.from({ length: a.length / 3 }, (_, i) => [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]);
 
+  let seen = null;                                                 // `at` of the sheet in this browser as this page knows it: another tab may have written another one
   let last = null;                                                 // { by, list }: the strokes this page has written down, as they were handed over
   let owner = null, changes = 0, line = Promise.resolve(), waiting = null;       // owner: whose sheet it is, also when the sign-in goes while drawing
   const inLine = job => { const p = line.then(job, job); line = p.catch(() => {}); return p; };
   function keepDraft(strokes) {
     if (me.id) owner = me.id; if (!owner || !Array.isArray(strokes)) return Promise.resolve(false); changes++;
-    const list = strokes.slice(), by = owner, at = new Date().toISOString(), old = memory.get(by);
-    memory.set(by, { strokes: list, at, base: old ? old.base : undefined, dirty: true });
+    const list = strokes.slice(), by = owner, at = new Date().toISOString();
+    memory.set(by, { strokes: list, at, base: baseOf(by), dirty: true });
     // Of those that wait only the newest is written.
     if (waiting && waiting.by === by) { waiting.list = list; waiting.at = at; return waiting.p; }
-    const w = waiting = { by, list, at }; w.p = inLine(async () => { if (waiting === w) waiting = null; return write(w.by, w.list, { at: w.at, dirty: true }); }); return w.p;
+    const w = waiting = { by, list, at }; w.p = inLine(async () => { if (waiting === w) waiting = null; return write(w.by, w.list, { at: w.at, dirty: true, base: baseOf(w.by) }); }); return w.p;
   }
   // list null: the sheet as it is, and only what is said about it. base undefined: as it was.
   async function write(by, list, { at, dirty, base }) {
     try {
       const t = await begin(['draft', 'about'], 'readwrite'), end = finished(t), sheet = t.objectStore('draft'), about = t.objectStore('about'), was = await done(about.get(by));
-      if (!list && !was) { await end; return true; }
+      if (!list && (!was || was.at !== seen)) { await end; return true; }
       if (list) {
         let from = 0; if (was && was.pen === pen && last && last.by === by) while (from < list.length && from < last.list.length && list[from] === last.list[from]) from++;
         sheet.delete(IDBKeyRange.bound([by, from], [by, Infinity]));
         for (let i = from; i < list.length; i++) { const s = list[i]; sheet.put({ by, i, tool: s.tool, color: Array.from(s.color || [0, 0, 0]), width: s.width, points: packed(s) }); }
       }
       about.put({ ...(was || { base: null }), by, pen, ...(at && { at }), ...(list && { n: list.length }), ...(dirty !== undefined && { dirty }), ...(base !== undefined && { base }) });
-      await end; if (list) last = { by, list }; return true;
+      await end; if (list) { last = { by, list }; seen = at; } return true;
     } catch (e) { if (list) last = null; return false; }
   }
   async function forgetDraft(by) {
-    memory.delete(by); last = null; changes++;
+    memory.delete(by); last = null; changes++; root = { by, base: null };
     return inLine(async () => { try { const t = await begin(['draft', 'about'], 'readwrite'), end = finished(t); t.objectStore('draft').delete(all(by)); t.objectStore('about').delete(by); await end; } catch (e) { /* nothing was there */ } });
   }
   async function readHere(by) {
@@ -149,19 +163,40 @@
   }
   async function draftHere() { if (!me.id) return null; const d = await readHere(me.id); return d && { strokes: d.strokes, at: d.at }; }
 
-  // Which of the two? Drawn on here since it was last saved: this one, unless the database has got another one meanwhile, from another device; then the later one. Saved
-  // from here and nothing since: whatever the database has, also when that is none: it has been finished or thrown away elsewhere.
+  // ---------- two devices ----------
+  const alike = (a, b) => a === b || (a.tool === b.tool && a.width === b.width && a.points.length === b.points.length && (a.tool === 'eraser' || a.color.every((c, i) => c === b.color[i])) && a.points.every((p, i) => p[0] === b.points[i][0] && p[1] === b.points[i][1] && p[2] === b.points[i][2]));
+  const begins = (a, b) => a.length <= b.length && a.every((s, i) => alike(s, b[i]));       // a is how b began
+  const strokesOf = async text => { try { return (H.drawInk && await H.drawInk.read(text)) || null; } catch (e) { return null; } };
+  // What is stored has points a little to the side and no more than so many colours: only two that have both been stored can be compared.
+  const inkOf = async strokes => { try { return (await H.drawInk.write(strokes)).ink || null; } catch (e) { return null; } };
+  // The same drawing has the same ticket, whoever puts it away and however often: it is in the book once.
+  function ticketOf(text) {
+    let out = ''; for (let k = 0; k < 4; k++) { let h = Math.imul(k + 1, 0x9e3779b9) ^ text.length; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193 + k * 2); h ^= h >>> 15; out += (h >>> 0).toString(16).padStart(8, '0'); }
+    return `${out.slice(0, 8)}-${out.slice(8, 12)}-4${out.slice(13, 16)}-8${out.slice(17, 20)}-${out.slice(20, 32)}`;
+  }
+  // Into the book as it is. base: the draft in the database that it is, which goes from the easel with that; null: it is none of those.
+  async function shelve(by, text, base, until) {
+    if (!text || text.length > P.BYTES) return { ok: false, reason: 'big' };
+    const r = await ask('drawing_finish', { p_ink: text, p_ticket: ticketOf(text), p_base: base }, d => ({ drawing: toDrawing(d.drawing) }), { until }); if (!r.ok || by !== me.id) return { ok: false, reason: r.reason };
+    learn(r.drawing); const o = ours(); if (base && o && o.draft && o.draft.at === base) o.draft = null; return { ok: true };
+  }
+
   async function draft() {
     const by = me.id; if (!by) return null;
-    const [m, here] = await Promise.all([mine(), readHere(by)]), there = m.ok ? m.draft : null; if (by !== me.id) return null;
-    const own = here && { strokes: here.strokes, at: here.at, from: 'here' }; if (!m.ok) return own;
-    if (!here && !there) return null;
-    const same = !!here && !!there && here.base === there.at;
-    if (here && (same || (here.dirty && (!there || Date.parse(here.at) - skew >= Date.parse(there.at))))) return own;
-    if (!there) { await forgetDraft(by); return null; }
-    const strokes = H.drawInk ? await H.drawInk.read(there.ink) : null; if (!strokes) return own; if (by !== me.id) return null;
-    memory.set(by, { strokes, at: there.at, base: there.at, dirty: false }); inLine(() => write(by, strokes, { at: there.at, base: there.at, dirty: false }));
-    return { strokes, at: there.at, from: 'there' };
+    const way = saving.then(() => mine(!!asked)), here = await readHere(by), own = here && here.strokes.length ? here : null, m = own ? await Promise.race([way, pause(HASTE).then(() => null)]) : await way; if (by !== me.id) return null;
+    const stay = (base, more) => { rootAt(by, base); seen = here.at; return { strokes: here.strokes, at: here.at, from: 'here', ...more }; };
+    if (!m || !m.ok) return own && stay(here.base);                // (when there is another one in the database after all, the next save finds out)
+    const there = m.draft;
+    if (here && there && here.base === there.at) return stay(there.at);                      // also an empty one: everything on it has been undone here
+    if (!there) { if (own && here.dirty) return stay(null); await forgetDraft(by); return null; }       // saved, and nothing since: it has been finished or thrown away elsewhere
+    const strokes = await strokesOf(there.ink); if (by !== me.id) return null; if (!strokes) return own && stay(here.base);
+    const take = more => { rootAt(by, there.at); memory.set(by, { strokes, at: there.at, base: there.at, dirty: false }); inLine(() => write(by, strokes, { at: there.at, base: there.at, dirty: false })); return { strokes, at: there.at, from: 'there', ...more }; };
+    if (!own || !here.dirty) return take();
+    const text = await inkOf(here.strokes), mineToo = text && await strokesOf(text); if (by !== me.id) return null; if (!mineToo) return stay(here.base);
+    if (begins(strokes, mineToo)) return stay(there.at); if (begins(mineToo, strokes)) return take();
+    const until = Date.now() + PATIENCE;
+    if (Date.parse(here.at) - skew >= Date.parse(there.at)) { const r = await shelve(by, there.ink, there.at, until); return by !== me.id ? null : r.ok ? stay(null, { kept: true }) : stay(here.base); }
+    const r = await shelve(by, text, null, until); return by !== me.id ? null : r.ok ? take({ kept: true }) : stay(here.base);
   }
 
   // ---------- finished ones, in this browser ----------
@@ -224,7 +259,7 @@
         if (Date.parse(d.now)) skew = Date.now() - Date.parse(d.now);
         const t = d.draft && Date.parse(d.draft.at) ? d.draft : null, text = t && (t.same ? was && was.draft && was.draft.at === t.at && was.draft.ink : isInk(t.ink) && t.ink);
         return { draft: text ? { ink: text, at: t.at } : null, drawings: toList(d.drawings), keep: whole(d.keep, 100), show: whole(d.show, 3), showing: whole(d.showing, 0), blocked: d.blocked === true, exhibited: d.exhibited === true };
-      }, { patience: UPLOAD });
+      }, { until: Date.now() + PATIENCE + 5000 });
       if (r.ok && by === me.id && from === changed) own = { by, at: Date.now(), r }; return r;
     })();
     const r = await a.p; if (asked === a) asked = null; return r.ok ? copy(r) : { ...r, draft: null, drawings: [], keep: 0, show: 0, showing: 0, blocked: false, exhibited: false };
@@ -237,25 +272,59 @@
     r.showing = r.drawings.filter(x => x.slot).length; if (d.slot) r.exhibited = true;
   }
 
-  let sent = null;                                                 // { by, ink, at }: the draft that was saved last
-  async function saveDraft(text) {
-    if (!text) return { ok: false, reason: 'empty' }; if (text.length > P.BYTES) return { ok: false, reason: 'big' };
-    const by = me.id, n = changes; if (sent && sent.by === by && sent.ink === text) return { ok: true, at: sent.at, reason: null };
-    const r = await ask('drawing_save', { p_ink: text }, d => ({ at: d.at }), { patience: UPLOAD }); if (!r.ok || by !== me.id) return r;
-    sent = { by, ink: text, at: r.at }; changed++; const o = ours(); if (o) o.draft = { ink: text, at: r.at };
-    const clean = n === changes, m = memory.get(by); if (m) { m.base = r.at; if (clean) m.dirty = false; }
-    await inLine(() => write(by, null, { base: r.at, ...(clean && { dirty: false }) })); return r;
+  let sent = null, lately = 0;                                     // { by, ink, at }: the draft that was saved last, and when that was
+  let saving = Promise.resolve(), queued = null;                   // one save after another; queued: the one that has not begun
+  const tried = new Set();                                         // saved, perhaps: there was no answer. Should the database have one of these, it is from here
+  function saveDraft(text) {
+    if (!text) return Promise.resolve({ ok: false, reason: 'empty' }); if (text.length > P.BYTES) return Promise.resolve({ ok: false, reason: 'big' });
+    const by = me.id; if (queued && queued.by === by && !queued.off) { queued.text = text; queued.n = changes; return queued.p; }
+    const q = queued = { by, text, n: changes }; q.p = saving.then(async () => {
+      const rest = lately + GAP - Date.now(); if (rest > 0 && !(sent && sent.by === by && sent.ink === q.text)) await pause(rest); if (queued === q) queued = null; if (q.off) return { ok: false, reason: 'error' };
+      try { return by === me.id ? await save(by, q.text, q.n) : { ok: false, reason: 'error' }; } catch (e) { console.error('hall drawing not saved:', e); return { ok: false, reason: 'error' }; }
+    }); saving = q.p; return q.p;
   }
+  // No room in the book for the other one: asked again after a minute, or when something has gone from it.
+  let crammed = 0;
+  async function save(by, text, n) {
+    if (sent && sent.by === by && sent.ink === text && baseOf(by) === sent.at) return { ok: true, at: sent.at, reason: null };
+    if (Date.now() < crammed) return { ok: false, reason: 'full' }; const until = Date.now() + PATIENCE; let kept = false; const no = reason => ({ ok: false, reason, ...(kept && { kept }) });
+    while (Date.now() < until) {
+      tried.add(text); const r = await ask('drawing_save', { p_ink: text, p_base: baseOf(by) }, d => ({ at: d.at }), { until }); if (by !== me.id) return no('error');
+      if (r.ok) {
+        sent = { by, ink: text, at: r.at }; lately = Date.now(); tried.clear(); changed++; const o = ours(); if (o) o.draft = { ink: text, at: r.at }; rootAt(by, r.at);
+        const clean = n === changes, m = memory.get(by); if (m && clean) m.dirty = false;
+        await inLine(() => write(by, null, { base: r.at, ...(clean && { dirty: false }) })); return { ok: true, at: r.at, reason: null, ...(kept && { kept }) };
+      }
+      if (!r.lost) tried.delete(text); if (r.reason === 'soon') { await pause(GAP); continue; }
+      const there = r.reason === 'changed' && r.told && r.told.draft; if (!there || !isInk(there.ink) || !Date.parse(there.at)) return no(r.reason === 'changed' ? 'error' : r.reason);
+      const theirs = tried.has(there.ink) ? [] : await strokesOf(there.ink), ours1 = theirs && await strokesOf(text); if (by !== me.id) return no('error');
+      if (theirs && ours1 && begins(theirs, ours1)) { rootAt(by, there.at); continue; }
+      if (theirs && ours1 && begins(ours1, theirs)) return no('changed');                    // gone on with there, and nothing new here: draft() opens that one next time
+      const s = await shelve(by, there.ink, there.at, until); if (by !== me.id) return no('error'); if (!s.ok) { if (s.reason !== 'full' && s.reason !== 'many') return no('error'); crammed = Date.now() + 60000; return no('full'); }
+      kept = true; rootAt(by, null);
+    }
+    return no('error');
+  }
+  // After a save without an answer the database may have what has been finished or thrown away here just now: that goes, too.
+  async function leftover(by) {
+    await saving; if (!tried.size) return; const m = await mine(true); if (by !== me.id || !m.ok) return;
+    const here = await readHere(by); if (here && here.strokes.length) return;
+    if (m.draft && tried.has(m.draft.ink)) await ask('drawing_drop', { p_base: m.draft.at }, undefined, { always: true }); tried.clear(); own = null; changed++;
+  }
+  // What is being saved comes first, but is not waited for for ever: if it arrives after all, leftover() sees to it.
+  const settled = () => { if (queued) queued.off = true; return Promise.race([saving, pause(PATIENCE / 2)]); };
   async function dropDraft() {
-    const by = me.id, r = await ask('drawing_drop', {}, undefined, { always: true });
-    if (r.ok && by === me.id) { sent = null; changed++; const o = ours(); if (o) o.draft = null; await forgetDraft(by); } return r;
+    const by = me.id, until = Date.now() + PATIENCE; await settled(); const o = ours(), base = root && root.by === by ? root.base : o && o.draft ? o.draft.at : null, r = await ask('drawing_drop', { p_base: base }, d => ({ left: d.left === true }), { always: true, until });
+    if (!r.ok || by !== me.id) return { ok: false, reason: r.reason }; sent = null; changed++; if (r.left) own = null; else if (ours()) ours().draft = null; await forgetDraft(by); if (r.left) leftover(by).catch(() => {}); return { ok: true, reason: null, ...(r.left && { left: true }) };
   }
   async function finish(text, ticket) {
-    if (!text) return { ok: false, drawing: null, reason: 'empty' }; if (text.length > P.BYTES) return { ok: false, drawing: null, reason: 'big' };
-    const by = me.id, r = await ask('drawing_finish', { p_ink: text, p_ticket: ticket }, d => ({ drawing: toDrawing(d.drawing) }), { patience: UPLOAD });
-    if (!r.ok || by !== me.id) return { ...r, drawing: null };
-    sent = null; learn(r.drawing); const o = ours(); if (o) o.draft = null; await forgetDraft(by);
-    if (r.drawing) { remember(by + '|' + r.drawing.id, text); put('inks', r.drawing.id, { ink: text }, INKS).catch(() => {}); } return r;
+    const no = (reason, more) => ({ ok: false, drawing: null, reason, ...more }); if (!text) return no('empty'); if (text.length > P.BYTES) return no('big');
+    const by = me.id, until = Date.now() + PATIENCE; await settled(); if (by !== me.id) return no('error');
+    const r = await ask('drawing_finish', { p_ink: text, p_ticket: ticket, p_base: baseOf(by) }, d => ({ drawing: toDrawing(d.drawing), left: d.left === true }), { until });
+    if (!r.ok || by !== me.id) return no(r.ok ? 'error' : r.reason, r.lost && { lost: true });
+    sent = null; learn(r.drawing); if (r.left) own = null; else if (ours()) ours().draft = null; await forgetDraft(by);
+    if (r.drawing) { remember(by + '|' + r.drawing.id, text); put('inks', r.drawing.id, { ink: text }, INKS).catch(() => {}); } if (r.left) leftover(by).catch(() => {});
+    return { ok: true, drawing: r.drawing, reason: null, ...(r.left && { left: true }) };
   }
   async function change(fn, args, always = false) {
     const by = me.id, r = await ask(fn, args, d => ({ drawing: toDrawing(d.drawing), slot: whole(d.slot, 0) || null }), { always }); if (by !== me.id) return r;
@@ -264,7 +333,7 @@
   async function remove(id) {
     if (!number(id)) return { ok: false, reason: 'none' }; const by = me.id, r = await ask('drawing_remove', { p_id: id }, undefined, { always: true });
     // (Gone when it was asked the second time: that was the first time.)
-    const ok = r.ok || (r.again && r.reason === 'none'); if (by === me.id) { const o = ours(); changed++; forgetWalls(); if (ok && o) { o.drawings = o.drawings.filter(d => d.id !== id); o.showing = o.drawings.filter(x => x.slot).length; } else own = null; }
+    const ok = r.ok || (r.again && r.reason === 'none'); if (ok) crammed = 0; if (by === me.id) { const o = ours(); changed++; forgetWalls(); if (ok && o) { o.drawings = o.drawings.filter(d => d.id !== id); o.showing = o.drawings.filter(x => x.slot).length; } else own = null; }
     return ok ? { ok: true, reason: null } : r;
   }
   function hang(id, { wall: side, u, y, size } = {}) { return change('drawing_hang', { p_id: id, p_wall: side, p_u: u, p_y: y, p_size: size }); }

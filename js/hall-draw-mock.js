@@ -164,23 +164,28 @@
     if (home) { for (let i = 0; i < count; i++) add(home, i, { ago: (count - i) * 20 }); const l = mine(); l.slice(-ownShown - 1).slice(0, ownShown).forEach(d => { d.slot = free(); }); l.slice(0, Math.min(2, Math.max(0, count - 1))).forEach((d, i) => { d.hung = { wall: 'nw'[i], u: [1.1, 1.4][i], y: 1.5, size: P.SIZES[i] }; }); if (params.has('drawhidden') && l.length) { const d = l[l.length - 1]; d.hidden = true; if (params.get('drawhidden') === 'stays') d.stays = true; else d.slot = d.slot || free(); } }
 
     const inkOf = async d => { if (!inks.has(d.id)) inks.set(d.id, await pack(picture(d.n))); return inks.get(d.id); };
-    const told = d => ({ id: d.id, by: person(d.by), at: d.at, hung: d.hung, slot: d.slot, ...(d.by === myId() && { hidden: d.hidden, stays: d.stays, flowers: d.flowers }) }), no = (reason, more) => ({ ok: false, reason, ...more }), ok = o => ({ ok: true, reason: null, ...o });
+    const told = (d, where) => ({ id: d.id, by: person(d.by), at: d.at, hung: where || d.by === myId() ? d.hung : null, slot: d.slot, ...(d.by === myId() && { hidden: d.hidden, stays: d.stays, flowers: d.flowers }) }), no = (reason, more) => ({ ok: false, reason, ...more }), ok = o => ({ ok: true, reason: null, ...o });
     const visible = d => !!d && (d.by === myId() || (!d.hidden && !reported.has(d.id) && ((d.slot && settings.drawGallery) || (d.hung && may(d.by))))), own = id => mine().find(d => d.id === id), rooms = () => Math.max(1, Math.ceil(Math.max(0, ...all.map(d => d.slot || 0)) / P.SLOTS)), today = new Date().toDateString();
+    let made = 0, clock = 0; const stamp = () => new Date(clock = Math.max(clock + 1, Date.now())).toISOString();
     const bad = t => (!t ? 'empty' : t.length > P.BYTES ? 'big' : '');
     const rpc = {
-      drawing_mine: ({ p_have: have }) => ok({ now: new Date().toISOString(), draft: draft && (draft.at === have ? { at: draft.at, same: true } : draft), drawings: mine().sort((a, b) => b.id - a.id).map(told), keep: most(), show: settings.drawShow, showing: mine().filter(d => d.slot).length, blocked, exhibited: mine().some(d => d.slot) }),
+      drawing_mine: ({ p_have: have }) => ok({ now: new Date().toISOString(), draft: draft && (draft.at === have ? { at: draft.at, same: true } : draft), drawings: mine().sort((a, b) => b.id - a.id).map(d => told(d)), keep: most(), show: settings.drawShow, showing: mine().filter(d => d.slot).length, blocked, exhibited: mine().some(d => d.slot) }),
       drawing_ink: async ({ p_ids: ids }) => ok({ inks: await Promise.all(ids.map(id => all.find(d => d.id === id)).filter(visible).map(async d => ({ id: d.id, ink: await inkOf(d) }))) }),
-      drawing_save: ({ p_ink: t }) => { const b = bad(t); if (b) return no(b); draft = { ink: t, at: new Date().toISOString() }; return ok({ at: draft.at }); },
-      drawing_drop: () => { draft = null; return ok(); },
-      drawing_finish: ({ p_ink: t, p_ticket: k }) => { const b = bad(t); if (b) return no(b); const was = tickets.get(k) && own(tickets.get(k)); if (was) return ok({ drawing: told(was) }); if (mine().length >= most()) return no('full'); const d = add(myId(), 0, { flowers: 0 }); inks.set(d.id, t); tickets.set(k, d.id); draft = null; return ok({ drawing: told(d) }); },
+      // base: the draft in here that this one has come from. Another one is never written over or deleted.
+      drawing_save: ({ p_ink: t, p_base: base }) => { const b = bad(t); if (b) return no(b); if (draft && draft.ink !== t) { if (draft.at !== base) return no('changed', { draft }); if (Date.now() - Date.parse(draft.at) < 2000) return no('soon'); } if (!draft || draft.ink !== t) draft = { ink: t, at: stamp() }; return ok({ at: draft.at }); },
+      drawing_drop: ({ p_base: base }) => { if (draft && draft.at === base) draft = null; return ok({ left: !!draft }); },
+      drawing_finish: ({ p_ink: t, p_ticket: k, p_base: base }) => {
+        const b = bad(t); if (b) return no(b); let d = tickets.get(k) && own(tickets.get(k)); if (!d) { if (mine().length >= most()) return no('full'); if (made >= 40) return no('many'); made++; d = add(myId(), 0, { flowers: 0 }); inks.set(d.id, t); tickets.set(k, d.id); }
+        if (draft && (draft.at === base || draft.ink === t)) draft = null; return ok({ drawing: told(d), left: !!draft });
+      },
       drawing_remove: ({ p_id: id }) => { const d = own(id); if (!d) return no('none'); all.splice(all.indexOf(d), 1); return ok(); },
       drawing_hang: ({ p_id: id, p_wall: w, p_u: u, p_y: y, p_size: size }) => { const d = own(id); if (!d) return no('none'); if (blocked) return no('blocked'); if (d.hidden) return no('hidden'); if (!['n', 'w', 'e'].includes(w) || !P.SIZES.includes(size) || !(u - size / 2 >= 0) || !(y - size / 2 >= 0.1) || !(y + size / 2 <= 3.1)) return no('place'); if (!d.hung && mine().filter(x => x.hung).length >= P.HANG) return no('many'); d.hung = { wall: w, u, y, size }; return ok({ drawing: told(d) }); },
       drawing_unhang: ({ p_id: id }) => { const d = own(id); if (!d) return no('none'); d.hung = null; return ok({ drawing: told(d) }); },
       drawing_exhibit: ({ p_id: id }) => { const d = own(id); if (!settings.drawGallery) return no('off'); if (!d) return no('none'); if (blocked) return no('blocked'); if (d.hidden) return no('hidden'); if (!d.slot) { if (mine().filter(x => x.slot).length >= settings.drawShow) return no('many'); d.slot = free(); } return ok({ drawing: told(d), slot: d.slot }); },
       drawing_withdraw: ({ p_id: id }) => { const d = own(id); if (!d) return no('none'); d.slot = null; return ok({ drawing: told(d) }); },
-      drawing_wall: ({ p_owner: o }) => (o === myId() || may(o) ? ok({ drawings: all.filter(d => d.by === o && d.hung && visible(d)).map(told) }) : no('gone')),
+      drawing_wall: ({ p_owner: o }) => (o === myId() || may(o) ? ok({ drawings: all.filter(d => d.by === o && d.hung && visible(d)).map(d => told(d, true)) }) : no('gone')),
       drawing_rooms: () => ok({ rooms: rooms() }),
-      drawing_hall: ({ p_n: n }) => (settings.drawGallery ? ok({ rooms: rooms(), drawings: all.filter(d => d.slot && Math.ceil(d.slot / P.SLOTS) === n && visible(d)).sort((a, b) => a.slot - b.slot).map(told) }) : no('off')),
+      drawing_hall: ({ p_n: n }) => (settings.drawGallery ? ok({ rooms: rooms(), drawings: all.filter(d => d.slot && Math.ceil(d.slot / P.SLOTS) === n && visible(d)).sort((a, b) => a.slot - b.slot).map(d => told(d)) }) : no('off')),
       drawing_flower: ({ p_id: id }) => { const d = all.find(x => x.id === id); if (!visible(d)) return no('gone'); if (d.by === myId()) return no('mine'); if (flowers.has(id + today)) return no('already'); flowers.add(id + today); d.flowers++; return ok(); },
       drawing_report: ({ p_id: id }) => { const d = all.find(x => x.id === id); if (reported.has(id)) return no('already'); if (!visible(d)) return no('gone'); if (d.by === myId()) return no('mine'); reported.add(id); return ok(); },
     }, GUESTS = ['drawing_ink', 'drawing_wall', 'drawing_rooms', 'drawing_hall'], log = [];
@@ -189,7 +194,9 @@
       const r = JSON.parse(JSON.stringify(await rpc[fn](JSON.parse(JSON.stringify(args || {}))))); if (losing > 0 && (losing !== Infinity || ++turn % 2 === 0)) { if (losing !== Infinity) losing--; throw new Error('lost'); } return r;
     };
     const ready = params.has('draft') && home ? pack(begun(3)).then(t => { draft = { ink: t, at: new Date(Date.now() - 36e5).toISOString() }; }) : Promise.resolve();
-    H.mockDraw = { asked: log, picture, full, pack, exhibit: (by = 'bot-0') => { const d = add(by, 300 + last, { slot: free(), flowers: 0 }); return d.id; }, hide: (id, on = true) => { const d = all.find(x => x.id === id); if (d) d.hidden = on; return !!d; }, lose: (n = 1) => { losing = n; } }; return ready;
+    H.mockDraw = { asked: log, picture, full, pack, exhibit: (by = 'bot-0') => { const d = add(by, 300 + last, { slot: free(), flowers: 0 }); return d.id; }, hide: (id, on = true) => { const d = all.find(x => x.id === id); if (d) d.hidden = on; return !!d; }, lose: (n = 1) => { losing = n; },
+      // What happens to my easel on another device: 'other' another drawing lies on it, 'more' the same one has been gone on with there, 'done' it has been finished there.
+      elsewhere: async (how = 'other') => { if (how === 'done') { if (draft) { const d = add(myId(), 0, { flowers: 0 }); inks.set(d.id, draft.ink); draft = null; } return true; } const more = (await H.drawInk.read(await pack(picture(how === 'other' ? 5 : 2)))).slice(0, 12), old = how === 'more' && draft ? await H.drawInk.read(draft.ink) : []; draft = { ink: (await H.drawInk.write([...old, ...more])).ink, at: stamp() }; return true; } }; return ready;
   };
   H.drawPictures = { picture, full, pack, count: PICTURES.length };
 })(window.Hall);
