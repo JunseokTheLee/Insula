@@ -1,6 +1,6 @@
 -- area: hall
--- ko: 마을 몬스터 먹보 얼룩 — 하루 두 번 아뜰리에 마을에 나타나고, 회원들이 함께 물총으로 물리침(못 물리치면 하루 동안 잿빛 마을)
--- en: The blot that eats colours: twice a day it comes to the ateliers' village, and members drive it off together
+-- ko: 마을 몬스터 먹보 얼룩 — 하루 두 번 아뜰리에 마을에 나타나고, 회원들이 함께 물총으로 물리침(못 물리치면 하루 동안 잿빛 마을). 관리자가 3분 뒤에 나타나게 할 수도 있음
+-- en: The blot that eats colours: twice a day, or when an admin calls it, it comes to the village; members drive it off
 -- irreversible: no
 --
 -- Applied from the admin page (/{lang}/admin → "DB updates"), not by hand, after
@@ -13,6 +13,7 @@
 -- Needs, applied before:
 --   supabase_notifications.sql, supabase_push.sql, supabase_push_tokens.sql,
 --   supabase_admin_broadcast.sql                the bell, and how a row of it becomes a push
+--   supabase_admin_moderation.sql               admin_log_action
 --   supabase_hall.sql                           hall_on, hall_number
 --   0063_garden.sql, 0069_garden_fruits.sql     garden_fruit_on, fruit_change, fruit_tickets
 --   0093_village.sql                            village_on, village_lots
@@ -27,10 +28,16 @@
 -- minute till the end of those hours the first MEMBER in the hall who asks brings it
 -- out (monster_look); unique (day, slot) and one lock see to it that it is once.
 -- It is never told long before. `next`, with which every page is answered, is never more than
--- NEAR (300 s) within those hours, and then the page asks again; only when it is nearer than that is it the
+-- NEAR (60 s), whatever the hour, and then the page asks again; only when it is nearer than that is it the
 -- exact time. So all pages in the hall ask in the same second, and somebody who looks at the answers
--- knows of it five minutes early at most, which brings them nothing: for the first
--- three minutes it cannot be hit anyway.
+-- knows of it a minute early at most, which brings them nothing: for the first
+-- minutes it cannot be hit anyway.
+--
+-- AN ADMIN CALLS IT (admin_monster_call; the button on the admin page)   It comes at once, whatever the hour and however often a day
+-- it does by itself, monsterPerDay 0 too: its shadow is in the sea, and 180 seconds later it is on the green. That long whatever monsterGather says; the time to fight is as long as always.
+-- Its slot is null, so it takes the place of neither of the two of that day: if it is there when one of them is due, that one comes after it,
+-- if its hours are not over by then. Nobody in the hall is told of it, so NEAR is how long it takes at most till they know. Everything else is as with the others; the admin who
+-- called it is notified as well (unless they have muted it), and it stands in admin_audit_log as 'monster_call'.
 --
 -- WHEN IT IS OVER   Won: with the hit that makes it enough. Lost: `total` seconds after it came,
 -- whether anybody asks then or not. monster_state() says which by the clock, so the grey village
@@ -40,9 +47,9 @@
 -- WHAT THE FUNCTIONS ANSWER
 --   monster_look(village | null)   → { ok, reason, event, grey, bow, next, quiet, muted, owed }       guests, too: they change nothing
 --      event   { id, village, seed, age, need, hits, fighters, state: 'here' | 'won' | 'lost', total, gather, mine } or null;
---              for five minutes after it is over as well (age stands still then). mine: how many of the hits are those of whoever asks
+--              for five minutes after it is over as well (age stands still then). total, gather: its own, not those of the site options. mine: how many of the hits are those of whoever asks
 --      grey    { id, village, left, stains: [bool × 20] } · bow { village, left }: of that village, without one the newest there is
---      next    seconds, or null
+--      next    seconds
 --      owed    an appearance of the last three days that has been driven off, for which I have not been given anything yet (I had gone before): ask monster_result. Or null
 --   monster_tell(event, hits)      → { ok, reason, event }        hits: all of mine so far
 --   monster_result(event)          → { ok, reason, state, fighters, fruits, have }
@@ -50,6 +57,7 @@
 --   monster_mute(on)               → { ok, reason, muted }
 --      reason  'off' | 'signin' (signing up is not finished) | 'late' (no such one, or long over) | 'few', 'off' beside ok true (monster_result)
 --   monster_may_join(topic)        → boolean, for the two policies below
+--   admin_monster_call()           → { ok, reason, event, now }   'here': one is there already, event and now are that one's · 'nobody': there is no village with a house in it · 'off'
 --   admin_monster_stats()          → §9
 --
 -- WHAT A BROWSER SAYS IS NOT BELIEVED. It tells how often it has hit. Taken is no more than one hit for each
@@ -71,7 +79,7 @@
 -- beginning and had never stopped (monster_cost). Once a month's (Korea) come to monsterMonthly, `quiet` is true and nobody is let into the channel; the fight goes on, for it does not need it.
 --
 -- FOR PRIVACY   Kept: how often somebody has hit (for the present), and that somebody has muted it. Appearances, with everything in them, are deleted after 70
--- days; with an account its rows go at once. Who brought it out is not written down.
+-- days; with an account its rows go at once. Who brought it out is not written down, but for an admin who called it.
 --
 -- DEFINED AGAIN HERE, as they were but for what is said there: garden_pick (0069), cat_fruits (0118): plants in a grey village wait, reason 'grey'; fruit_flow_kind (0139): 'monster'; the
 -- list of notification types (0126). If one of those files, or 0066, 0079, 0080, 0084, 0085, 0103, 0114, 0120, 0127, 0128, 0129 or 0136, is ever run again, run this one after it.
@@ -89,12 +97,12 @@ alter table public.monster_secret enable row level security;
 revoke all on public.monster_secret from anon, authenticated;
 insert into public.monster_secret (id) values (true) on conflict (id) do nothing;
 
--- An appearance. total, gather, strength and grey_hours: the site options as they were when it came.
+-- An appearance. slot null: an admin has called it, as often as they like (null is never the same as null). total, gather, strength and grey_hours: the site options as they were when it came.
 -- stains: bit i is on while stain i (STAINS in js/hall-monster-plan.js) is still there.
 create table if not exists public.monster_events (
   id          uuid primary key default gen_random_uuid(),
   day         date not null,
-  slot        smallint not null check (slot in (1, 2)),
+  slot        smallint check (slot in (1, 2)),
   village     integer not null check (village between 1 and 99),
   seed        integer not null check (seed > 0),
   came_at     timestamptz not null default now(),
@@ -421,6 +429,33 @@ end;
 $fn$;
 revoke execute on function public.monster_settle() from public, anon, authenticated;
 
+-- One comes, to a village with a house in it. Null: there is none. Whoever calls it holds the lock, has settled, and knows that none is here.
+-- p_slot null: called by an admin. At least a minute is left to fight, whatever the options say.
+create or replace function public.monster_bring(p_day date, p_slot smallint, p_total integer, p_gather integer, p_but uuid)
+returns public.monster_events
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_event public.monster_events;
+begin
+  insert into public.monster_events (day, slot, village, seed, total, gather, strength, grey_hours, need)
+  select p_day, p_slot, h.village, 1 + floor(random() * 2147483646)::integer, greatest(p_total, p_gather + 60), p_gather,
+         s.strength, public.hall_number('monsterGreyHours', 24, 0, 72), public.monster_need(1, s.strength)
+  from (select l.village from (select distinct v.village from public.village_lots v) l order by random() limit 1) h
+  cross join (select public.hall_number('monsterStrength', 100, 25, 400) / 100 as strength) s
+  on conflict do nothing
+  returning * into v_event;
+  if v_event.id is not null then
+    delete from public.monster_events e where e.came_at < now() - interval '70 days';
+    perform public.monster_tell_all(v_event.id, p_but);
+  end if;
+  return v_event;
+end;
+$fn$;
+revoke execute on function public.monster_bring(date, smallint, integer, integer, uuid) from public, anon, authenticated;
+
 -- ── 7. What the hall asks ───────────────────────────────────────────────
 create or replace function public.monster_look(p_village integer default null)
 returns jsonb
@@ -436,7 +471,7 @@ declare
   v_grey    jsonb;
   v_bow     jsonb;
   v_next    numeric;
-  v_near    constant numeric := 300;       -- within so many seconds the time is told exactly
+  v_near    constant numeric := 60;        -- asked again after so many seconds at the latest; within them the time is told exactly
 begin
   if not public.monster_on() then
     return jsonb_build_object('ok', false, 'reason', 'off');
@@ -459,18 +494,8 @@ begin
        where t.due <= now() and now() < t.closes and not exists (select 1 from public.monster_events e where e.day = t.day and e.slot = t.slot)
        order by t.due limit 1;
       if found then
-        insert into public.monster_events (day, slot, village, seed, total, gather, strength, grey_hours, need)
-        select v_time.day, v_time.slot, h.village, 1 + floor(random() * 2147483646)::integer,
-               round(60 * public.hall_number('monsterMinutes', 10, 5, 20))::integer, round(60 * public.hall_number('monsterGather', 3, 1, 5))::integer,
-               s.strength, public.hall_number('monsterGreyHours', 24, 0, 72), public.monster_need(1, s.strength)
-        from (select l.village from (select distinct v.village from public.village_lots v) l order by random() limit 1) h
-        cross join (select public.hall_number('monsterStrength', 100, 25, 400) / 100 as strength) s
-        on conflict do nothing
-        returning * into v_event;
-        if v_event.id is not null then
-          delete from public.monster_events e where e.came_at < now() - interval '70 days';
-          perform public.monster_tell_all(v_event.id, v_uid);
-        end if;
+        perform public.monster_bring(v_time.day, v_time.slot, round(60 * public.hall_number('monsterMinutes', 10, 5, 20))::integer,
+                                     round(60 * public.hall_number('monsterGather', 3, 1, 5))::integer, v_uid);
       end if;
     end if;
     select * into v_event from public.monster_events e where e.state = 'here' order by e.came_at desc limit 1;
@@ -495,22 +520,18 @@ begin
     v_next := least(extract(epoch from v_event.came_at + make_interval(secs => v_event.total) - now()),
                     case when now() < v_event.came_at + make_interval(secs => v_event.gather) then 30 else 15 end);
   else
-    -- The next time: exactly only when it is near, or when it is no secret (the hours have not begun yet).
+    -- The next time: exactly only when it is near. Otherwise soon all the same, in the night and with monsterPerDay 0 too: an admin may call it at
+    -- any moment, and somebody may be washing the village I am in.
     -- It is time, and it is not there: I am a guest, and it takes a member.
-    select min(case when t.due <= now() then 20
-                    when t.opens > now() then extract(epoch from t.opens - now())
-                    else least(extract(epoch from t.due - now()), v_near) end) into v_next
+    select min(case when t.due <= now() then 20 else extract(epoch from t.due - now()) end) into v_next
       from public.monster_times() t
      where now() < t.closes and not exists (select 1 from public.monster_events e where e.day = t.day and e.slot = t.slot);
-    -- Somebody may be washing the village I am in.
-    if p_village is not null and v_grey is not null then
-      v_next := least(v_next, 60);
-    end if;
+    v_next := least(v_next, v_near);       -- (none at all: null, and least() passes that over)
   end if;
 
   return jsonb_build_object(
     'ok', true, 'reason', null, 'event', case when v_event.id is not null then public.monster_json(v_event) end,
-    'grey', v_grey, 'bow', v_bow, 'next', case when v_next is not null then round(greatest(0.5, v_next), 2) end, 'quiet', public.monster_quiet(),
+    'grey', v_grey, 'bow', v_bow, 'next', round(greatest(0.5, v_next), 2), 'quiet', public.monster_quiet(),
     'muted', v_uid is not null and exists (select 1 from public.monster_muted m where m.user_id = v_uid),
     'owed', case when v_member and public.garden_fruit_on() then (
       select e.id from public.monster_players p join public.monster_events e on e.id = p.event_id
@@ -731,8 +752,60 @@ create policy "Members are heard against the blot"
   );
 
 -- ── 9. For the admin page ───────────────────────────────────────────────
+-- The one that is here: { id, village, state: 'coming' (still in the sea) | 'fight', left: seconds till it is on the green, or till its time is up }. Or null.
+create or replace function public.monster_now()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $fn$
+  select jsonb_build_object('id', e.id, 'village', e.village, 'state', case when now() < g.lands then 'coming' else 'fight' end,
+           'left', ceil(extract(epoch from case when now() < g.lands then g.lands else e.came_at + make_interval(secs => e.total) end - now()))::integer)
+  from public.monster_events e cross join lateral (select e.came_at + make_interval(secs => e.gather) as lands) g
+  where public.monster_state(e) = 'here'
+  order by e.came_at desc limit 1;
+$fn$;
+revoke execute on function public.monster_now() from public, anon, authenticated;
+
+-- An admin calls it (see the header). Pressed twice, or by two at once: one comes, and the second is told 'here'. So whoever
+-- has lost the answer may press once more.
+create or replace function public.admin_monster_call()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_event   public.monster_events;
+  v_gather  constant integer := 180;       -- "in three minutes", as the button says
+begin
+  if not exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin) then
+    raise exception 'admin only';
+  end if;
+  if not public.monster_on() then
+    return jsonb_build_object('ok', false, 'reason', 'off', 'event', null, 'now', null);
+  end if;
+  perform pg_advisory_xact_lock(hashtext('monster'));
+  perform public.monster_settle();
+  select * into v_event from public.monster_events e where e.state = 'here' order by e.came_at desc limit 1;
+  if v_event.id is not null then
+    return jsonb_build_object('ok', false, 'reason', 'here', 'event', public.monster_json(v_event), 'now', public.monster_now());
+  end if;
+  v_event := public.monster_bring((now() at time zone 'Asia/Seoul')::date, null,
+    round(60 * (public.hall_number('monsterMinutes', 10, 5, 20) - public.hall_number('monsterGather', 3, 1, 5)))::integer + v_gather, v_gather, null);
+  if v_event.id is null then
+    return jsonb_build_object('ok', false, 'reason', 'nobody', 'event', null, 'now', null);
+  end if;
+  perform public.admin_log_action('monster_call', 'monster', v_event.id::text, jsonb_build_object('village', v_event.village));
+  return jsonb_build_object('ok', true, 'reason', null, 'event', public.monster_json(v_event), 'now', public.monster_now());
+end;
+$fn$;
+revoke execute on function public.admin_monster_call() from public, anon;
+grant execute on function public.admin_monster_call() to authenticated;
+
 -- The last 30 days: how often it came, was driven off and got away, how many fought on average (of those that are over), members who have hit at least
--- once, fruits given. Now: whether one is here, villages that are grey, members who have muted it. This month (Korea): messages it may have cost, and may cost at most.
+-- once, fruits given. Now: whether one is here, and how it stands (now, as monster_now), villages that are grey, members who have muted it. This month (Korea): messages it may have cost, and may cost at most.
 create or replace function public.admin_monster_stats()
 returns jsonb
 language plpgsql
@@ -747,7 +820,7 @@ begin
   return (
     select jsonb_build_object(
       'on', public.monster_on(), 'days', 30, 'came', count(*),
-      'won', count(*) filter (where s.state = 'won'), 'lost', count(*) filter (where s.state = 'lost'), 'here', count(*) filter (where s.state = 'here') > 0,
+      'won', count(*) filter (where s.state = 'won'), 'lost', count(*) filter (where s.state = 'lost'), 'here', count(*) filter (where s.state = 'here') > 0, 'now', public.monster_now(),
       'fighters', round(avg(s.fighters) filter (where s.state <> 'here'), 1),
       'members', (select count(distinct p.user_id) from public.monster_players p join public.monster_events e on e.id = p.event_id
                   where p.hits > 0 and e.came_at > now() - interval '30 days'),

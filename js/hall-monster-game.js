@@ -401,7 +401,7 @@
       update, sync, aim, fire, wants, fill, give, say, heard, solid, players, monster, minions: small,
       result: () => ({ how: ended() ? phase : null, mine, fired, fighters: Math.max(fighters, mine ? 1 : 0), works: [...works.values()] }),
       get armed() { return armed; }, set armed(on) { armed = !!on; if (!armed) { me.slow = 0; if (victim === me) { wind = 0; victim = null; } } },
-      get phase() { return phase; }, get age() { return age; }, get left() { return clamp(total - age, 0, total); }, get stage() { return stage; }, get done() { return shown; },
+      gather, get phase() { return phase; }, get age() { return age; }, get left() { return clamp(total - age, 0, total); }, get stage() { return stage; }, get done() { return shown; },
       get fighters() { return Math.max(fighters, mine ? 1 : 0); }, get mine() { return mine; }, get mult() { return me.slow > 0 ? INK.speed : 1; }, get events() { return events; },
       get due() { return phase === 'here' ? full() || age >= total : ended() && !sure && mine > told && (mono - closed) % AGAIN < 2; }, get sure() { return sure; }, get works() { return [...works.values()]; },
     };

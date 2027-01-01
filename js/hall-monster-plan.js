@@ -22,7 +22,9 @@
 // { id: uuid, village: 1…, seed: int, age: seconds since it came, need: hits it takes, hits, fighters, state: 'here' | 'won' | 'lost', mine: hits of mine the database knows of }, from the database.
 // The DATABASE decides when: each day two times, chosen anew every day, one in the hours from monsterNoon on and one from monsterEvening on (monsterSpan hours each, Korea; monsterPerDay 1: the
 // evening only). From that minute till the end of those hours THE FIRST MEMBER IN THE HALL who asks brings it out. So it never comes while nobody is there. Every page in the hall asks when it opens and then
-// again at the moment the answer named (next): thus all of them know within seconds, without a message.
+// again at the moment the answer named (next, a minute at most): thus all of them know within seconds, without a message.
+// AN ADMIN can call it as well (admin_monster_call, the button on the admin page), whatever the hour: gather is 180 then, whatever monsterGather says. So what counts is always the
+// total and gather of the appearance, not those of the site options. The two of that day come all the same.
 //   age 0 … gather         COMING: a large shadow comes nearer under the water, the sea bubbles; easels rise; pistols may be taken and filled. It cannot be hit
 //   gather … total         HERE: it hops about the green from STOPS to STOPS, throws ink, can be hit
 //   PHASES                 by how much of `need` is done: 1, from 1/3 on 2 (three small blots jump round it, hits on them count as well), from 2/3 on 3 (they are gone, it throws faster)
@@ -83,16 +85,16 @@
 // ==================== THE DATABASE (D) ====================
 //   js/hall-monster-data.js   Hall.monsterData      none of it ever rejects; { ok: false, reason } instead
 //        look(village?) -> { ok, event: Appearance | null, grey: { id, village, left, stains: [bool × 20] } | null, bow: { village, left } | null, next: seconds | null, quiet: bool, muted: bool, reason }      a member's may bring it out; a guest's only reads. next: when it is
-//             worth asking again (the time it comes, or the end of this one). quiet: this month's messages are used up: the line stays shut, the fight goes on
+//             worth asking again (the time it comes, or the end of this one; a minute at most, for an admin may call it). quiet: this month's messages are used up: the line stays shut, the fight goes on
 //        tell(id, mine) -> { ok, event }      mine: game.mine, always the total. Every TELL seconds while I have hit something, and once at the end
 //        result(id) -> { ok, state, fighters, fruits, have, reason: null | 'few' | 'off' | 'late' }      asked as often as one likes, given once
 //        wash(id, i) -> { ok, grey }      stain i is gone · mute(on) -> { ok, muted } · ready: bool, 0140 is there
 //   js/hall-monster-net.js    Hall.monsterNet.create({ me: () => id | null, on: { shots(id, list), n(count) } }) -> line: join(id) · say(shots) · leave() · online · n      one private channel 'monster:<id>', members only. What I have shot, together in ONE message every
 //             max(SEND, n * 0.25) seconds, none when there was nothing. No places: those the village's own channel tells. Hits are never said: they go to the database
-//   updates/0140_monster.sql   tables with all rights revoked; monster_look(p_village), monster_tell(p_event, p_hits), monster_result(p_event), monster_wash(p_event, p_stain), monster_mute(p_on), monster_may_join(p_topic), admin_monster_stats(); policies for 'monster:' topics (broadcast and presence,
+//   updates/0140_monster.sql   tables with all rights revoked; monster_look(p_village), monster_tell(p_event, p_hits), monster_result(p_event), monster_wash(p_event, p_stain), monster_mute(p_on), monster_may_join(p_topic), admin_monster_call(), admin_monster_stats(); policies for 'monster:' topics (broadcast and presence,
 //             never persistence). One appearance at a time. No timer anywhere: what is over is settled by whoever asks next, as of the moment it was over
 //        monster_tell takes no more than one hit for each GAP seconds since gather (and since this member's last word), and only whole numbers that do not go down
-//        Notifications: type 'monster', one for every member who has finished signing up, has not muted it and is not the one who brought it out; the one before is replaced, and all unread ones are deleted when it is over. The push lives only as long as the
+//        Notifications: type 'monster', one for every member who has finished signing up, has not muted it and is not the one who brought it out (an admin who called it is told); the one before is replaced, and all unread ones are deleted when it is over. The push lives only as long as the
 //             appearance (TTL: 0140 cannot say it, functions/push reads how long is left from the row) and opens /{lang}/hall?monster
 //        garden_pick and cat_fruits leave the plants of a grey village alone: reason 'grey'
 //

@@ -162,7 +162,7 @@
     // Far out it comes to and fro, always nearer: now its back and eyes are over the water, now only a shadow and bubbles. The water is where the picture of the sea has it as seen from the green.
     const SEA0 = -78, SEA1 = -30, level = z => lerp(-1.1, 0.62, (z - SEA0) / (SEA1 - SEA0));
     function coming(game, dt) {
-      const all = rules.gather, k = clamp(game.age / all, 0, 1), left = all - game.age, z = lerp(SEA0, SEA1, smooth(k * 1.04)), x = (1 - k) * 15 * sin(game.age * 0.085 + 1) + 2.5 * sin(game.age * 0.31) + M.SEA.x, y = level(z), size = lerp(2.5, 1.55, k); seaTime += dt;
+      const all = game.gather || rules.gather, k = clamp(game.age / all, 0, 1), left = all - game.age, z = lerp(SEA0, SEA1, smooth(k * 1.04)), x = (1 - k) * 15 * sin(game.age * 0.085 + 1) + 2.5 * sin(game.age * 0.31) + M.SEA.x, y = level(z), size = lerp(2.5, 1.55, k); seaTime += dt;
       // (up for nine seconds, under for four; before it leaps it goes down for good)
       const beat = (game.age + 3) % 13, up = smooth(min(beat, 9 - beat) / 1.3) * smooth((left - 2.2) / 1.2), high = lerp(-1.75, -0.86, up) * size + 0.05 * size * sin(clock * 2.1), nx = x - at.x;
       at.x = x; at.z = z; at.y = y; at.here = false; body.visible = up > 0.01; body.water = y; body.group.position.set(x, y + high, z); body.group.scale.setScalar(size); const to = heading(x, z, 0, 2) + clamp(at.known ? -nx / max(dt, 0.01) * 0.10 : 0, -0.6, 0.6); at.yaw = at.known ? at.yaw + turnTo(to, at.yaw) * min(1, dt * 1.5) : to; at.known = true; body.group.rotation.y = at.yaw;

@@ -27,6 +27,7 @@
 
   function create(h) {
     const { THREE, world, actors, sound, settings, reduced, say } = h, m = actors.me, rules = P.rules(settings), D = H.monsterData;
+    const times = e => ({ total: (e && e.total) || rules.total, gather: (e && e.gather) || rules.gather });      // (one that an admin has called has its own times)
     let room = null, event = null, grey = null, bow = null, quiet = false, muted = false;              // what the database has said last
     let game = null, mode = null, asked = 0, nextAt = 0, asking = null, after = null, told = 0, lost = false, heard = 0, account = 0, unsure = 0, of = 0, going = false, last = 0, fireOn = false, soak = 0, at = null, come = !!h.come, used = [], closing = null, ending = false, owed = null, bad = 0, works3 = null;
     // asking: the question that is on its way · of: the village it was about · lost: the last telling has not arrived · heard: when the event was as it says · closing: it is going just now · going: on my way to it as soon as I can
@@ -76,7 +77,7 @@
       if (!same && alive()) away(); event = e; heard = performance.now(); if (same) told = Math.max(told, e.mine || 0);
       if (e.state !== 'here') { if (before !== 'here') return; if (game && mode !== 'wash') { game.sync(e, mine); end(e.state); } else if (!mode) ui.news({ kind: e.state, left: 0, far: !here(), id: e.id }); return; }
       if (!same) begin(); else if (!game) ready(); else if (mode !== 'wash') game.sync(e, mine);
-      if (mode !== 'wash') ui.news({ kind: e.age < rules.gather ? 'come' : 'here', left: Math.max(0, (e.age < rules.gather ? rules.gather : rules.total) - e.age), far: !here(), id: e.id });
+      if (mode !== 'wash') ui.news({ kind: e.age < times(e).gather ? 'come' : 'here', left: Math.max(0, (e.age < times(e).gather ? times(e).gather : times(e).total) - e.age), far: !here(), id: e.id });
     }
 
     // ==================== it is there ====================
@@ -214,7 +215,7 @@
     const seen = a => Math.abs(a) < Math.atan(Math.tan(world.camera.fov * Math.PI / 360) * world.camera.aspect) * 0.9;
     function draw() {
       const my = game.players[0], to = game.aim(), q = mark(), a = q ? off(q) : 0; show.ring(to ? to.id : null);
-      ui.update({ phase: mode === 'wash' ? 'wash' : game.phase, left: game.left, done: game.done || 0, stage: game.stage || 1, fighters: game.fighters || 1, shots: my.shots, tank: rules.tank, colors: (my.colors || []).map(show.vivid), aim: !!to, soak: Math.min(1, soak), slow: my.slow > 0, stains: grey ? grey.stains.filter(Boolean).length : 0, cat: aide ? aide.state : null, way: q && !seen(a) ? -a : null });
+      ui.update({ ...(mode === 'wash' ? null : times(event)), phase: mode === 'wash' ? 'wash' : game.phase, left: game.left, done: game.done || 0, stage: game.stage || 1, fighters: game.fighters || 1, shots: my.shots, tank: rules.tank, colors: (my.colors || []).map(show.vivid), aim: !!to, soak: Math.min(1, soak), slow: my.slow > 0, stains: grey ? grey.stains.filter(Boolean).length : 0, cat: aide ? aide.state : null, way: q && !seen(a) ? -a : null });
     }
     // Round an easel, and out of the monster's way, not through them.
     function push() {
@@ -229,7 +230,7 @@
     async function mute(off) { const r = await D.mute(off); if (r.ok) { muted = r.muted; ui.muted(muted); } return r; }
     function enter(next) {
       room = next; const v = village(); if (v) { land.enter(v); show.enter(v); } place(true);
-      if (here() && alive() && !closing) { if (game) appear(); else ready(); const soon = game.phase === 'coming'; ui.news({ kind: soon ? 'come' : 'here', left: Math.max(0, (soon ? rules.gather : rules.total) - game.age), far: false, id: event.id }); } if (v && (of !== v || performance.now() - asked > 3000)) ask(true);        // (the grey village and the bow are told of the one I am in)
+      if (here() && alive() && !closing) { if (game) appear(); else ready(); const soon = game.phase === 'coming'; ui.news({ kind: soon ? 'come' : 'here', left: Math.max(0, (soon ? times(event).gather : times(event).total) - game.age), far: false, id: event.id }); } if (v && (of !== v || performance.now() - asked > 3000)) ask(true);        // (the grey village and the bow are told of the one I am in)
     }
     function leave() { const was = village(); if (mode === 'fight') tell(); room = null; if (mode) disarm(); shown = false; ui.offer(null); if (closing && ending) { ending = false; show.end(null); } if (was) { show.leave(); land.leave(); if (line) line.leave(); } }
     function tap(hit, ev) {

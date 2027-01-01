@@ -760,7 +760,8 @@ async function loadAdminAdmins() {
   for (const p of data || []) {
     list.appendChild(adminMemberRow(p, { badge: p.id === me.id ? tr('adminYou') : '' }));
   }
-  if (typeof loadAdminFruits === 'function') await loadAdminFruits(data || []); // admin-fruits.js
+  await Promise.all([typeof loadAdminRoles === 'function' ? loadAdminRoles(data || []) : null, // admin-roles.js: the same list, with its buttons
+    typeof loadAdminFruits === 'function' ? loadAdminFruits(data || []) : null]); // admin-fruits.js
 }
 
 // ---------- usage (DB / Storage) ----------
@@ -1367,7 +1368,7 @@ async function adminLogAction(action, targetType, targetId, detail) {
   }
 }
 
-const ADMIN_LOG_ACTIONS = ['artwork_delete', 'comment_delete', 'upload_block', 'upload_unblock', 'broadcast', 'incomplete_account_delete', 'db_update', 'fruit_add', 'cat_adopt'];
+const ADMIN_LOG_ACTIONS = ['artwork_delete', 'comment_delete', 'upload_block', 'upload_unblock', 'broadcast', 'incomplete_account_delete', 'db_update', 'fruit_add', 'cat_adopt', 'monster_call', 'admin_grant', 'admin_revoke'];
 
 async function loadAdminLog() {
   const list = document.getElementById('adminLog');
@@ -1398,6 +1399,8 @@ async function loadAdminLog() {
       const d = document.createElement('div'); d.className = 'admin-log-detail';
       if (r.action === 'fruit_add') d.textContent = tr('adminLogFruits', { name: detail.name, added: adminNum(detail.by), n: adminNum(detail.have) });
       else if (r.action === 'cat_adopt' && typeof adminCatLog === 'function') adminCatLog(d, detail);    // admin-cats.js
+      else if (r.action === 'monster_call' && typeof adminMonsterVillage === 'function') d.textContent = adminMonsterVillage(detail.village);    // admin-monster.js
+      else if ((r.action === 'admin_grant' || r.action === 'admin_revoke') && typeof adminRoleLog === 'function') adminRoleLog(d, r.action, detail);    // admin-roles.js
       else d.textContent = Object.entries(detail).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}: ${v}`).join(' · ');
       if (d.textContent) meta.appendChild(d);
     }
@@ -1977,6 +1980,7 @@ function showAdminTab(name) {
   if (adminTabsLoaded.has(name)) {
     if (name === 'log' && typeof showAdminDeploy === 'function') showAdminDeploy().catch(err => console.error('admin deploys load error:', err));
     if (name === 'members' && typeof loadAdminRecent === 'function') loadAdminRecent().catch(err => console.error('members seen lately load error:', err));
+    if (name === 'members' && typeof recheckAdminRoles === 'function') recheckAdminRoles();
     if (name === 'members' && typeof recheckAdminFruits === 'function') recheckAdminFruits();
     if (name === 'members' && typeof loadAdminCats === 'function' && !adminCats.ready) loadAdminCats().catch(err => console.error('admin cats load error:', err)); // 0106 may have been applied on another tab meanwhile.
     return;
