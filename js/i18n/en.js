@@ -826,6 +826,17 @@ const T = {
   drawPadLeave: 'Leave anyway',
   // [/draw: the pad]
   // [draw: looking and the book, js/hall-draw-view.js]
+  drawViewAlt: 'A drawing by {name}', drawViewDraft: 'Unfinished drawing', drawViewSaved: 'Saved on {date}', drawViewPrev: 'Previous drawing', drawViewNext: 'Next drawing', drawViewNth: 'Drawing {n} of {of}',
+  drawViewPlay: 'Watch it being drawn', drawViewPause: 'Pause', drawViewGo: 'Go on', drawViewAgain: 'Watch it again', drawViewSkip: 'Skip',
+  drawViewLost: 'The drawing could not be loaded', drawViewRetry: 'Load it again', drawViewCannot: 'This browser cannot show drawings. Please update it.',
+  drawViewFlower: 'Leave a flower', drawViewFlowered: 'Flower left', drawViewFlowerSaid: 'Your flower is on its way to {name}', drawViewFlowerAlready: 'You have already left a flower here today', drawViewFlowerSignin: 'Sign in to leave a flower', drawViewFlowerFailed: 'The flower could not be left. Please try again in a moment',
+  drawViewFlowers: 'Flowers: {n}', drawViewHung: 'In my atelier', drawViewShown: 'In the gallery', drawViewHidden: 'An admin is looking at it. For now only you can see it',
+  drawViewReport: 'Report', drawViewReportAsk: 'What is wrong with this drawing?', drawViewReportHow: 'An admin will look at it. The artist is not told who reported it.', drawViewReportSend: 'Send report', drawViewReportBack: 'Never mind',
+  drawWhySexual: 'Sexual', drawWhyHate: 'Hateful', drawWhyViolence: 'Violent or cruel', drawWhyPrivate: 'Shows private details', drawWhyCopied: 'Copied from someone', drawWhyOther: 'Something else',
+  drawViewStays: 'An admin has looked at it: only you can see it', drawViewGone: 'This drawing is not there any more', drawViewReportMany: 'You cannot report any more today. Please tell us tomorrow',
+  drawViewReportDone: 'Thank you for telling us. You will not see this drawing any more', drawViewReportAlready: 'You have already reported this drawing', drawViewReportSignin: 'Sign in to report a drawing', drawViewReportFailed: 'The report could not be sent. Please try again in a moment',
+  drawBook: 'My drawings', drawBookCount: '{n} drawings, with room for {of}', drawBookNew: 'Start a new drawing', drawBookOne: 'Drawing finished on {date}', drawBookShowing: '{n} of {of} places in the gallery in use', drawBookFull: 'Your book is full. Throw one away to finish a new drawing.',
+  drawBookEmpty: 'No drawings yet', drawBookHow: 'Draw with your finger at an easel. What you finish is kept here.',
   // [/draw: looking and the book]
   // [draw: the gallery and walls, js/hall-draw-room.js]
   // [/draw: the gallery and walls]
