@@ -237,7 +237,7 @@
     function leave() { const was = village(); if (mode === 'fight') tell(); room = null; if (mode) disarm(); shown = false; ui.offer(null); if (closing && ending) { ending = false; show.end(null); } if (was) { show.leave(); land.leave(); if (line) line.leave(); } }
     function tap(hit, ev) {
       if (!village() || h.anyOpen()) return false; if (!mode && fight() && show.hit && show.hit(hit, ev)) { start(); return true; } if (!hit) return !!mode;
-      const e = land.pick(hit, ev); if (e) { const s = P.EASELS[e.i].stand; if (!mode && m.still > 0.2 && Math.hypot(m.x - s.x, m.z - s.z) < 0.5) h.showWork(e.work); else { h.walk({ x: s.x, z: s.z, yaw: s.yaw }); world.turnTo(s.yaw); } return true; }
+      const e = land.pick(hit, ev); if (e) { const s = e.stand || P.EASELS[e.i].stand; if (!mode && m.still > 0.2 && Math.hypot(m.x - s.x, m.z - s.z) < 0.5) h.showWork(e.work); else { h.walk({ x: s.x, z: s.z, yaw: s.yaw }); world.turnTo(s.yaw); } return true; }
       return !!mode && !(hit.kind === 'floor' || hit.kind === 'door');
     }
     const FIRE = /^(Space|KeyF)$/;

@@ -8,11 +8,12 @@
 // Hall.gardenEasels.place(faces, artists, turn, day)   puts the easels into the ground plan: a face for each into `faces`, with
 //                             the picture as the one thing on it -> [item], in the shape of a picture indoors (the garden's two)
 // Hall.gardenEasels.INDOORS   the shape of those in a main room, { most, tall, leg }
+// Hall.gardenEasels.BOTH      the shape of half an easel with a picture on either side: no third leg, the two halves lean on one another
 // Hall.gardenEasels.build({ THREE, tools, shader, items, root, reduced, shape, bow }) -> easels
 //                             items: { work, of: the artist's Room, wall: the face, stand: where one stands before it (without: as
 //                             in the garden) }; shape: that of the garden's if left out; bow(item, i) -> the colour of its bow
 //                             tools, shader: those hall-garden-land.js has. Hangs an empty picture (item.pic) and says where
-//                             it is (item.art); hall-world.js fills it, as it does indoors, and asks its face's `easel`:
+//                             it is (item.art); hall-world.js fills it, as it does indoors, and asks its face's `easel`. twin: the other half's place in items; the two dissolve together:
 //   easel.size(ratio)         the size of a picture of these proportions: { w, h, y, m, e, d }
 //   easel.fit(size)           the frame is that large from now on
 //   easel.plate               where the name plate is: { u, y, d, w, h }
@@ -30,13 +31,13 @@
   // most: the largest picture, metres and square metres; tall: as high as it all gets; leg: how far the third one goes back.
   // In the garden no higher than the line where sea and sky meet, for whoever stands before it; indoors as large as beside a
   // door it can be, and close to the wall.
-  const OUTSIDE = { most: { w: 1.5, h: 1.02, area: 1.2 }, tall: 1.95, leg: 0.85 }, INDOORS = Object.freeze({ most: { w: 1.5, h: 1.42, area: 1.8 }, tall: 2.3, leg: 0.6 });
+  const OUTSIDE = { most: { w: 1.5, h: 1.02, area: 1.2 }, tall: 1.95, leg: 0.85 }, INDOORS = Object.freeze({ most: { w: 1.5, h: 1.42, area: 1.8 }, tall: 2.3, leg: 0.6 }), BOTH = Object.freeze({ ...OUTSIDE, leg: 0 });
   const TRAY = 0.5, MAT = 0.05, RIM = 0.055, B = MAT + RIM;      // metres: where the frame stands; white card and wood round the picture
   const FADE = 0.28;
   const HONEY = 0xe3ab63, PALE = 0xefc07c, DEEP = 0xc48746, CARD = 0xfffaf0;
   const BOWS = [0xff9b82, 0x86bfd6];                            // a bow in the colour of the artist's arch (js/hall-garden-land.js)
 
-  H.gardenEasels = { place, build, INDOORS };
+  H.gardenEasels = { place, build, INDOORS, BOTH };
 
   function place(faces, artists, turn, day) {
     return artists.map((of, i) => {
@@ -57,7 +58,7 @@
     function wood(n) {
       const stay = T.pair(), up = T.pair(), out = T.pair(), rise = TRAY + 2 * B;
       for (const k of [-1, 1]) stay.lit.box(k * 0.3, 0.87, -0.03, 0.06, 1.76, 0.045, HONEY, { rz: k * 0.195 });
-      stay.lit.box(0, 0.27, -0.02, 0.86, 0.055, 0.035, DEEP); stay.lit.tube([[0, 1.62, -0.06], [0, 0.85, -0.06 - (LEG - 0.06) / 2], [0, 0.11, -LEG]], 0.028, DEEP, { seg: 6, along: 2 });
+      stay.lit.box(0, 0.27, -0.02, 0.86, 0.055, 0.035, DEEP); if (!LEG) for (const k of [-1, 1]) stay.lit.box(k * 0.36, 0.3, -0.15, 0.032, 0.032, 0.28, DEEP); else stay.lit.tube([[0, 1.62, -0.06], [0, 0.85, -0.06 - (LEG - 0.06) / 2], [0, 0.11, -LEG]], 0.028, DEEP, { seg: 6, along: 2 });
       stay.lit.box(0, TRAY - 0.03, 0.045, 1.04, 0.05, 0.17, PALE); stay.lit.box(0, TRAY - 0.005, 0.122, 1.04, 0.05, 0.022, HONEY);
       up.lit.box(0, rise - 0.2, -0.055, 0.075, 0.64, 0.035, PALE); up.lit.box(0, rise + 0.02, 0.012, 0.17, 0.07, 0.12, HONEY);
       const bow = colour(items[n], n); for (const k of [-1, 1]) { up.lit.add(T.BEAD, bow, k * 0.085, rise + 0.075, 0.075, { rz: k * 0.38, scale: [0.09, 0.058, 0.035] }); up.lit.box(k * 0.045, rise - 0.03, 0.08, 0.04, 0.12, 0.012, bow, { rz: k * 0.3 }); }
@@ -107,8 +108,9 @@
       const gone = { value: 0 }; it.pic = new THREE.Mesh(T.quad, T.ownMat('garden picture', T.pictureMaterial(gone, DOTS))); it.pic.position.z = 0.07; g.add(it.pic);
       it.art = { work: it.work, lead: it.of.id, x: w.x, y: 1, z: w.z, yaw: w.yaw, w: 1, h: 1, stand: at };
       w.easel = { sheet, plate: { u: 0, y: TRAY - 0.15, d: 0.15, w: 0.56, h: 0.246 }, size, fit(k) { s.x = k.w; s.y = k.h; it.pic.position.y = k.y; it.pic.scale.set(k.w, k.h, 1); const p = it.pic.position.clone().applyMatrix4(g.matrix); it.art.x = p.x; it.art.z = p.z; } };
-      return { w, g, s, gone, to: 0 };
+      return { w, g, s, gone, to: 0, twin: null };
     });
+    items.forEach((it, n) => { if (it.twin != null) all[n].twin = all[it.twin]; });
     function size(ratio) { let w = Math.min(MOST.w, Math.sqrt(MOST.area * ratio)), h = w / ratio; if (h > MOST.h) { h = MOST.h; w = h * ratio; } return { w, h, m: MAT, e: RIM, d: 0, y: TRAY + B + h / 2 }; }
 
     // Whether an easel stands between the camera and my doll, or the camera in it.
@@ -117,12 +119,17 @@
       if (Math.hypot(a.u, a.d) < 1.1 && eye.y < TALL + 0.4) return true; if (a.d * b.d >= 0) return false;
       const t = a.d / (a.d - b.d); return Math.abs(a.u + (b.u - a.u) * t) < wide && eye.y + (0.6 - eye.y) * t < TALL;
     }
+    // One with two sides is as deep as it is wide: seen from its edge, too, it may be in the way.
+    function amid(k, eye, me) {
+      const x = (k.w.x + k.twin.w.x) / 2, z = (k.w.z + k.twin.w.z) / 2, lx = me.x - eye.x, lz = me.z - eye.z, l = lx * lx + lz * lz, t = l ? ((x - eye.x) * lx + (z - eye.z) * lz) / l : 0;
+      return t > 0 && t < 1 && Math.hypot(eye.x + lx * t - x, eye.z + lz * t - z) < 0.55 && eye.y + (0.6 - eye.y) * t < TALL;
+    }
     const easels = {
       busy: false,
       update(eye, me, dt) {
         easels.busy = false;
         for (const k of all) {
-          k.to = me && hides(k, eye, me) ? 1 : 0; if (k.s.z === k.to) continue;
+          k.to = me && (hides(k, eye, me) || (k.twin && (hides(k.twin, eye, me) || amid(k, eye, me)))) ? 1 : 0; if (k.s.z === k.to) continue;
           k.s.z = reduced ? k.to : clamp(k.s.z + (k.to ? dt : -dt) / FADE, 0, 1); k.gone.value = k.s.z; k.g.visible = k.s.z < 1; easels.busy = easels.busy || k.s.z !== k.to;
         }
       },

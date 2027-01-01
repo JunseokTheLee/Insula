@@ -1,5 +1,5 @@
 // Hall.monsterLand — what the ateliers' village is like because of the blot that eats colours (먹보 얼룩, 2027-01-01): grey where
-// it has eaten, with blots of ink lying about, three easels that come up out of the green, and a rainbow once it is gone. Part E of
+// it has eaten, with blots of ink lying about, three easels with a picture on either side that come up out of the green, and a rainbow once it is gone. Part E of
 // js/hall-monster-plan.js, which says what all of this is for. Needs hall-core.js, hall-garden-plan.js, hall-village-plan.js,
 // hall-water-plan.js, hall-monster-plan.js, hall-garden-easels.js; asks js/hall-world.js for the room that stands (world.photo).
 //
@@ -10,9 +10,9 @@
 //   land.update(dt)                  once a frame, after world.update
 //   land.busy                        something of all this is moving: worth every frame
 //   land.easels(works | null)        three works (as js/hall-data.js has them) on EASELS, rising out of the grass; or away, back into it
-//   land.before(x, z, yaw)           { i, work, colors, wait } | null      the easel somebody there looks at. wait: its picture has not come yet (colors [])
+//   land.before(x, z, yaw)           { i, work, colors, wait } | null      the easel somebody there stands at, on whichever side and wherever they look: within P.FILL of its middle, as the stitches round it show. wait: its picture has not come yet (colors [])
 //   land.pick(hit, ev)               { kind: 'easel', i, work, stand, d } | null      hit: what world.pick has answered, or null; ev: the pointer event, or { clientX, clientY }: then an easel behind what was hit is
-//                                    not meant. Without ev, hit may be a ray { origin, direction } or the floor ({ kind: 'floor', x, z }: the easel may have been in between). d: metres from the camera
+//                                    not meant. Without ev, hit may be a ray { origin, direction } or the floor ({ kind: 'floor', x, z }: the easel may have been in between). d: metres from the camera. stand: before it or behind it, whichever is nearer to me and free
 //   land.picture(i)                  the picture on that easel as it has come, an <img> or a <canvas>, or null
 //   land.grey(k, stains)             how grey it is, 0 … 1, and which stains are still there ([bool × 20]; null: all of them). What changes while I am there changes
 //                                    softly: ink drains the colours round it, and where a stain has gone they come back from there. What I find on coming in is simply there
@@ -38,11 +38,11 @@
 // corners that lie in its place (breaks). What is in the way, what one can press or sit on stays where it was; a bench somebody sits on stands straight as long.
 // Nobody's own house, yard things or plants are broken. The light of a lamp leans with it.
 //
-// DRAW CALLS   the easels' wood 1 and a picture each, the stains 1, the rainbow and what is broken none (they are the sky's and the village's own).
+// DRAW CALLS   the easels' wood 1, a picture on each of their six sides, the stitches round them 1, the stains 1, the rainbow and what is broken none (they are the sky's and the village's own).
 "use strict";
 (function (H) {
   const P = H.monsterPlan, G = H.gardenPlan, V = H.village; if (!P || !G || !V) return;
-  const { clamp, smooth, forward, turnTo, heading, rng } = H.util, N = P.STAINS.length, WASH = P.WASH;
+  const { clamp, smooth, forward, turnTo, rng } = H.util, N = P.STAINS.length, WASH = P.WASH;
   const AT = H.sky ? H.sky.TINT_AT : -20;                         // the colour of the evening is laid over all that is drawn before (js/hall-sky-plan.js)
   const MINE = 20, LATE = 1200, COMING = 1.2, RISE = 1.5, DOWN = 2.25, BOW = 4;      // seconds the database may still say that a stain I have washed off is there · ms after which the curtain is open · just come in: nothing moves · an easel takes to come up, and from how deep · the rainbow
   const DRAIN = P.FADE, BACK = P.FADE * 1.5;                      // seconds for the colours to go, and to come back
@@ -293,6 +293,25 @@
     return { mesh, grow, here, color(i, k, c) { C.set(c).getRGB(box, THREE.SRGBColorSpace); hue[k].setXYZ(i, box.r, box.g, box.b); hue[k].needsUpdate = true; }, dispose() { mesh.removeFromParent(); g.dispose(); m.dispose(); } };
   }
 
+  // ==================== how near is near enough ====================
+  // Round each easel a seam in the grass, cream thread with a shade of its own: whoever is within it fills up. One piece for all three.
+  function seams({ THREE, T, shader, r }) {
+    const pos = [], mid = [], index = [], R1 = r + 0.12; P.EASELS.forEach((e, n) => { for (const [x, z] of [[-R1, -R1], [R1, -R1], [R1, R1], [-R1, R1]]) { pos.push(e.x + x, 0.022, e.z + z); mid.push(x, z); } const k = n * 4; index.push(k, k + 2, k + 1, k, k + 3, k + 2); });
+    const g = T.own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('mid', new THREE.Float32BufferAttribute(mid, 2)); g.setIndex(index); const n = Math.round(Math.PI * 2 * r / 0.46);
+    const k = { value: 0 }, m = shader('monster easel seam', { uniforms: { k, r: { value: r }, n: { value: n } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
+      vertexShader: 'attribute vec2 mid; varying vec2 v; void main() { v = mid; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float k, r, n; varying vec2 v;
+        void main() {
+          // A stitch is a short thread along the circle with round ends; a darker one under it, a little larger, is its shade. (w: from afar no thinner than can be seen)
+          float l = length(v), to = r * (.86 + .14 * k), turn = atan(v.y, v.x) / 6.2831853 * n, half1 = 3.1415927 * to / n; vec2 q = vec2(max(0., abs(fract(turn) - .5) * 2. * half1 - half1 * .52), l - to);
+          float d = length(q), px = fwidth(l) + .002, w = max(.034, px * .8), thread = smoothstep(w + px, w - px, d), under = smoothstep(w + .028 + px, w + .016 - px, d), within = .1 * smoothstep(to, to - .5, l) + .07 * smoothstep(to + px, to - px, l);
+          float a = max(max(thread, .55 * under), within) * k; if (a < .004) discard; vec3 c = mix(mix(vec3(1., .96, .84), vec3(.55, .37, .24), under), vec3(1., .975, .9), thread);
+          gl_FragColor = vec4(sRGBTransferEOTF(vec4(c, 1.)).rgb, a);
+          #include <colorspace_fragment>
+        }` });
+    const mesh = new THREE.Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.renderOrder = AT + 2.5; mesh.name = 'monster easel seams'; return { mesh, k };
+  }
+
   // ==================== all of it ====================
   function create({ THREE, world, actors, settings = {}, reduced = false, colorsOf = meanColor }) {
     const broke = breaks({ THREE, actors, world, reduced }), shade = greys({ THREE, world, more: broke.uniforms }), ink = inks({ THREE }), R = world.renderer; let village = 0, plan = null, clock = 0, look = 0, born = 0, late = false, dead = false, moving = false;
@@ -346,20 +365,24 @@
     }
 
     // ---------- the easels ----------
-    let set3 = null, up = 0, goal = 0;      // set3: { root, easels, items }, as long as this room stands
+    // Each is two halves that lean on one another, APART from the middle. What hangs on the other half is the very same: one material for both pictures.
+    let set3 = null, up = 0, goal = 0;      // set3: { root, rise, seam, easels, items: the halves to the houses, sides: all six }, as long as this room stands
+    const APART = 0.3, BOWS = [0xff9b82, 0x86bfd6], reach = () => P.FILL || 1.9;
     function buildEasels() {
-      const T = world.photo.tools, E = H.gardenEasels; if (!T || !E) return null; const root = new THREE.Group(); root.name = 'monster easels'; root.visible = false;
-      const items = P.EASELS.map((e, n) => { const f = forward(e.yaw); return { n, kind: 'easel', u: 0, work: null, of: { id: null }, stand: e.stand, wall: { x: e.x, z: e.z, yaw: e.yaw, f, r: { x: -f.z, z: f.x }, items: [] }, img: null, colors: null, fade: 0, sharp: 0, asked: false }; });
-      const shader = (kind, o) => T.ownMat(kind, new THREE.ShaderMaterial(o)), easels = E.build({ THREE, tools: T, shader, items, root, reduced }); for (const it of items) { it.pic.renderOrder = AT + 3; it.wall.easel.fit(it.wall.easel.size(0.8)); }
-      world.scene.add(root); try { if (R.compile) R.compile(root, world.camera, world.scene); } catch (e) { /* then with the first picture of them */ } return { root, easels, items, since: clock, ready: false };
+      const T = world.photo.tools, E = H.gardenEasels; if (!T || !E) return null; const root = new THREE.Group(); root.name = 'monster easels'; root.visible = false; const rise = new THREE.Group(); root.add(rise);
+      const side = (e, n, back) => { const yaw = e.yaw + (back ? Math.PI : 0), f = forward(yaw), far = Math.hypot(e.stand.x - e.x, e.stand.z - e.z); return { n, twin: n + (back ? 0 : P.EASELS.length), kind: 'easel', u: 0, work: null, of: { id: null }, stand: { x: e.x - f.x * far, z: e.z - f.z * far, yaw: turnTo(yaw, 0) }, wall: { x: e.x - f.x * APART, z: e.z - f.z * APART, yaw, f, r: { x: -f.z, z: f.x }, items: [] }, img: null, colors: null, fade: 0, sharp: 0, asked: false }; }, items = P.EASELS.map((e, n) => side(e, n, false)), sides = [...items, ...P.EASELS.map((e, n) => side(e, n, true))];
+      const shader = (kind, o) => T.ownMat(kind, new THREE.ShaderMaterial(o)), easels = E.build({ THREE, tools: T, shader, items: sides, root: rise, reduced, shape: E.BOTH, bow: it => BOWS[it.n % 2] }); for (const it of sides) it.pic.renderOrder = AT + 3; for (const it of items) { it.back = sides[it.twin]; it.back.pic.material = it.pic.material; size(it, 0.8); }
+      const seam = seams({ THREE, T, shader, r: reach() }); root.add(seam.mesh);
+      world.scene.add(root); try { if (R.compile) R.compile(root, world.camera, world.scene); } catch (e) { /* then with the first picture of them */ } return { root, rise, seam, easels, items, sides, since: clock, ready: false };
     }
+    function size(it, ratio) { const s = it.wall.easel.size(ratio); it.wall.easel.fit(s); it.back.wall.easel.fit(s); }
     function show(it, key, img) { const u = it.pic.material.uniforms[key], t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); t.needsUpdate = true; R.initTexture(t); if (u.value) u.value.dispose(); u.value = t; }
     function bare(it) { for (const [k, v] of [['a', 'ka'], ['b', 'kb']]) { const u = it.pic.material.uniforms; if (u[k].value) u[k].value.dispose(); u[k].value = null; u[v].value = 0; } it.img = it.colors = null; it.asked = false; }
     function hang(it, work) {
       if (it.work && work && it.work.id === work.id && (it.loading || it.colors)) { it.work = work; return; } bare(it); it.work = work; it.of.id = work && (work.artistId || null); const mine = it.loading = {};
       if (!work) { it.loading = null; return; } const urls = [work.thumb, work.thumb, work.image].filter(Boolean);
       (async () => {
-        for (let n = 0; n < urls.length; n++) try { const full = await load(urls[n]); if (it.loading !== mine || dead) return; const img = small(full, 1024, urls[n] === work.image); it.loading = null; it.img = img; it.wall.easel.fit(it.wall.easel.size(clamp(full.naturalWidth / Math.max(1, full.naturalHeight), 0.2, 5))); show(it, 'a', img); let c = []; try { c = colorsOf(img) || []; } catch (e) { /* then the mean of it */ } it.colors = c.length ? c : meanColor(img); return; } catch (e) { if (it.loading !== mine || dead) return; if (!n) await new Promise(done => setTimeout(done, 900)); }
+        for (let n = 0; n < urls.length; n++) try { const full = await load(urls[n]); if (it.loading !== mine || dead) return; const img = small(full, 1024, urls[n] === work.image); it.loading = null; it.img = img; size(it, clamp(full.naturalWidth / Math.max(1, full.naturalHeight), 0.2, 5)); show(it, 'a', img); let c = []; try { c = colorsOf(img) || []; } catch (e) { /* then the mean of it */ } it.colors = c.length ? c : meanColor(img); return; } catch (e) { if (it.loading !== mine || dead) return; if (!n) await new Promise(done => setTimeout(done, 900)); }
         if (it.loading === mine) { it.loading = null; it.colors = ['#f08a6c']; }      // no picture to be had: it must not stop the fight
       })();
     }
@@ -374,19 +397,24 @@
       if (!set3.ready) { set3.ready = clock - set3.since > 1.5 || !(R.info && R.info.programs || []).some(q => q.isReady && !q.isReady()); moving = true; return; }
       if (up !== goal) { const was = up; up = reduced ? goal : clamp(up + (goal ? dt : -dt * 1.4) / RISE, 0, 1); moving = true; if (!up && was) for (const it of set3.items) { it.loading = null; bare(it); it.work = null; } }
       // Up with a little more than it needs, and down again at once.
-      const k = up, e = goal ? 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2 : k * k * (3 - 2 * k), root = set3.root; root.visible = up > 0; root.position.y = -DOWN * (1 - e); if (!up) return;
+      const k = up, e = goal ? 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2 : k * k * (3 - 2 * k), root = set3.root; root.visible = up > 0; set3.rise.position.y = -DOWN * (1 - e); set3.seam.k.value = smooth(up); if (!up) return;
       set3.easels.update(world.camera.position, actors && actors.me, dt); if (set3.easels.busy) moving = true;
       for (const it of set3.items) { const u = it.pic.material.uniforms; for (const [k1, v] of [['a', 'ka'], ['b', 'kb']]) if (u[k1].value && u[v].value < 1) { u[v].value = Math.min(1, u[v].value + dt / 0.45); moving = true; } }
       // Whoever stands before one gets it sharp, as indoors.
-      const me = actors && actors.me, at = me && !me.moving ? nearest(me.x, me.z, me.yaw) : null; if (!at || at.asked || !at.img) return; at.asked = true; const w = at.work; if (!w.display || w.display === w.thumb) return;
+      const me = actors && actors.me, at = me && !me.moving ? nearest(me.x, me.z) : null; if (!at || at.asked || !at.img) return; at.asked = true; const w = at.work; if (!w.display || w.display === w.thumb) return;
       load(w.display).then(img => { if (!dead && at.work === w && at.img && set3 && set3.items.includes(at)) show(at, 'b', small(img, 2048, w.display === w.image)); }, () => {});
     }
-    function nearest(x, z, yaw) {
-      if (!set3 || !goal || up < 0.55 || !room()) return null; let best = null, least = Infinity;
-      for (const it of set3.items) { const w = it.wall, dx = x - w.x, dz = z - w.z, out = -(dx * w.f.x + dz * w.f.z), side = Math.abs(dx * w.r.x + dz * w.r.z); if (!it.work || out < 0.35 || out > 2.5 || side > 1.25 || (Number.isFinite(yaw) && Math.abs(turnTo(heading(x, z, w.x, w.z), yaw)) > 0.8)) continue; const d = Math.hypot(dx, dz); if (d < least) { least = d; best = it; } }
+    function nearest(x, z) {
+      if (!set3 || !goal || up < 0.55 || !room()) return null; let best = null, least = reach();
+      for (const it of set3.items) { const e = P.EASELS[it.n], d = Math.hypot(x - e.x, z - e.z); if (it.work && d <= least) { least = d; best = it; } }
       return best;
     }
-    const before = (x, z, yaw) => { const it = nearest(x, z, yaw); return it ? { i: it.n, work: it.work, colors: it.colors || [], wait: !it.colors } : null; };
+    const before = (x, z) => { const it = nearest(x, z); return it ? { i: it.n, work: it.work, colors: it.colors || [], wait: !it.colors } : null; };
+    // Where I go to when I press one: the side I am on, unless something stands there.
+    function standAt(it) {
+      const me = actors && actors.me, far = s => (me ? Math.hypot(me.x - s.x, me.z - s.z) : 0), free = s => { const q = world.settle(s.x, s.z); return Math.hypot(q.x - s.x, q.z - s.z) < 0.25; }, [a, b] = [it.stand, it.back.stand].sort((p, q) => far(p) - far(q));
+      return { ...(free(a) || !free(b) ? a : b) };
+    }
     const caster = new THREE.Raycaster(), V2 = new THREE.Vector2(), O = new THREE.Vector3(), D = new THREE.Vector3(), M = new THREE.Matrix4();
     function pick(hit, ev) {
       const q = ev && Number.isFinite(ev.clientX) ? ev : hit; if (!q || !set3 || !goal || up < 0.55 || !room()) return null; const ray = q.ray || q;
@@ -394,13 +422,18 @@
       else if (Number.isFinite(q.clientX) && Number.isFinite(q.clientY)) { const b = R.domElement.getBoundingClientRect(); caster.setFromCamera(V2.set((q.clientX - b.left) / b.width * 2 - 1, 1 - (q.clientY - b.top) / b.height * 2), world.camera); O.copy(caster.ray.origin); D.copy(caster.ray.direction); }
       else if (q.kind === 'floor' && Number.isFinite(q.x + q.z)) { O.copy(world.camera.position); D.set(q.x, 0, q.z).sub(O).normalize(); } else return null;
       let best = null, far = Infinity; const o = new THREE.Vector3(), d = new THREE.Vector3();
-      for (const it of set3.items) {
+      for (const it of set3.sides) {
         if (!it.pic.parent.visible) continue; it.pic.parent.updateWorldMatrix(true, false); M.copy(it.pic.parent.matrixWorld).invert(); o.copy(O).applyMatrix4(M); d.copy(D).transformDirection(M); const t = (0.07 - o.z) / d.z; if (!(t > 0.1) || t > far) continue;
         const x = o.x + d.x * t, y = o.y + d.y * t, s = it.pic.scale, top = it.pic.position.y + s.y / 2 + 0.25; if (Math.abs(x) > Math.max(0.45, s.x / 2 + 0.16) || y < 0.1 || y > top) continue; far = t; best = it;
       }
+      // From its edge there is no picture to be pressed: then it is a post, as thick as it is deep.
+      const flat = Math.hypot(D.x, D.z); if (flat > 0.05) for (const it of set3.items) {
+        if (!it.pic.parent.visible) continue; const e = P.EASELS[it.n], t = ((e.x - O.x) * D.x + (e.z - O.z) * D.z) / flat ** 2, y = O.y + D.y * t; if (t > 0.1 && t < far && y > 0.1 && y < 1.75 && Math.hypot(O.x + D.x * t - e.x, O.z + D.z * t - e.z) < 0.34) { far = t; best = it; }
+      }
+      best = best && set3.items[best.n];
       // (somebody or something else that stands nearer was meant)
       if (best && q !== hit && hit && hit.kind !== 'floor' && Number.isFinite(hit.x + hit.z) && Math.hypot(hit.x - O.x, hit.z - O.z) < Math.hypot(best.wall.x - O.x, best.wall.z - O.z) - 0.2) return null;
-      return best && best.work ? { kind: 'easel', i: best.n, work: best.work, stand: { ...P.EASELS[best.n].stand }, d: far } : null;
+      return best && best.work ? { kind: 'easel', i: best.n, work: best.work, stand: standAt(best), d: far } : null;
     }
 
     // ---------- the rainbow ----------
