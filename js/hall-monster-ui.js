@@ -11,7 +11,7 @@
 //   ui.update({ left })  seconds till the end, as game.left; before it lands the clock shows how long till then. stains: how many, or the list of bools
 //                        way: where it is from where the camera looks: 0 ahead, π / 2 to the right; null while it can be seen. on.look() the picture has been tapped
 //   ui.card(rules, wash) once read: true at once, without a card
-//   ui.over(o)           how: also 'clean', the last stain is gone. prize: left out, or monsterFruits 0: no word of fruits
+//   ui.over(o)           how: also 'clean', the last stain is gone. prize: left out, or monsterFruits 0, or no picture fruits at all: no word of them
 //                        -> 'wash' (the button of the card after it got away) | 'close'
 //   ui.signUp(wash)      -> bool; on.join() has been called then
 //   ui.menu()            a switch for the menu (.hallp-doing). Shown only once ui.muted(bool) has said which way it stands
@@ -49,7 +49,8 @@
     const read = key => { try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };       // (private mode: told again)
     const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* as above */ } };
     const clockOf = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    const lasting = hours => (hours === 24 ? tr('monsterADay') : tr('monsterHours', { n: hours }));
+    const lasting = hours => (hours === 24 ? tr('monsterADay') : tr(hours === 1 ? 'monsterHour' : 'monsterHours', { n: hours }));
+    const fruity = () => { const s = h.settings || {}; return s.gardenEnabled === true && s.gardenFruitEnabled === true; };      // without picture fruits none is promised, and none waits in the yards
 
     const live = make('p', 'hallu-sr'); live.setAttribute('role', 'status'); mount.append(live);
     const tell = t => { if (live.textContent === t) live.textContent = ''; live.textContent = t; };
@@ -71,10 +72,11 @@
     function note(key) { heard.add(key); const list = [...heard].filter(k => !k.startsWith(':')); while (list.length > 16) heard.delete(list.shift()); write(HEARD, list); }
     function banner(yes) {
       if (!yes && ban.contains(document.activeElement)) { const c = document.getElementById('hallCanvas'); if (c) c.focus({ preventScroll: true }); }
-      flag(ban, 'on', yes); flag(stage, 'mst-told', yes); for (const n of ban.querySelectorAll('button')) n.tabIndex = yes ? 0 : -1; attr(ban, 'aria-hidden', !yes); clearInterval(banTimer); if (yes) banTimer = setInterval(wait, 1000);
+      flag(ban, 'on', yes); flag(stage, 'mst-told', yes); for (const n of ban.querySelectorAll('button')) n.tabIndex = yes ? 0 : -1; attr(ban, 'aria-hidden', !yes); clearInterval(banTimer); ban.inert = yes && covered(); if (yes) banTimer = setInterval(wait, 1000);
     }
-    // Its seconds run only while it can be seen: not in a pocket, nor below a card or a large picture.
-    function wait() { if (!up || document.hidden || ban.closest('[inert]') || stage.querySelector(':is(.hallp,.hallv,.hallc).on')) return; if (--banLeft <= 0) { const u = up; down_(); if (ORDER[u.kind] < 2) heard.add(u.key); else note(u.key); if (u.kind === 'lost') note(`${u.id}:grey:far`); } }      // (what goes on is told again after a reload, what is over is not)
+    // Its seconds run only while it can be seen: not in a pocket, nor below a card or a large picture, nor during a water fight (css/hall-monster.css).
+    const covered = () => stage.matches('.wtr-on,.wtr-asks,.dressing,.changing,.arranging');
+    function wait() { if (!up) return; const c = covered(); if (ban.inert !== c) ban.inert = c; if (c || document.hidden || ban.parentElement.closest('[inert]') || stage.querySelector(':is(.hallp,.hallv,.hallc).on')) return; if (--banLeft <= 0) { const u = up; down_(); if (ORDER[u.kind] < 2) heard.add(u.key); else note(u.key); if (u.kind === 'lost') note(`${u.id}:grey:far`); } }      // (what goes on is told again after a reload, what is over is not)
     function down_() { if (!up) return; spent.set(up.key, banLeft); up = null; banner(false); }
     // Put away by hand: not again, neither here nor there. (Gone to: there it is told once more, with what can be done.)
     function putAway() { if (!up) return; note(`${up.id}:${up.kind}`); if (up.kind === 'lost') note(`${up.id}:grey:far`); down_(); }
@@ -112,7 +114,7 @@
     const fire = layer('button', 'wtr-fire'), tank = make('canvas'), gun = icon('squirt'), left = make('b', 'wtr-left', '0'); fire.type = 'button'; tank.width = tank.height = TANK; fire.append(tank, make('i', 'wtr-rim'), gun, left); fire.setAttribute('aria-label', tr('waterFire'));
     const HUD = [top, blob, said, cat, fire], ALL = [...HUD, wet], REACH = [top, fire, seek]; for (const n of REACH) n.inert = true;
     let standing = null, rests = 0;
-    function stand(yes) { if (standing === yes) return; standing = yes; for (const n of ALL) n.hidden = !yes; if (yes) void top.offsetWidth; }      // (measured once, so that it still fades in)
+    function stand(yes) { if (standing === yes) return; standing = yes; for (const n of ALL) n.hidden = !yes; if (!yes) return; void top.offsetWidth; if (!playing) { pour(tank, TANK, 0, 1, []); look(0, 1); } }      // (measured once, so that it still fades in; a canvas has no layer before something is drawn on it)
     function rest() { clearTimeout(rests); rests = setTimeout(() => { if (!playing && !open && start.hidden) stand(false); }, 900); }
 
     let playing = null, open = null, was = null, down = false, sureUntil = 0, sureTimer = 0, saidUntil = 0, saidTimer = 0, wetTimer = 0, since = 0, told = {}, mixed = [], keepTop = null; stand(false);
@@ -120,10 +122,13 @@
     function play(kind) {
       kind = kind === 'fight' || kind === 'wash' ? kind : null; if (kind === playing) return; const before = playing;
       if (kind) stand(true); else rest(); playing = kind; was = null; told = {}; since = performance.now(); mixed = []; keepTop = null; unsure(); letGo(); hush();
+      const had = REACH.some(n => n.contains(document.activeElement));      // (asked before they are inert: then nothing has the focus any more)
       stage.classList.toggle('wtr-on', !!kind); stage.classList.toggle('mst-on', !!kind); flag(top, 'wash', kind === 'wash'); flag(blob, 'wash', kind === 'wash'); if (kind) { attr(seek, 'aria-label', tr(kind === 'wash' ? 'monsterSeekStain' : 'monsterSeek')); face.setAttribute('aria-hidden', String(kind === 'wash')); crowd.setAttribute('aria-hidden', String(kind === 'wash')); }
       for (const n of HUD) n.classList.toggle('on', !!kind && n !== said && n !== cat); cat.mstOn = false; for (const n of REACH) n.inert = !kind;
       if (kind) { if (!before) { down_(); if (!start.hidden) hide(start, true); } attr(clock, 'aria-label', tr(kind === 'wash' ? 'monsterStains' : 'monsterClock')); pour(tank, TANK, 0, 1, []); fire.mstSign = null; look(0, 1); }
-      else { wet.classList.remove('on'); if (fire === document.activeElement || stop === document.activeElement) { const c = document.getElementById('hallCanvas'); if (c) c.focus({ preventScroll: true }); } }
+      else wet.classList.remove('on');
+      // What had the focus is gone, or hidden for as long as it takes (the name of the room, js/hall.js puts it there): the hall has it then, not nothing at all.
+      const a = document.activeElement; if (had || !a || a === document.body || el.contains(a) || getComputedStyle(a).visibility === 'hidden') { const c = document.getElementById('hallCanvas'); if (c) c.focus({ preventScroll: true }); }
     }
 
     // ---------- the large button: as in js/hall-water-ui.js ----------
@@ -132,8 +137,8 @@
     fire.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { fire.setPointerCapture(e.pointerId); } catch (x) { /* the finger is gone already */ } press(); });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) fire.addEventListener(t, letGo);
     fire.addEventListener('contextmenu', e => e.preventDefault());
-    // (Space and F belong to js/hall-monster.js, whatever has the focus)
-    fire.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(); } }); fire.addEventListener('keyup', e => { if (e.key === 'Enter') letGo(); });
+    // (F belongs to js/hall-monster.js, whatever has the focus, and Space as long as no button has it.)
+    const mine = e => e.key === 'Enter' || e.key === ' '; fire.addEventListener('keydown', e => { if (mine(e)) { e.preventDefault(); if (!e.repeat) press(); } }); fire.addEventListener('keyup', e => { if (mine(e)) letGo(); });
     addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
     addEventListener('resize', () => { keepTop = null; });
 
@@ -236,8 +241,8 @@
       if (wash) { tile('pink', 'monsterHow1', 'picture', 'drop'); tile('blue', 'monsterWash1', 'squirt', 'ink'); tile('mint', 'monsterWash2', 'home', 'flower'); }
       else {
         tile('pink', 'monsterHow1', 'picture', 'drop'); tile('blue', 'monsterHow2', 'monster', 'squirt'); tile('butter', 'monsterHow3', 'walk', 'ink'); body.push(line(tr('monsterTogether')));
-        if (r.fruits > 0) { const p = make('p', 'wtr-prize mst-gift'); p.append(icon('fruit'), make('span', '', tr('monsterGift', { n: r.fruits, least: P ? P.LEAST : 10 }))); body.splice(1, 0, p); }
-        if (r.greyHours > 0) body.push(line(tr('monsterRisk', { time: lasting(r.greyHours) })));
+        if (r.fruits > 0 && fruity()) { const p = make('p', 'wtr-prize mst-gift'); p.append(icon('fruit'), make('span', '', tr('monsterGift', { n: r.fruits, least: P ? P.LEAST : 10 }))); body.splice(1, 0, p); }
+        if (r.greyHours > 0) body.push(line(tr('monsterRisk', { time: lasting(r.greyHours) }) + (fruity() ? ' ' + tr('monsterRiskFruits') : '')));
       }
       if (keys) body.push(line(tr('waterKeys')));
       return show('card', tr(wash ? 'monsterWashTitle' : 'monsterTitle'), false, body, [['soft', 'waterLater', false], ['main', 'waterStart', true]], wash ? 'drop' : 'monster').then(yes => { if (yes) write(KNOWN, [...new Set([...(Array.isArray(seen) ? seen : []), name])]); return yes; });
@@ -261,8 +266,8 @@
       const { how = 'won', fighters = 0, works = [], prize = null } = o || {}, grey = rules.greyHours > 0, body = [], won = how === 'won', clean = how === 'clean', n = Math.max(1, Math.round(fighters || 0));
       if (won) body.push(line(tr(n > 1 ? 'monsterWonMany' : 'monsterWonOne', { n }), 'mst-lead'), line(tr('monsterBow')));
       else if (clean) body.push(line(tr('monsterCleanText'), 'mst-lead'));
-      else { body.push(line(grey ? tr('monsterLostGrey', { time: lasting(rules.greyHours) }) : tr('monsterLostPlain'), 'mst-lead'), line(tr(grey ? 'monsterAllSafe' : 'monsterNothingLost'))); }
-      if (won && prize && rules.fruits > 0) {
+      else { body.push(line(grey ? tr('monsterLostGrey', { time: lasting(rules.greyHours) }) : tr('monsterLostPlain'), 'mst-lead'), line(tr(!grey ? 'monsterNothingLost' : fruity() ? 'monsterAllSafe' : 'monsterAllSafePlain'))); }
+      if (won && prize && rules.fruits > 0 && fruity()) {
         const box = make('p', 'wtr-prize waits'), pic = icon('fruit'), t = make('span', '', tr('waterPrizeWait')); box.setAttribute('role', 'status'); box.append(pic, t); body.push(box);
         Promise.resolve(prize).catch(() => null).then(p => { const [i, s] = prizeWords(p); pic.className = `hi hi-${i}`; t.textContent = s; box.classList.remove('waits'); box.classList.toggle('won', i === 'fruit'); if (i === 'fruit' && box.isConnected) play_('greet', 0.8); });
       }
@@ -281,8 +286,9 @@
 
     // ==================== in the menu ====================
     // Whether my phone may tell me that it is coming. Which way it stands is known to the database (ui.muted).
-    let quiet = null; const lines = new Set();
-    function setLine(b) { b.hidden = quiet === null; b.setAttribute('aria-checked', String(!quiet)); b.lastElementChild.textContent = tr(quiet ? 'photoShownOff' : 'photoShownOn'); }
+    // While the site sends none to anybody (monsterPush) there is nothing to switch.
+    let quiet = null; const lines = new Set(), sends = !h.settings || h.settings.monsterPush !== false;
+    function setLine(b) { b.hidden = quiet === null || !sends; b.setAttribute('aria-checked', String(!quiet)); b.lastElementChild.textContent = tr(quiet ? 'photoShownOff' : 'photoShownOn'); }
     function muted(v) { quiet = v === null || v === undefined ? null : !!v; for (const b of [...lines]) { b.removeAttribute('aria-busy'); setLine(b); } }
     function menu() {
       for (const old of [...lines]) if (!old.isConnected) lines.delete(old);
