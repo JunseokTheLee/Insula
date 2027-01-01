@@ -496,7 +496,7 @@
     ['forest_table', 'floor', 'table', 30, '나이테 탁자', 'Tree-ring table', 0.96, 0.94, 0.66, { theme: 'forest', top: 0.66, out: true }],
     ['forest_bed', 'floor', 'bed', 84, '나뭇잎 해먹 침대', 'Leaf hammock bed', 2.42, 0.96, 1.88, { theme: 'forest', seats: 1, lie: [-0.08, 0.5, 0, 1.571] }],
     ['forest_shelf', 'floor', 'shelf', 52, '나무 구멍 책장', 'Hollow-tree bookcase', 1.16, 0.7, 1.84, { theme: 'forest' }],
-    ['forest_fireflies', 'floor', 'light', 13, '반딧불 유리병', 'Jar of fireflies', 0.28, 0.28, 0.31, { theme: 'forest', small: true, out: true }],
+    ['forest_fireflies', 'floor', 'light', 13, '숲속 반딧불 병', 'Woodland firefly jar', 0.28, 0.28, 0.31, { theme: 'forest', small: true, out: true }],
     ['forest_lamp', 'floor', 'light', 34, '도토리 등 나뭇가지', 'Branch with acorn lamps', 0.66, 0.44, 1.62, { theme: 'forest', out: true }],
     ['forest_fern', 'floor', 'plant', 24, '고사리와 이끼 통나무', 'Ferns in a mossy log', 1, 0.64, 0.66, { theme: 'forest', out: true }],
     ['forest_squirrel', 'floor', 'play', 14, '다람쥐 인형', 'Toy squirrel', 0.32, 0.4, 0.44, { theme: 'forest', small: true, out: true }],
@@ -547,8 +547,8 @@
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home'], ['yard', 'yard']]);
   // The themes, in this order: [key, ko, en, the thing whose picture stands for it]. What has none goes with all of them.
-  window.ATELIER_THEMES = Object.freeze([['resort', '휴양지', 'Resort'], ['hanok', '한옥', 'Hanok'], ['library', '책방', 'Library'], ['cabin', '겨울 산장', 'Winter cabin'], ['space', '우주', 'Space'], ['fairy', '동화 나라', 'Fairy tale'], ['circus', '축제', 'Carnival'],
-    ['music', '음악', 'Music'], ['garden', '꽃집', 'Flower shop'], ['retro', '레트로', 'Retro'], ['forest', '숲속', 'Forest'], ['cafe', '카페', 'Café']]);
+  window.ATELIER_THEMES = Object.freeze([['resort', '휴양지', 'Resort', 'resort_palm'], ['hanok', '한옥', 'Hanok', 'hanok_moonjar'], ['library', '책방', 'Library', 'library_owl'], ['cabin', '겨울 산장', 'Winter cabin', 'cabin_snowman'], ['space', '우주', 'Space', 'space_saucer'], ['fairy', '동화 나라', 'Fairy tale', 'fairy_castle'], ['circus', '축제', 'Carnival', 'circus_carousel'],
+    ['music', '음악', 'Music', 'music_trumpet'], ['garden', '꽃집', 'Flower shop', 'bloom_can'], ['retro', '레트로', 'Retro', 'retro_jukebox'], ['forest', '숲속', 'Forest', 'forest_acorn'], ['cafe', '카페', 'Café', 'cafe_bread']]);
   // Its ?v= is part of the address: raise it when the sheets are made again. One file for every `cols` by `rows` things: atelier.webp, atelier2.webp, …
   const SHEET = window.ATELIER_SHEET = Object.freeze({ v: 9, cols: 10, rows: 15, cell: 128, file: n => `hall/atelier${n ? n + 1 : ''}.webp`, of: index => Math.floor(index / 150) });
   // What the atelier itself can hold.
