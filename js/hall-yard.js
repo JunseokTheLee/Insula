@@ -28,6 +28,8 @@
 // IT GROWS (js/hall-yard-plan.js). As soon as what stands here is as many KINDS of mine as the next size takes, it is saved by itself, while one goes on arranging (ripe,
 // growing): nobody waits for it. Only the answer makes the yard larger; without one it stays as it is, and "done" asks again. Nobody has asked for that saving: "cancel"
 // puts back what stood there before it (work.base), and the yard keeps its size. What is traded meanwhile cannot be taken back: from there on that is the base.
+// Made larger on another device meanwhile, it has things in it that are not known here, and nothing is saved over them: then what stands there now is shown instead
+// (theirs), and what has just been put up here is in the box again.
 //
 // A thing that stands in the atelier or on the village's common ground cannot stand here as well: it is in the tray all the same and says where it is.
 //
@@ -151,25 +153,34 @@
     async function send(w) { try { return await D.save(w); } catch (e) { console.error('hall yard save error:', e); return { ok: false, reason: 'error' }; } }
     // Kept with the lots I know, and told to whoever is here.
     function saved(yard) { h.village().mineYard(Y.clean(yard)); }
+    const elsewhere = (w, r) => !r.ok && r.reason === 'place' && !!r.yard && (r.yard.size || 0) > w.size;
+    function theirs(w, r) {
+      if (!elsewhere(w, r)) return false; const y = Y.clean(r.yard); settle(); select(-1); saved(y); forget();
+      // (the database has just said that all of it is mine: what has been got over there is not known here yet)
+      const n = new Map(); for (const t of y.things) n.set(t.key, (n.get(t.key) || 0) + 1); for (const k of BUILT) if (y.house[k]) n.set(y.house[k], 1); for (const [k, v] of n) owned.set(k, Math.max(owned.get(k) || 0, v + (BUILT.includes((itemOf(k) || {}).kind) ? 0 : (up.get(k) || 0) + (given.get(k) || 0))));
+      Object.assign(w, { things: y.things, house: y.house, own: { ...y.house }, size: y.size, was: sign(y), kept: y, base: y, auto: false, loose: false, due: false, anew: (w.anew || 0) + 1 });
+      paint(); fill(); look(); tell(false); toast(tr('yardElsewhere')); return true;
+    }
     // What was to be saved on the way out has not been: then it is as it was saved last.
     const lost = w => { if (w.auto) saved(w.kept); else h.village().mineYard(null); };
     const larger = (w, yard) => { const was = w.size; w.size = Math.max(was, (yard && yard.size) || 0); return w.size > was; };       // (it never shrinks)
     // Saved in the middle of it, for something to be traded that has just been put away. "Cancel" takes back what comes after.
     async function keepNow() {
       const w = work, by = me.id; if (!w || w.saving) return false; const left1 = real(w), sent = meant(left1); w.saving = true; const r = await send(sent); w.saving = false;
-      if (by !== me.id || !r.ok) return false; const y = Y.clean(r.yard || sent); saved(y); if (work !== w) return true;
+      if (by !== me.id) return false; if (!r.ok) { if (work === w) theirs(w, r); return false; } const y = Y.clean(r.yard || sent); saved(y); if (work !== w) return true;
       w.kept = w.base = y; w.was = sign(left1); w.auto = w.loose = false; forget(); if (larger(w, y)) grown(); else paint(); return true;
     }
     // So many kinds of mine stand here now that the yard becomes larger: saved on the side, and nobody is kept from going on.
     const own1 = w => w.things.filter((_, i) => !beyond(w.things, i)), grows = () => !!(Y.next && D.grows && D.grows()), ahead = w => (grows() ? Y.next({ things: own1(w), size: w.size }) : null);
-    // (alone: it has been refused, because the yard is another one by now, on another device. What stands there is not written over unasked: only "done" does.)
+    // (alone: it has been refused for another reason. Then it is not tried again by itself: "done" says what is the matter.)
     function ripe() {
       const w = work; if (!w || !w.due || w.alone || w.growing || w.saving || held || press || sheetOpen()) return; w.due = false; const to = ahead(w); if (!to || to.left > 0) return;
       const sent = real(w), by = me.id; if (Y.sizeFor(Y.kinds(sent.things)) <= w.size) return; w.growing = grow(w, sent, by).finally(() => { w.growing = null; if (work === w) tell(false); }); tell(false);
     }
     async function grow(w, sent, by) {
       const r = await send(sent); if (by !== me.id) return; if (!r.ok && !r.yard) w.loose = true; if (work !== w) return;       // (ended meanwhile: whatever has ended it has sent what it is to be)
-      if (r.ok) { const y = Y.clean(r.yard || sent); w.kept = y; w.was = sign(sent); w.auto = true; w.loose = false; keep(); } else if (r.yard) w.alone = true;
+      if (r.ok) { const y = Y.clean(r.yard || sent); w.kept = y; w.was = sign(sent); w.auto = true; w.loose = false; keep(); }
+      else if (r.yard) { if (w.saving || theirs(w, r)) return; w.alone = true; }       // (saving: what is sent after it is refused as well, and sees to it)
       if (larger(w, r.yard)) grown();
     }
     // It reaches further back now. Nothing is taken out of anybody's hand for it.
@@ -182,13 +193,13 @@
       const w1 = work, left1 = real(work), w = meant(left1), it = turn, by = me.id, had = trial(work), same = !!had && !work.growing && !work.loose && sign(left1) === work.was; if (same) forget(); else keep(); end(); if (had) T.keep(had, say); if (same) { refresh(w1); return; } busy = true; h.village().mineYard(w, true);
       send(w).then(r => {
         if (it === turn) busy = false; if (by !== me.id) return;
-        if (r.ok) { forget(); saved(r.yard || w); if (it === turn && r.yard && r.yard.size > w.size) say(tr('yardGrown'), 6); } else { lost(w1); toast(tr('yardLost')); }
+        if (r.ok) { forget(); saved(r.yard || w); if (it === turn && r.yard && r.yard.size > w.size) say(tr('yardGrown'), 6); } else if (elsewhere(w, r)) { forget(); saved(r.yard); toast(tr('yardElsewhere')); } else { lost(w1); toast(tr('yardLost')); }
       });
     }
     function cancel() {
       if (!work || work.saving) return; const w = work, it = turn, by = me.id, back = (w.auto || w.growing || w.loose) && by === w.by ? { ...w.base, size: w.size } : null; forget(); end(); play('pop', 0.7); if (!back) { refresh(); return; }
       // What has been saved by itself meanwhile is taken back as well.
-      busy = true; h.village().mineYard(back, true); send(back).then(r => { if (it === turn) busy = false; if (by !== me.id) return; if (r.ok) saved(r.yard || back); else lost(w); });
+      busy = true; h.village().mineYard(back, true); send(back).then(r => { if (it === turn) busy = false; if (by !== me.id) return; if (r.ok || elsewhere(back, r)) saved(r.yard || back); else lost(w); });
     }
     async function done() {
       if (!work || work.saving) return; settle(); const w = work; if (!changed() && (!ways() || w.house.gate)) { forget(); end(); refresh(w); play('pop'); if (w.auto) say(tr('yardSaved'), 5); return; }
@@ -199,7 +210,7 @@
       if (work !== w) { if (r.ok) saved(r.yard || sent); return; }
       quiet(false);
       if (r.ok) { const more = !!r.yard && r.yard.size > w.size; end(); play('gift', 0.6); saved(r.yard || sent); say(tr(more ? 'yardGrown' : 'yardSaved'), more ? 6 : 5); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); return; }
-      if (r.yard && larger(w, r.yard)) { paint(); look(); tell(false); }        // (made larger on another device meanwhile: pressed again it is taken)
+      if (theirs(w, r)) return; if (r.yard && larger(w, r.yard)) { paint(); look(); tell(false); }
       toast(tr(r.reason === 'missing' ? 'atelierArrangeMissing' : 'atelierArrangeFailed')); if (r.reason === 'missing') recount();
     }
     // Something here is not mine as far as the database knows, or has been put up in the atelier meanwhile, on another device.
@@ -276,8 +287,8 @@
     function dealing(at = -1) {
       const none = { things: [], house: {} }, built = key => BUILT.find(k => work.house[k] === key), take = key => {
         const w = work, k = w && built(key); if (!w || w.saving) return null; const { things: had, house } = w, i = had[at] && had[at].key === key ? at : had.findLastIndex(t => t.key === key);
-        if (k) dress({ [k]: null }); else if (i >= 0) putAway(i); else return null;
-        return () => { if (work !== w) return; w.things = had; w.house = house; paint(); fill(); tell(); };
+        if (k) dress({ [k]: null }); else if (i >= 0) putAway(i); else return null; const { anew } = w;
+        return () => { if (work !== w || w.anew !== anew) return; w.things = had; w.house = house; paint(); fill(); tell(); };
       };
       return { sell: true, used: k => used(work || none, true).get(k), saved: k => used(work ? work.kept : none, true).get(k), save: keepNow, placed: k => (work ? placed(k) + Number(!!built(k)) : 0), take, standing: tr('yardSellPlaced') };
     }
