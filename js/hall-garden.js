@@ -28,6 +28,9 @@
 // own house: there my free places twinkle, and nobody plants in somebody else's. With a full can it comes into my hand by
 // itself when I come to my yard, and is put away again when I go: whoever walks through the village or in at a door is not
 // about to water. Taken up by hand it stays up. Members without a lot are told to choose one first; guests plant in the garden.
+// What grows there stands where its owner has put it (A SPOT CAN BE MOVED, js/hall-village-plan.js); my own I move in js/hall-yard.js, which create() is given as yard().
+//   garden.yards([yard | null × 10])     the world has been told of these yards: what grows in them goes along (js/hall-village.js)
+//   garden.respot(lot, spots)       mine while I arrange it · garden.lifting(id | null)  that plant is in my hand: nothing lies round it · garden.drawn  the plants (Hall.plants)
 //   garden.village                  its number while I am in one, else 0 · garden.home  { village, lot }, mine, as far as it is known
 "use strict";
 (function (H) {

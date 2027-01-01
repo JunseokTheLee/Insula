@@ -181,7 +181,8 @@
     u = clamp(u, B.edge - A, A - B.edge); d = clamp(d, B.edge, deep - B.edge);
     // On a free one of its own size: the two change places.
     const other = list.findIndex((s, j) => j !== k && s[0] === own[0] && !among.includes(j) && Math.hypot(s[1] - u, s[2] - d) < B.own * 0.75); if (other >= 0 && V.mayGrow(other, was[1], was[2], size)) { const at = { u: list[other][1], d: list[other][2], with: other }; if (clear(at)) return at; }
-    const may = at => V.mayGrow(k, at.u, at.d, size) && V.apart(list, k, at.u, at.d) && clear(at), fine = v => Math.round(v * 20) / 20, near = { u: round(clamp(fine(u), B.edge - A, A - B.edge)), d: round(clamp(fine(d), B.edge, deep - B.edge)), with: -1 }; if (may(near)) return near;
+    const may = at => V.mayGrow(k, at.u, at.d, size) && V.apart(list, k, at.u, at.d) && clear(at), fine = v => Math.round(v * 20) / 20, same = [[was[1], was[2]], [own[1], own[2]]].filter(([a, b]) => Math.hypot(a - u, b - d) < 0.07).map(([a, b]) => ({ u: a, d: b, with: -1 })).find(may); if (same) return same;       // (put down where it was, or where it always has been: exactly there)
+    const near = { u: round(clamp(fine(u), B.edge - A, A - B.edge)), d: round(clamp(fine(d), B.edge, deep - B.edge)), with: -1 }; if (may(near)) return near;
     const cells = [], add = (a, b) => { a = round(clamp(a, B.edge - A, A - B.edge)); b = round(clamp(b, B.edge, deep - B.edge)); if (V.mayGrow(k, a, b, size) && V.apart(list, k, a, b)) cells.push([(a - u) ** 2 + (b - d) ** 2, { u: a, d: b, with: -1 }]); };
     add(was[1], was[2]); for (let b = 0; b <= deep; b += FINE) { for (let a = 0; a <= A; a += FINE) { add(a, b); add(-a, b); } for (const a of [B.way, A - B.edge]) { add(a, b); add(-a, b); } }
     cells.sort((a, b) => a[0] - b[0]); let last = ''; for (const [, at] of cells) { const id = at.u + ',' + at.d; if (id !== last && clear(at)) return at; last = id; }
