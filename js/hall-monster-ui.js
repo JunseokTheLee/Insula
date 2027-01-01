@@ -9,6 +9,7 @@
 //                        till the colours are back by themselves). id: the appearance's. With it what was put away stays away, also after a reload; without it till the next
 //                        appearance, as far as one can tell. Silent during a round: there the round has its own words
 //   ui.update({ left })  seconds till the end, as game.left; before it lands the clock shows how long till then. stains: how many, or the list of bools
+//                        total, gather: those of this one (an admin's call has its own), else those of the rules
 //                        way: where it is from where the camera looks: 0 ahead, π / 2 to the right; null while it can be seen. on.look() the picture has been tapped
 //   ui.card(rules, wash) once read: true at once, without a card
 //   ui.over(o)           how: also 'clean', the last stain is gone. prize: left out, or monsterFruits 0, or no picture fruits at all: no word of them
@@ -170,7 +171,7 @@
 
     // ---------- every frame ----------
     const early = s => playing === 'fight' && s.phase === 'coming';
-    const soonIn = s => s.left - (rules.total - rules.gather);                          // seconds till it lands
+    const soonIn = s => s.left - ((s.total || rules.total) - (s.gather || rules.gather));                          // seconds till it lands
     const spots = v => (Array.isArray(v) ? v.filter(Boolean).length : Math.max(0, Math.round(v || 0)));
     function update(s) {
       if (!playing || !s) return; const w = was || {}, now = performance.now(), coming = early(s), wash = playing === 'wash'; was = s;

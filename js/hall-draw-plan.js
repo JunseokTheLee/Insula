@@ -79,6 +79,7 @@
 //   .mine(anew)               { ok, draft: { ink, at } | null, drawings: [Drawing without ink], keep, show, showing }
 //   .ink(ids) -> Map          strokes as base64 of those I may see, 12 at a time; finished ones from this browser when it has them
 //   .saveDraft(ink) · .dropDraft() · .finish(ink, ticket) -> { ok, drawing, reason: 'full' | 'empty' | 'big' }      ticket: a uuid per press
+//   .draft()                  what to open on the pad: the newer of the one in this browser and the one in the database. Use this, not draftHere()
 //   .keepDraft(strokes) · .draftHere() -> { strokes, at } | null      in this browser (IndexedDB), by account; the newer of both is opened
 //   .remove(id) · .hang(id, { wall, u, y, size }) · .unhang(id) -> reason 'place' | 'many'
 //   .exhibit(id) -> { ok, slot, reason: 'many' | 'blocked' | 'full' } · .withdraw(id)
@@ -105,6 +106,8 @@
 // THE EASEL. 'easel_mine' (price 0, everybody has one from the start), 'easel_blank' and 'easel_painting' (js/hall-atelier-catalog.js) in MY atelier:
 // pressing one opens the pad, standing near it offers "draw". On mine stands my draft as it is, seen by me alone; visitors see the plain one.
 // Nobody has to put an easel up first: the same is in the hall's menu as "my drawings".
+//
+// ?drawings (/{lang}/hall?drawings, where the notification "a flower for your drawing" leads) opens my book of drawings once the hall is open.
 //
 // COLOURS of the pad: those I have gathered from artworks (the character's colours and the paint I carry now), newest first, GATHERED at most, under
 // the words "colours I gathered"; and BASE for everybody, which alone make a whole picture possible.

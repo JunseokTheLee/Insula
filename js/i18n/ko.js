@@ -813,7 +813,11 @@ const T = {
   // [draw: notifications and the admin page, js/notifications.js and js/admin-drawings.js]
   // [/draw: notifications and the admin page]
   // [admin: the monster of the village, js/admin-monster.js]
-  adminMonsterCame: '나타난 횟수', adminMonsterWon: '물리친 횟수', adminMonsterFighters: '평균 참여 인원', adminMonsterMessages: '이번 달 메시지', adminMonsterTimes: '{n}번', adminMonsterPeople: '{n}명', adminMonsterPeriod: '최근 30일', adminMonsterHere: '지금 마을에 나와 있어요', adminMonsterNone: '아직 끝난 것이 없어요', adminMonsterWonShare: '{n}% · 놓친 것 {lost}번', adminMonsterMembers: '한 번이라도 맞힌 회원 {n}명', adminMonsterShare: '한도 {most}건의 {n}%', adminMonsterFruits: '나눠 준 그림열매 {n}개', adminMonsterGrey: '지금 잿빛인 마을 {n}곳', adminMonsterMuted: '알림을 끈 회원 {n}명',
+  adminMonsterComing: '{time} 뒤 {village}에 올라와요', adminMonsterFight: '{village}에서 싸우는 중 · 최대 {time} 남음',
+  adminMonsterAskTitle: '3분 뒤에 나타나게 할까요?', adminMonsterAskOk: '나타나게 하기', adminMonsterAsk: '지금 바다에 그림자가 나타나고 3분 뒤 마을에 올라옵니다. 알림을 끈 사람을 빼고 회원 모두에게 바로 알림이 가며, 되돌릴 수 없습니다.', adminMonsterAskQuiet: '지금 바다에 그림자가 나타나고 3분 뒤 마을에 올라옵니다. 몬스터 알림이 꺼져 있어 알림은 가지 않으며, 되돌릴 수 없습니다.',
+  adminMonsterCalled: '3분 뒤 마을에 올라와요', adminMonsterAlready: '이미 나타나 있어요', adminMonsterNobody: '집이 있는 마을이 아직 없어 나타날 수 없어요', adminMonsterCallOff: '마을 몬스터가 꺼져 있어요', adminMonsterCallLost: '답을 받지 못했어요. 상태를 다시 확인할게요. 나타나 있지 않으면 한 번 더 눌러 주세요',
+  adminLogAction_monster_call: '마을 몬스터를 나타나게 함',
+  adminMonsterCame: '나타난 횟수', adminMonsterWon: '물리친 횟수', adminMonsterFighters: '평균 참여 인원', adminMonsterMessages: '이번 달 메시지', adminMonsterTimes: '{n}번', adminMonsterPeople: '{n}명', adminMonsterPeriod: '최근 30일', adminMonsterNone: '아직 끝난 것이 없어요', adminMonsterWonShare: '{n}% · 놓친 것 {lost}번', adminMonsterMembers: '한 번이라도 맞힌 회원 {n}명', adminMonsterShare: '한도 {most}건의 {n}%', adminMonsterFruits: '나눠 준 그림열매 {n}개', adminMonsterGrey: '지금 잿빛인 마을 {n}곳', adminMonsterMuted: '알림을 끈 회원 {n}명',
   adminStepsStep: '단계', adminStepsPhone: '휴대폰', adminStepsPc: 'PC', adminStepsDid: '무엇을 했나', adminStepsStayed: '얼마나 머물렀나', adminStepsOfTip: '‘{step}’ 까지 온 방문의 {n}%', adminStepsFailed: '숫자를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.', adminStepsFew: '아직 방문이 적어 어디서 많이 나가는지 말하기 이릅니다.',
   adminStepsSay: '가장 많이 줄어드는 곳은 ‘{from}’ 다음입니다. {of}건 가운데 {n}건({part}%)이 ‘{to}’ 까지 가지 않았습니다.',
   adminStep_open: '전시장 열기', adminStep_ready: '문이 열림', adminStep_touch: '화면을 건드림', adminStep_walk: '첫걸음', adminStep_colour: '첫 그림의 색 담기', adminStep_stay30: '30초 머묾', adminStep_stay60: '60초 머묾', adminStep_auto: '스스로 걷기를 봄', adminStep_story: '이야기 카드를 봄', adminStep_storyEnd: '이야기를 끝까지 봄',
@@ -931,6 +935,13 @@ const T = {
   adminCatsNone: '{name}님이 찜한 고양이가 이제 없습니다.', adminCatsOffNow: '고양이 키우기가 꺼져 있어 바꾸지 않았습니다.',
   adminCatsFailed: '바꾸지 못했습니다. 달라진 것은 없습니다.', adminCatsUnsure: '답을 받지 못했습니다. 목록에 남아 있으면 아직 바뀌지 않은 것입니다.',
   adminLogAction_cat_adopt: '반려묘로 만들기', adminLogCat: '{name}님의 {kind} — 이름 "{cat}"',
+  adminRolesOwner: '최고관리자', adminRolesGive: '관리자 권한 주기', adminRolesGiveShort: '권한 주기', adminRolesTake: '권한 삭제', adminRolesGiveLabel: '{name}님에게 관리자 권한 주기', adminRolesTakeLabel: '{name}님의 관리자 권한 삭제',
+  adminRolesBlocked: '업로드 차단됨', adminRolesUndo: '되돌리기', adminRolesWorking: '바꾸는 중…',
+  adminRolesAskGiveTitle: '관리자 권한을 줄까요?', adminRolesAskGive: '{name}님이 신고·작품·회원·사이트 옵션·DB 업데이트까지 관리 화면을 모두 쓸 수 있게 됩니다. 언제든 다시 지울 수 있습니다.', adminRolesAskBlocked: '이 회원은 지금 업로드가 차단되어 있습니다. 정말 이 회원이 맞는지 확인해 주세요.',
+  adminRolesAskTakeTitle: '관리자 권한을 지울까요?', adminRolesAskTake: '{name}님은 바로 관리 화면을 쓸 수 없게 됩니다. 회원의 작품과 활동은 그대로이고, 언제든 다시 줄 수 있습니다.',
+  adminRolesGiven: '{name}님에게 관리자 권한을 주었습니다.', adminRolesTaken: '{name}님의 관리자 권한을 지웠습니다.',
+  adminRolesDenied: '최고관리자만 바꿀 수 있어요. 바뀐 것은 없습니다.', adminRolesIsOwner: '최고관리자의 권한은 바꿀 수 없습니다.', adminRolesNobody: '지금은 권한을 줄 수 없는 계정입니다(탈퇴했거나 가입을 마치지 않음). 바뀐 것은 없습니다.', adminRolesFailed: '바꾸지 못했습니다. 바뀐 것은 없습니다.', adminRolesUnsure: '답을 받지 못했습니다. 위의 관리자 목록을 확인하고, 바뀌지 않았으면 다시 눌러 주세요.',
+  adminLogAction_admin_grant: '관리자 권한 주기', adminLogAction_admin_revoke: '관리자 권한 삭제', adminLogRoleGiven: '{name}님을 관리자로 지정', adminLogRoleTaken: '{name}님의 관리자 권한을 지움',
   adminFruitsHave: '열매 {n}개', adminFruitsWorking: '선물하는 중…', adminFruitsDone: '{name}님에게 그림열매 {added}개를 선물했습니다. 이제 {n}개를 가지고 있습니다.',
   adminFruitsGive: '선물하기', adminFruitsAskTitle: '그림열매를 선물할까요?', adminFruitsAsk: '{name}님에게 그림열매 {n}개를 선물합니다. 준 뒤에는 되돌릴 수 없습니다.',
   adminFruitsAlready: '조금 전에 누른 선물이 이미 전해져 있어, 더 주지 않았습니다. {name}님은 지금 {n}개를 가지고 있습니다.',

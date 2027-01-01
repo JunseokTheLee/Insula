@@ -144,7 +144,7 @@
 //                      &monster=join: the one another tab of this browser has (they share it then, also over js/hall-monster-net.js)
 //                      &need=20 hits it takes, whoever helps; &fighters=N others help: with mock=N or more the strollers go to it, shoot and are heard on the line. &quiet: the month's messages are used up;
 //                      &monsterlost: what I tell, wash or ask the result of is done, but no answer arrives; &monsterlost=2: the first two only
-//                      Hall.mockMonster: { state, asked: every request there has been, win(), lose(), hit(n) (somebody else has), gray() (lost, an hour ago), none(), next(s) (one comes in s seconds) }
+//                      Hall.mockMonster: { state, asked: every request there has been, win(), lose(), hit(n) (somebody else has), gray() (lost, an hour ago), none(), next(s) (one comes in s seconds), call() (an admin has pressed the button) }
 //   ?mock&draw          drawings made in the hall (js/hall-draw-plan.js): js/hall-draw-mock.js says what there is
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
@@ -504,7 +504,7 @@
     const rpc = {
       monster_look(id, { p_village: v }) {
         let e = here(); if (!e && id && st.due && now() >= st.due) { st.due = null; e = bring(); } const l = e ? null : last(), ended = l && now() - over(l) < 3e5 ? l : null, g = grey(v), won = st.events.filter(o => state(o) === 'won' && (v == null || o.village === v)).sort((a, b) => over(b) - over(a))[0], bow = won ? P.BOW - (now() - over(won)) / 1000 : 0;
-        const next = e ? Math.min((end(e) - now()) / 1000, now() < e.came + e.gather * 1000 ? 30 : 15) : st.due ? (st.due > now() ? Math.max(0.5, Math.min(300, (st.due - now()) / 1000)) : 20) : g && v != null ? 60 : null;
+        const next = e ? Math.min((end(e) - now()) / 1000, now() < e.came + e.gather * 1000 ? 30 : 15) : st.due ? (st.due > now() ? Math.max(0.5, Math.min(60, (st.due - now()) / 1000)) : 20) : 60;
         return { ok: true, reason: null, event: e ? json(e, id) : ended ? json(ended, id) : null, grey: greyJson(g), bow: bow > 0 ? { village: won.village, left: Math.ceil(bow) } : null, next, quiet: params.has('quiet'), muted: st.muted.includes(id), owed: id && settings.gardenFruitEnabled ? (st.events.filter(o => state(o) === 'won' && now() < over(o) + 3 * DAY && o.who[id] && o.who[id].hits >= P.LEAST && o.who[id].fruits == null).sort((a, b) => over(b) - over(a))[0] || {}).id || null : null };
       },
       monster_tell(id, { p_event: i, p_hits: n }) {
@@ -529,7 +529,7 @@
     };
     const change = f => (...a) => { if (!begun) begin(); load(); const r = f(...a); save(); return r; };
     H.mockMonster = {
-      asked, get state() { return st; }, none: change(() => { st.events = []; st.due = null; }), next: change((s = 10) => { st.due = now() + s * 1000; }), hit: change((n = 10, id = 'bot-9') => { const e = here(); if (!e) return; const p = e.who[id] || (e.who[id] = { hits: 0, paid: now() }); p.hits += n; e.hits += n; if (!fixed) e.need = P.need(fighters(e), rules.strength); if (e.hits >= e.need) { e.state = 'won'; e.ended = now(); } }),
+      asked, get state() { return st; }, none: change(() => { st.events = []; st.due = null; }), next: change((s = 10) => { st.due = now() + s * 1000; }), call: change(() => { if (here()) return false; const e = bring(0, { gather: 180, total: Math.max(240, rules.total - rules.gather + 180) }); return e.id; }), hit: change((n = 10, id = 'bot-9') => { const e = here(); if (!e) return; const p = e.who[id] || (e.who[id] = { hits: 0, paid: now() }); p.hits += n; e.hits += n; if (!fixed) e.need = P.need(fighters(e), rules.strength); if (e.hits >= e.need) { e.state = 'won'; e.ended = now(); } }),
       win: change(() => { const e = here(); if (e) { e.hits = e.need; e.state = 'won'; e.ended = now(); } }), lose: change(() => { const e = here(); if (e) { e.came = now() - e.total * 1000; } }), gray: change(() => { st.events = []; bring(3600 + rules.total, { state: 'lost', ended: now() - 3600e3 }); }),
     };
     // The others who help: real messages over the pretended Realtime, real words to the database above, and their dolls go near it.
