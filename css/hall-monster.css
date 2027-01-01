@@ -1,1 +1,68 @@
-/* The blot that eats colours: js/hall-monster-ui.js. */
+/* The blot that eats colours (2027-01-01, js/hall-monster-ui.js): the banner that says it is there, what is on the screen while it is
+   driven off, and its cards. The pistol's button, the tank, the clock and the cards are the water fight's (css/hall-water.css, .wtr-),
+   the veil .hallp (css/hall-panels.css), the sticker hi-monster is in css/hall-icons.css. Here is only what is its own.
+
+   Android (CLAUDE.md §7): each piece (.wtr .mst) is a layer from the start and is shown and hidden by opacity. Lettering on buttons and
+   bars takes --tx, what is meant to be read does not. */
+
+/* ---- the button in the row ---- */
+.hall-can .h-btn[data-slot="monster"]{--face:var(--h-blue);--lip:var(--h-blue-lip);}
+
+/* ================= the banner, wherever I am ================= */
+/* One slim slip of paper below the top row: the picture on the wall stays to be seen. */
+.mst-news.wtr{
+  left:0;right:0;top:calc(var(--h-top) + 60px);width:max-content;max-width:min(470px,calc(100vw - 24px));margin:0 auto;padding:7px 9px 8px 11px;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;border-radius:22px;box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);
+}
+.mst-news.far{grid-template-columns:auto minmax(0,1fr) auto auto;}
+.mst-news.on{pointer-events:auto;} .mst-news:not(.on) *{pointer-events:none;}
+.mst-news > .hi{font-size:36px;}
+.mst-news b,.mst-news small{display:block;word-break:keep-all;overflow-wrap:anywhere;--font:var(--h-cute);}
+:lang(ko) .mst-news b{text-wrap:balance;}
+.mst-news b{font-size:16.5px;line-height:1.22;} .mst-news small{margin-top:2px;font-size:14px;line-height:1.25;color:var(--h-ink-2);font-variant-numeric:tabular-nums;} .mst-news small:empty{display:none;}
+.mst-news .h-btn.main{min-height:40px;padding-inline:14px;font-size:calc(15px * var(--tx));animation:none;transition:none;}
+.mst-x.h-round{--face:var(--h-oat);width:34px;height:34px;font-size:18px;box-shadow:none;transition:none;} .mst-x::after{content:'';position:absolute;inset:-5px;border-radius:50%;}
+.hall:is(.dressing,.changing,.arranging) .mst-news{opacity:0;pointer-events:none;} .hall:is(.dressing,.changing,.arranging) .mst-news *{pointer-events:none;}
+
+/* ================= a round ================= */
+.mst .wtr-clock{will-change:transform;} .wtr-clock.soon{background:var(--h-lilac);box-shadow:0 4px 0 var(--h-lilac-lip),0 8px 18px var(--h-fall);}
+.wtr-top.wash .wtr-clock{min-width:78px;}
+/* It itself: the colours rise in it. Beside it how many of us there are. */
+.mst-blob{--d:78px;left:50%;top:calc(var(--h-top) - 3px);width:var(--d);height:var(--d);margin-left:calc(var(--d) / -2);}
+.mst-blob canvas{display:block;width:100%;height:100%;will-change:transform;}
+.mst-crowd{position:absolute;left:calc(100% - 8px);bottom:3px;display:inline-flex;align-items:center;gap:3px;min-height:27px;padding:1px 10px 0 6px;box-sizing:border-box;border-radius:999px;background:var(--h-butter);box-shadow:0 0 0 3px var(--h-milk),0 5px 10px 2px var(--h-fall);--font:var(--h-cute);font-size:calc(16px * var(--tx));line-height:1;white-space:nowrap;}
+.mst-crowd .hi{font-size:21px;}
+.mst.wtr-news{top:calc(var(--h-top) + 86px);}
+.mst.wtr-news p:has(small:empty) span{white-space:normal;}
+.wtr-clock .mst-drop{font-size:23px;}
+.mst-blob.soon .mst-crowd{opacity:0;}
+.mst-ink{--c:#9a909c;}
+
+/* ================= the cards ================= */
+.mst-two{position:relative;} .mst-two > :first-child{transform:translateX(-7px);} .mst-two > :last-child{position:absolute;left:50%;top:50%;margin:-2px 0 0 6px;font-size:33px;}
+/* A drop of ink. */
+.mst-drop{display:block;width:1em;height:1em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%239a909c' d='M24 5C24 5 10 21 10 30A14 14 0 0 0 38 30C38 21 24 5 24 5Z'/%3E%3Cpath fill='none' stroke='%23fffdf7' d='M16.500 31A7.500 7.500 0 0 0 21 37.500'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;}
+.wtr-pic.butter{background:#ffe9ae;}
+.mst-card .mst-how{margin-top:4px;}
+.mst-card .mst-gift{min-height:52px;margin-top:13px;background:var(--h-pink);font-size:16px;}
+.mst-card .mst-lead{--font:var(--h-cute);font-size:18px;line-height:1.45;word-break:keep-all;text-wrap:balance;}
+.mst-card .mst-mid{text-align:center;text-wrap:balance;color:var(--h-ink);font-size:16px;}
+.mst-pics{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 0 10px;} .mst-pics .blue{background:var(--h-blue);box-shadow:0 4px 0 var(--h-blue-lip);transform:rotate(-7deg);} .mst-pics .pink{transform:rotate(7deg);}
+.mst-card .wtr-feet .h-btn:only-child{flex:0 1 220px;margin-inline:auto;}
+
+/* ================= other screens ================= */
+/* A phone held upright: the blot has a row of its own, and the banner is below the name of the room. My cat's face, which is there on
+   the right, gives way to it. */
+@media (max-width:760px) and (min-height:481px){
+  .mst-news.wtr{top:calc(var(--h-top) + 113px);} .hall.mst-told .hallct-face{opacity:0;pointer-events:none;}
+  .mst-blob{top:calc(var(--h-top) + 55px);} .mst.wtr-news{top:calc(var(--h-top) + 143px);}
+}
+@media (max-width:350px){ .mst-news.wtr{gap:7px;padding-inline:8px 7px;} .mst-news > .hi{font-size:30px;} .mst-news b{font-size:15px;} .mst-news small{font-size:13px;} .mst-news .h-btn.main{padding-inline:11px;font-size:calc(14px * var(--tx));} .mst-x.h-round{width:30px;height:30px;font-size:16px;} .mst-two > :last-child{margin-left:2px;font-size:28px;} }
+/* A phone held sideways. */
+@media (max-height:480px){
+  .mst-news.wtr{top:calc(var(--h-top) + 54px);padding-block:4px 5px;} .mst-news > .hi{font-size:32px;}
+  .mst-blob{--d:64px;} .mst.wtr-news{top:calc(var(--h-top) + 68px);} .mst-two > :last-child{font-size:26px;}
+  .mst-card .wtr-works{grid-template-columns:repeat(3,minmax(0,108px));justify-content:center;} .mst-pics{padding:2px 0 4px;} .mst-card .wtr-prize{min-height:44px;margin-top:8px;padding-block:5px;} .mst-card .wtr-prize .hi{font-size:31px;}
+}
+@media (min-width:1000px) and (min-height:600px){ .mst-blob{--d:96px;} .mst-crowd{min-height:31px;font-size:calc(18px * var(--tx));} .mst-crowd .hi{font-size:24px;} .mst.wtr-news{top:calc(var(--h-top) + 106px);} }
+@media (prefers-reduced-motion:reduce){ .mst-ink.on{opacity:.75;} }
