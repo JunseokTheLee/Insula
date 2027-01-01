@@ -323,7 +323,9 @@
         gathered = [...new Set((o.palette || []).filter(isHex).map(c => c.toLowerCase()))].filter(c => !BASE.includes(c)).slice(0, P.GATHERED); view.z = 1; room.w = room.h = 0; hinted = true; try { hinted = Number(localStorage.getItem(KEY + '.hint')) >= 3; } catch (e) { /* shown every time */ }
         el.setAttribute('aria-label', o.title || tr('drawPadTitle')); colours(); el.hidden = false; document.documentElement.classList.add('drawing'); addEventListener('keydown', key, true); addEventListener('keyup', key, true); watch.observe(stage); layout(); rows(); words(); el.focus({ preventScroll: true });
         // As large as it is on this screen, whichever way the phone is held; no larger than the phone can bear.
-        const side = clamp(ceil(max(room.s * SIDE, min(innerWidth, innerHeight) - 14) * room.d / 2) * 2, 1024, MOST); base = surface(Ink, paper, side, side); eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); warm(base); if (strokes.length) await repaint(); else base.ready = true; if (mark1 !== turn) return; rows(); idle(300);
+        const side = clamp(ceil(max(room.s * SIDE, min(innerWidth, innerHeight) - 14) * room.d / 2) * 2, 1024, MOST); base = surface(Ink, paper, side, side); eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); warm(base);
+        // (the glass, too, has its layers from now on, as large as the stage)
+        Object.assign(glass.style, { left: 0, top: 0, width: room.w + 'px', height: room.h + 'px' }); pane.style.transform = 'translate3d(0,0,0)'; pane.width = pane.height = 8; pane.getContext('2d').fillRect(0, 0, 1, 1); if (strokes.length) await repaint(); else base.ready = true; if (mark1 !== turn) return; rows(); idle(300);
         // … and the one for what is enlarged, once it is quiet.
         for (const [ms, k] of [[900, 2], [1500, 5]]) setTimeout(() => { if (mark1 === turn && open && !live && !lens) try { const f = surface(Ink, document.createElement('canvas'), 32, 32, { x: 0, y: 0, k }); if (f.sharp) warm(f); f.dispose(); } catch (e) { /* made when it is needed */ } }, ms);
       },
