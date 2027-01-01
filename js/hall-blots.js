@@ -12,12 +12,10 @@
   H.blots = { on, create };
 
   const PAUSED = 0.05, ALONE = 9, AGAIN = 600000;         // the longest step · s without one to shoot at: the pistol goes away by itself · ms the database is not asked again once the day's fruits are given
-  const WAITS = [1500, 4000, 9000];                       // ms until a catch is told again whose answer was lost
-  const pause = ms => new Promise(ok => setTimeout(ok, ms));
-
+  
   function create(h) {
     const { THREE, world, actors, sound, settings, reduced, say } = h, m = actors.me, rules = P.rules(settings), D = H.blotData, asked = new URLSearchParams(location.search);
-    let room = null, zone = 0, game = null, mode = false, fireOn = false, last = 0, empty = 0, soak = 0, art = null, works = null, tank = null, full = 0, account = 0, told = Promise.resolve(), lastTold = -1e9, bad = 0, hintUp = 0;
+    let room = null, zone = 0, game = null, mode = false, fireOn = false, last = 0, empty = 0, soak = 0, art = null, works = null, tank = null, full = 0, account = 0, bad = 0;
     const caught = new Map(), used = [];                  // what I have caught in each zone: it does not come back, also if I do · pictures whose paint I have had, the last of them at the end
     const show = H.blotShow.create({ THREE, world, actors, settings, reduced });
     const ui = H.blotUi.create({ stage: h.stage, mount: h.mount, row: h.row, hide: h.hide, sure: h.sure, sound, settings, reduced, rules, member: h.member, on: { arm: () => start(), stop: () => { if (mode) { disarm(); say('', 0); } }, fire: down => { fireOn = down; if (down) fire(); }, look } });
@@ -66,17 +64,13 @@
     }
 
     // ==================== one is caught ====================
-    // One after another, never closer together than the database takes them; what nobody has answered is told again, and never counts twice.
+    // (js/hall-blot-data.js tells of them one after another, and again when no answer has come.)
     function won(e) {
       const who = account; play('gift', 0.8); play('point', 1, 0.05); if (!h.member()) { ui.caught({ kind: e.kind, fruits: null, reason: 'guest' }); return; } if (rules.daily <= 0) { ui.caught({ kind: e.kind, fruits: null, reason: null }); return; }
       if (performance.now() < full) { ui.caught({ kind: e.kind, fruits: 0, reason: 'daily' }); return; }
-      told = told.then(async () => {
-        let r = null; for (let i = 0; i <= WAITS.length; i++) {
-          const rest = (P.GAP + 0.3) * 1000 - (performance.now() - lastTold); if (rest > 0) await pause(rest); if (who !== account) return; lastTold = performance.now();
-          r = await D.catch1({ zone: e.zone, lane: e.lane, turn: e.turn }); if (r.ok || !['lost', 'soon', 'error'].includes(r.reason) || i === WAITS.length) break; await pause(WAITS[i]);
-        }
+      D.catch1({ zone: e.zone, lane: e.lane, turn: e.turn }).then(r => {
         if (who !== account) return; if (r.have != null) h.fruits(r.have); if (r.reason === 'daily') full = performance.now() + AGAIN;
-        if (r.ok && r.fruits > 0 && game && e.zone === zone) show.gift(e.x, e.z, r.fruits); ui.caught({ kind: e.kind, fruits: r.ok ? r.fruits : null, reason: r.ok || r.reason === 'daily' ? r.reason || null : 'lost' });
+        if (r.ok && r.fruits > 0 && game && e.zone === zone) show.gift(e.x, e.z, r.fruits); ui.caught({ kind: e.kind, fruits: r.ok ? r.fruits : null, reason: r.ok || r.reason === 'off' ? (r.reason === 'daily' ? 'daily' : null) : 'lost' });
       }).catch(failed);
     }
 
