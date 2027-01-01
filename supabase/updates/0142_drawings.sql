@@ -739,7 +739,8 @@ begin
     return jsonb_build_object('ok', false, 'reason', v_no);
   end if;
 
-  insert into public.drawing_reports (drawing_id, user_id, why) values (p_id, v_uid, p_why);
+  -- (clock_timestamp: one that has waited here for an admin's decision is later than it, and comes onto their list again.)
+  insert into public.drawing_reports (drawing_id, user_id, why, at) values (p_id, v_uid, p_why, clock_timestamp());
   update public.drawings d
      set told_at = coalesce(d.told_at, now()),
          hidden_at = case when d.judged is null and (select count(*) from public.drawing_reports r where r.drawing_id = p_id) >= round(public.hall_number('drawHideAt', 2, 1, 20))
