@@ -4,7 +4,7 @@
 // Hall.monsterBody.create({ THREE, renderer, reduced, seed }) -> body       the big one. Its foot is the origin, it looks toward -z; about TALL high, no wider than R
 //   body.group              put where it is (position, rotation.y) by whoever has it; a shadow on the ground is theirs, too
 //   body.pose({ squash, mood, look, stage, done, t, me })      once a frame, after the group has been placed
-//        squash -1 … 1: 1 flat, -1 long · mood 'coming' | 'rest' | 'hop' | 'throw' | 'hiccup' | 'gone' (gone: not drawn) · look { x, z, y } in the world, or null · stage 1 … 3: how cross it
+//        squash -1 … 1: 1 flat, -1 long (game.monster.squash is the other way round: js/hall-monster-show.js turns it) · mood 'coming' | 'rest' | 'hop' | 'throw' | 'hiccup' | 'gone' (gone: not drawn) · look { x, z, y } in the world, or null · stage 1 … 3: how cross it
 //        is · done 0 … 1: how much of it has to be covered with paint by now (hits this screen has not seen are made up for, in colours it has had) · t seconds · me: a place in
 //        the world that it must not hide from the camera, { x, y, z } or null
 //   body.splat({ x, y, z, colors, dx, dz })    a hit at that place in the world: the paint stays there · body.jolt(k) it lands, or is knocked · body.spit() it throws

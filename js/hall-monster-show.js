@@ -4,12 +4,12 @@
 //
 // Hall.monsterShow.create({ THREE, world, actors, settings, reduced }) -> show
 //   show.enter(village) · show.leave()     which village I am in; 0 or left: nothing is drawn. The fight goes on meanwhile, and is caught up with when I come back
-//   show.begin(game) -> Promise            everything is made and the graphics card has its programs: nothing stops at the first shot. Also for washing a grey village: a game without `monster`
+//   show.begin(game) -> Promise            everything is made and the graphics card has its programs: nothing stops at the first shot. Also for washing a grey village: a game of phase 'wash', without a monster, with me alone and shot, miss, filled and empty for events; it is over with end(null)
 //   show.update(dt, game | null)           once a frame, after actors.update and after the one game.update of this frame (its events are played here once)
 //   show.end('won' | 'lost' | null) -> Promise       won: it hiccups for SWELL seconds and bursts, everybody cheers, a tiny blot runs to the sea; over about 5 s after the burst (the
 //                                          tiny one may still be running: busy). lost: it laughs, and is off into the sea with two leaps, about 5 s. null: broken off, gone at once. Then begin() anew
 //   show.arm(on)                           my pistol in my hand; the helpers have theirs in any case · show.kick() · show.ring(id | null) 'monster', 'm0' … · show.vivid(color)
-//   show.hit(hit, event) -> id | null      whom a tap meant: 'monster', 'm0' … (so it is true for the monster). event: the pointer's, as world.onTap has it; without it hit.x, hit.z are all there is to go by
+//   show.hit(hit, event) -> id | null      whom a tap meant: 'monster', 'm0' … (so it is true for the monster). event: the pointer's, as world.onTap has it; hit may be null then (sky or sea behind it); without it hit.x, hit.z are all there is to go by
 //   show.near                              { x, y, z } | null, its middle while it is less than NEAR m from me · show.busy · show.cost { calls, triangles } · show.body · show.dispose()
 //
 // HOW IT IS MADE. Besides the monster (1 draw call), the small ones (1) and what js/hall-water-show.js draws (5 at the most): one instanced mesh of flat pictures on the ground (its shadow, where ink is
@@ -81,7 +81,7 @@
     }
     const playersOf = game => (game && Array.isArray(game.players) ? game.players : [{ id: 'me', folk: false }]).map(p => ({ id: p.id, folk: !!p.folk }));
     async function begin(game) {
-      clear(); const mine = ++turn; tools(!game || game.phase !== 'won'); on = true; warm = 4; const made = water.begin(playersOf(game)); water.hold('me', armed);
+      clear(); const mine = ++turn; tools(!game || !/^(wash|won)$/.test(game.phase)); on = true; warm = 4; const made = water.begin(playersOf(game)); water.hold('me', armed);
       safely(() => { if (body) { body.visible = true; body.mesh.visible = true; } few.update(0, true); R.compile(root, world.camera, world.scene); });
       await made; if (mine !== turn || gone) return; const until = performance.now() + 4000; while (performance.now() < until && (R.info.programs || []).some(p => p.isReady && !p.isReady())) await wait(30);
     }
@@ -170,7 +170,8 @@
       // Whom it looks at: the nearest of those who are there, me before all others.
       let who = null, least = 13; for (const p of game.players || []) { if (p.here === false || !Number.isFinite(p.x)) continue; const d = hypot(p.x - m.x, p.z - m.z) - (p.id === 'me' ? 2 : 0); if (d < least) { least = d; who = p; } } if (!who) who = { x: me.x, z: me.z };
       const hop = m.hop != null, to = hop ? m.yaw : heading(m.x, m.z, who.x, who.z), mood = m.mood === 'coming' || !m.mood ? 'rest' : m.mood; at.yaw = jump ? (Number.isFinite(to) ? to : 0) : at.yaw + turnTo(to, at.yaw) * min(1, dt * (hop ? 9 : 2.6));
-      let squash = Number(m.squash) || 0; if (hop && abs(squash) < 0.02) squash = -0.55 * sin(m.hop * PI) ** 0.7 * (1 - 0.5 * m.hop); body.visible = mood !== 'gone'; body.water = null; body.group.scale.setScalar(1); body.group.position.set(at.x, at.y, at.z); body.group.rotation.y = at.yaw;
+      // (the game's squash is -1 flat and 1 long; the body's pose is the other way round)
+      let squash = Number.isFinite(m.squash) ? -clamp(m.squash, -1, 1) : 0; if (hop && !Number.isFinite(m.squash)) squash = -0.55 * sin(m.hop * PI) ** 0.7 * (1 - 0.5 * m.hop); body.visible = mood !== 'gone'; body.water = null; body.group.scale.setScalar(1); body.group.position.set(at.x, at.y, at.z); body.group.rotation.y = at.yaw;
       body.pose({ squash, mood, look: { x: who.x, z: who.z, y: 0.9 }, stage: game.stage || 1, done: game.done || 0, t: clock, me: { x: me.x, y: me.y || 0, z: me.z } });
       if (body.visible) shade(at.x, at.y, at.z, 1.75, squash);
     }
