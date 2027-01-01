@@ -10,6 +10,7 @@
 //   paint.wash()     it runs down and off within WASH seconds; paint.count is 0 at once. A hit meanwhile begins anew
 //   paint.update(dt) every frame, after doll.update()
 //   paint.count      hits that are to be seen · paint.dispose()      everything is as if it had never been there; before doll.dispose() or after it
+// Hall.waterPaint.blots(THREE) -> texture        that picture itself, made at once if it is not there yet (js/hall-monster-body.js stamps with it)
 // Hall.waterPaint.lively(colors) -> ['#rrggbb' × 3]   the three colours a hit is painted in: those of the picture, but never gloomy, never
 //                    three times the same, and red ones never like blood. For the drops that fly about it as well
 //
@@ -260,5 +261,5 @@
     if (ready && bones) { wear(true); let made; try { made = ready(root); } finally { wear(false); } Promise.resolve(made).then(() => { warm1 = 3; }); }
     return { splash, update, dispose, wash() { if (list.length && !off) off = 0.001; }, get count() { return off ? 0 : new Set(list.filter(s => !s.off).map(s => s.hit)).size; } };
   }
-  H.waterPaint = { create, lively, prepare };
+  H.waterPaint = { create, lively, prepare, blots };
 })(window.Hall);
