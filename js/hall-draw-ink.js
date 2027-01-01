@@ -19,7 +19,7 @@
 "use strict";
 window.Hall = window.Hall || {};
 (function (H) {
-  const P = H.drawPlan, { SIDE, TOOLS } = P, LAST = SIDE - 1, TILE = 32, FAR = 127;
+  const P = H.drawPlan, { SIDE, TOOLS } = P, LAST = SIDE - 1, TILE = 16, FAR = 127;
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), PAPER = rgb(P.PAPER);
   const hash = n => { let h = Math.imul(n + 0x9e3779b9 | 0, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ h >>> 16) >>> 0; };
@@ -63,6 +63,20 @@ window.Hall = window.Hall || {};
 
   // What becomes of the colours under the stroke: PAINT.tool(sheet, colour, number, width) gives f(tile), which takes the dots of one tile from [base]
   // to [px]. Whole numbers, k in 256ths, and a dot is one word (0xAABBGGRR): this is where the time goes.
+  // For water, by how deep inside it is: HARD, where it has dried with an edge, and SOFT, where it ran out into the paper. WET: by the tooth. DEEP, VEIL: both
+  // together for the middle of it, in 256ths, by the tooth and by the cloud.
+  const HARD = new Float32Array(256), SOFT = new Float32Array(256), WET = new Float32Array(256), DEEP = new Int32Array(256), VEIL = new Int32Array(256);
+  for (let v = 0; v < 256; v++) {
+    const q = v / 255, up = Math.min(1, q / 0.05), ring = Math.exp(-((q - 0.09) / 0.1) * ((q - 0.09) / 0.1)), f = Math.min(1, q / 0.62);
+    HARD[v] = up * (63 + 62 * ring * Math.min(1, (1 - q) * 4)); SOFT[v] = f * f * (3 - 2 * f) * 63; WET[v] = 0.86 + (255 - v) * 0.0011; DEEP[v] = 63 * WET[v] * 256; VEIL[v] = (v - 128) * 25.6;
+  }
+  const films = new Map();          // what a colour of water lets through, for the last few colours
+  function film(c) {
+    const key = c[0] << 16 | c[1] << 8 | c[2]; let m = films.get(key); if (m) return m; m = [];
+    // by its density, 0 … 255 for 0 … 1.7: three tables of what it lets through of each colour, in 1024ths, and three of what it adds of its own
+    for (let j = 0; j < 3; j++) { const a = new Int32Array(256), b = new Int32Array(256), v = clamp(c[j] / 255, 0.03, 0.995); for (let d = 0; d < 256; d++) { const q = d / 150, k = Math.min(0.5, q * 0.2); a[d] = Math.pow(v, q) * (1 - k) * 1024; b[d] = c[j] * k * 1024 + 512; } m[j] = a; m[j + 3] = b; }
+    films.set(key, m); if (films.size > 40) films.delete(films.keys().next().value); return m;
+  }
   const PAINT = {
     // Coloured pencil: it only takes on the paper's tooth, more the harder one presses; twice over it is darker.
     pencil(s, [cr, cg, cb]) {
@@ -76,14 +90,14 @@ window.Hall = window.Hall || {};
     },
     // Thick paint: covers what is under it, and shows the hairs that have drawn it.
     brush(s, c, no, width) {
-      const { px32, base32, mask, side, size, paper } = s, { n, cloud } = paper, hairs = clamp(Math.round(width / 3.2), 4, 26), streak = new Float32Array(256), h0 = hash(no * 31 + 5), lift = 11 + (255 - (c[0] + c[1] + c[2]) / 3) * 0.05;
-      for (let u = 0; u < 256; u++) { const q = u / 256 * hairs, k = Math.floor(q), f = q - k, a = hash(h0 + k) / 4294967296, b = hash(h0 + k + 1) / 4294967296, v = a + (b - a) * f * f * (3 - 2 * f) - 0.5, e = Math.abs(u - 127.5) / 127.5; streak[u] = v * 2 * lift - (e > 0.86 ? (e - 0.86) * 60 : 0); }
+      const { px32, base32, mask, side, size, paper } = s, { n, cloud } = paper, hairs = clamp(Math.round(width / 3.2), 4, 26), streak = new Int32Array(256), h0 = hash(no * 31 + 5), lift = 11 + (255 - (c[0] + c[1] + c[2]) / 3) * 0.05;
+      for (let u = 0; u < 256; u++) { const q = u / 256 * hairs, k = Math.floor(q), f = q - k, a = hash(h0 + k) / 4294967296, b = hash(h0 + k + 1) / 4294967296, v = a + (b - a) * f * f * (3 - 2 * f) - 0.5, e = Math.abs(u - 127.5) / 127.5; streak[u] = Math.round((v * 2 * lift - (e > 0.86 ? (e - 0.86) * 60 : 0)) * 64); }
       // tone: the colour a little lighter or darker, -64 … 63 · amount: how much of the streak there is to be seen at this place
       const tone = new Uint32Array(128); for (let i = 0; i < 128; i++) { const [r, g, b] = c.map(v => clamp(v + i - 64, 0, 255)); tone[i] = (0xff000000 | b << 16 | g << 8 | r) >>> 0; }
       const ox = h0 % n, oy = (h0 >>> 9) % n;
       return (x0, y0, x1, y1) => {
         for (let y = y0; y < y1; y++) for (let x = x0, i = y * size + x0, row = ((y + oy) % n) * n, q = (x0 + ox) % n; x < x1; x++, i++, q = q + 1 === n ? 0 : q + 1) {
-          const m = mask[i]; if (m === 0) continue; const w = tone[64 + streak[side[i]] * (0.45 + cloud[row + q] * 0.0043) & 127]; if (m === 255) { px32[i] = w; continue; }
+          const m = mask[i]; if (m === 0) continue; const w = tone[64 + (streak[side[i]] * (115 + cloud[row + q]) >> 14) & 127]; if (m === 255) { px32[i] = w; continue; }
           const o = base32[i], r = o & 255, g = o >> 8 & 255, b = o >> 16 & 255; px32[i] = 0xff000000 | b + (((w >> 16 & 255) - b) * m >> 8) << 16 | g + (((w >> 8 & 255) - g) * m >> 8) << 8 | r + (((w & 255) - r) * m >> 8);
         }
       };
@@ -91,22 +105,28 @@ window.Hall = window.Hall || {};
     // Water colour: a clear film that lets through what is below it, gathers at its edge as it dries, settles in the paper's tooth, and has
     // run a little here and there. Within one stroke it is one puddle; the next one over it is darker.
     water(s, c, no) {
-      const { px32, base32, mask, size, paper } = s, { n, grain, cloud } = paper, h = hash(no * 17 + 3), ox = h % n, oy = (h >>> 8) % n, oz = (h >>> 16) % n;
-      // by its density, 0 … 255 for 0 … 1.7: thru, what the film lets through of each colour, in 1024ths, and own, what it adds of its own
-      const thru = [], own = []; for (let j = 0; j < 3; j++) { const a = new Int32Array(256), b = new Int32Array(256), v = clamp(c[j] / 255, 0.03, 0.995); for (let d = 0; d < 256; d++) { const q = d / 150, k = Math.min(0.5, q * 0.2); a[d] = Math.pow(v, q) * (1 - k) * 1024; b[d] = c[j] * k * 1024 + 512; } thru.push(a); own.push(b); }
-      const [tr, tg, tb] = thru, [ar, ag, ab] = own;
-      // by how deep inside it is: hard, where it has dried with an edge, and soft, where it ran out into the paper. wet: by the tooth
-      const hard = new Float32Array(256), soft = new Float32Array(256), wet = new Float32Array(256);
-      for (let v = 0; v < 256; v++) { const q = v / 255, up = Math.min(1, q / 0.05), ring = Math.exp(-((q - 0.09) / 0.1) * ((q - 0.09) / 0.1)), f = Math.min(1, q / 0.62); hard[v] = up * (63 + 62 * ring * Math.min(1, (1 - q) * 4)); soft[v] = f * f * (3 - 2 * f) * 63; wet[v] = 0.86 + (255 - v) * 0.0011; }
+      const { px32, base32, mask, size, half, paper } = s, two = s.grid === 2, { n, grain, cloud } = paper, h = hash(no * 17 + 3), ox = h % n, oy = (h >>> 8) % n, oz = (h >>> 16) % n;
+      const [tr, tg, tb, ar, ag, ab] = film(c);
       return (x0, y0, x1, y1) => {
+        // The middle of a large puddle, where there is no edge far and wide: most of it, and quick.
+        let all = two; if (two) { const a = Math.max(0, x0 - 1 >> 1), b = Math.min(half - 1, x1 >> 1); for (let y = Math.max(0, y0 - 1 >> 1), e = Math.min(half - 1, y1 >> 1); all && y <= e; y++) for (let i = y * half + a, z = y * half + b; i <= z; i++) if (mask[i] !== 255) { all = false; break; } }
+        if (all) {
+          for (let y = y0; y < y1; y++) for (let i = y * size + x0, z = y * size + x1, row = (y % n) * n, row3 = ((y + oz) % n) * n, q = x0 % n, q3 = (x0 + oy) % n; i < z; i++, q = q + 1 === n ? 0 : q + 1, q3 = q3 + 1 === n ? 0 : q3 + 1) {
+            const d = DEEP[grain[row + q]] + VEIL[cloud[row3 + q3]] >> 8, o = base32[i];
+            px32[i] = 0xff000000 | (o >> 16 & 255) * tb[d] + ab[d] >> 10 << 16 | (o >> 8 & 255) * tg[d] + ag[d] >> 10 << 8 | (o & 255) * tr[d] + ar[d] >> 10;
+          }
+          return;
+        }
         for (let y = y0; y < y1; y++) {
-          const row = (y % n) * n, row2 = ((y + oy) % n) * n, row3 = ((y + oz) % n) * n; let q = x0 % n, q2 = (x0 + ox) % n, q3 = (x0 + oy) % n;
+          const row = (y % n) * n, row2 = ((y + oy) % n) * n, row3 = ((y + oz) % n) * n, h0 = Math.max(0, y - 1 >> 1) * half, h1 = Math.min(half - 1, y + 1 >> 1) * half, fy = y & 1 ? 1 : 3; let q = x0 % n, q2 = (x0 + ox) % n, q3 = (x0 + oy) % n;
           for (let x = x0, i = y * size + x0; x < x1; x++, i++, q = q + 1 === n ? 0 : q + 1, q2 = q2 + 1 === n ? 0 : q2 + 1, q3 = q3 + 1 === n ? 0 : q3 + 1) {
-            const m = mask[i]; if (m === 0) continue; const gr = grain[row + q], w = cloud[row3 + q3]; let d = 0;
-            if (m === 255) d = 63 * wet[gr] + (w - 128) * 0.1 | 0; else {
+            let m = 0;
+            if (!two) m = mask[i]; else { const a = x > 0 ? x - 1 >> 1 : 0, b = x + 1 >> 1 < half ? x + 1 >> 1 : a, m0 = mask[h0 + a], m1 = mask[h0 + b], m2 = mask[h1 + a], m3 = mask[h1 + b], fx = x & 1 ? 1 : 3; m = m0 === m1 && m1 === m2 && m2 === m3 ? m0 : ((m0 * (4 - fx) + m1 * fx) * (4 - fy) + (m2 * (4 - fx) + m3 * fx) * fy) >> 4; }
+            if (m === 0) continue; const gr = grain[row + q], w = cloud[row3 + q3]; let d = 0;
+            if (m === 255) d = DEEP[gr] + VEIL[w] >> 8; else {
               // (the edge wanders: by the cloud in large, by the tooth in small; near the middle no more)
               const v = m - (34 + (cloud[row2 + q2] - 128) * 0.3 + (gr - 128) * 0.07) * (m < 192 ? 1 : (255 - m) * 0.0159) | 0; if (v <= 0) continue;
-              const e = v > 255 ? 255 : v, run = w < 96 ? 0 : w > 190 ? 1 : (w - 96) * 0.01064; d = (hard[e] + (soft[e] - hard[e]) * run) * wet[gr] + (e > 80 ? (w - 128) * 0.1 : (w - 128) * 0.00125 * e) | 0;
+              const e = v > 255 ? 255 : v, run = w < 96 ? 0 : w > 190 ? 1 : (w - 96) * 0.01064; d = (HARD[e] + (SOFT[e] - HARD[e]) * run) * WET[gr] + (e > 80 ? (w - 128) * 0.1 : (w - 128) * 0.00125 * e) | 0;
             }
             if (d <= 0) continue; if (d > 255) d = 255; const o = base32[i];
             px32[i] = 0xff000000 | (o >> 16 & 255) * tb[d] + ab[d] >> 10 << 16 | (o >> 8 & 255) * tg[d] + ag[d] >> 10 << 8 | (o & 255) * tr[d] + ar[d] >> 10;
@@ -159,8 +179,8 @@ window.Hall = window.Hall || {};
   // ==================== the sheet ====================
   function sheet(on) {
     const canvas = typeof on === 'number' ? document.createElement('canvas') : on; if (typeof on === 'number') canvas.width = canvas.height = clamp(Math.round(on), 16, 2048); else if (canvas.height !== canvas.width) canvas.height = canvas.width;
-    const size = canvas.width, g = canvas.getContext('2d'), image = new ImageData(size, size), px = image.data, px32 = new Uint32Array(px.buffer), base32 = new Uint32Array(size * size), mask = new Uint8Array(size * size), side = new Uint8Array(size * size);
-    const f = size / SIDE, T = Math.ceil(size / TILE), tiles = T * T, dirty = new Uint8Array(tiles), used = new Uint8Array(tiles), s = { px32, base32, mask, side, size, paper: null };
+    const size = canvas.width, g = canvas.getContext('2d'), image = new ImageData(size, size), px = image.data, px32 = new Uint32Array(px.buffer), base32 = new Uint32Array(size * size), fine = new Uint8Array(size * size), side = new Uint8Array(size * size);
+    const f = size / SIDE, T = Math.ceil(size / TILE), tiles = T * T, dirty = new Uint8Array(tiles), used = new Uint8Array(tiles), s = { px32, base32, mask: fine, side, size, half: size + 1 >> 1, coarse: null, paper: null };      // coarse: the mask of a wide wash, one dot for four: its edge is as soft as that
     // kept: of each tile the copy that is still what is on the sheet, for snapshots · blank: the same for an empty tile
     let kept = new Array(tiles).fill(null), now = null, held = 0, putX0 = size, putY0 = size, putX1 = 0, putY1 = 0;
     const word = (0xff000000 | PAPER[2] << 16 | PAPER[1] << 8 | PAPER[0]) >>> 0, blank = new Uint32Array(TILE * TILE).fill(word);
@@ -173,29 +193,34 @@ window.Hall = window.Hall || {};
     // it lies (which hair), else how hard it was pressed there; for a crayon a little of both.
     // on: the joint before it ended here; whatever lies behind a is as deep inside that one already.
     function joint(ax, ay, ar, ap, bx, by, br, bp, on) {
-      const { k, pad, across } = now, top = (ar > br ? ar : br) + pad, top2 = top * top, y0 = Math.max(0, Math.floor(Math.min(ay, by) - top)), y1 = Math.min(size - 1, Math.ceil(Math.max(ay, by) + top));
+      const { k, pad, across, mask, grid } = now, side2 = grid === 2, wide = side2 ? s.half : size, top = (ar > br ? ar : br) + pad, top2 = top * top, y0 = Math.max(0, Math.floor(Math.min(ay, by) - top)), y1 = Math.min(wide - 1, Math.ceil(Math.max(ay, by) + top));
       const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, il = l2 > 1e-9 ? 1 / Math.sqrt(l2) : 0, ux = il ? dx * il : 1, uy = il ? dy * il : 0, dr = br - ar, dp = bp - ap, len = l2 * il, rate = il ? 1 / len : 0;
-      const ra = ar + pad, rb = br + pad, deep = 255 / k, deepA = ra > deep ? (ra - deep) * (ra - deep) : -1, deepB = rb > deep ? (rb - deep) * (rb - deep) : -1, sx = uy * top, sy = -ux * top;
+      const ra = ar + pad, rb = br + pad, deep = 255 / k, hair = 254 / (ar + br), down = dy > 1e-6 || dy < -1e-6 ? 1 / dy : 0, deepA = ra > deep ? (ra - deep) * (ra - deep) : -1, deepB = rb > deep ? (rb - deep) * (rb - deep) : -1, sx = uy * top, sy = -ux * top;
       for (let y = y0; y <= y1; y++) {
         // from where to where the joint lies in this row: its two round ends, and its two straight sides between them
         const qy = y + 0.5 - ay, qb = y + 0.5 - by; let lo = Infinity, hi = -Infinity;
         if (qy * qy < top2) { const h = Math.sqrt(top2 - qy * qy); lo = ax - h; hi = ax + h; } if (qb * qb < top2) { const h = Math.sqrt(top2 - qb * qb); if (bx - h < lo) lo = bx - h; if (bx + h > hi) hi = bx + h; }
-        if (dy > 1e-6 || dy < -1e-6) for (let e = -1; e <= 1; e += 2) { const t = (qy - e * sy) / dy; if (t > 0 && t < 1) { const x = ax + e * sx + dx * t; if (x < lo) lo = x; if (x > hi) hi = x; } }
+        if (down !== 0) { let t = (qy + sy) * down; if (t > 0 && t < 1) { const x = ax - sx + dx * t; if (x < lo) lo = x; if (x > hi) hi = x; } t = (qy - sy) * down; if (t > 0 && t < 1) { const x = ax + sx + dx * t; if (x < lo) lo = x; if (x > hi) hi = x; } }
         if (on) { const c = qy * uy; if (ux > 1e-6) { const x = ax - c / ux; if (x > lo) lo = x; } else if (ux < -1e-6) { const x = ax - c / ux; if (x < hi) hi = x; } else if (c < 0) continue; }
-        const x0 = Math.max(0, Math.floor(lo - 0.5)), x1 = Math.min(size - 1, Math.ceil(hi + 0.5)); let first = -1, last = 0;
+        const x0 = Math.max(0, Math.floor(lo - 0.5)), x1 = Math.min(wide - 1, Math.ceil(hi + 0.5)); let first = -1, last = 0;
+        // (round a it is as deep as can be already: that piece of the row is left out)
+        let gap = x1 + 1, after = gap; if (on && deepA > 0 && qy * qy < deepA) { const h = Math.sqrt(deepA - qy * qy) - 1; if (h > 2) { gap = Math.max(x0, Math.ceil(ax - h)); after = Math.max(gap, Math.floor(ax + h)); } }
         // along: how far on the way from a to b · off: how far beside it
         let along = (x0 - 0.5 - ax) * ux + qy * uy, off = (x0 - 0.5 - ax) * uy - qy * ux;
-        for (let x = x0, i = y * size + x0; x <= x1; x++, i++) {
+        for (let x = x0, i = y * wide + x0; x <= x1; x++, i++) {
+          if (x === gap) { const by = after - gap; x += by; i += by; along += ux * by; off += uy * by; gap = -1; if (x > x1) break; }
           along += ux; off += uy; const had = mask[i]; if (had === 255) continue;
           let v = 0, t = 0, r = ar;
           if (along > 0 && along < len) { t = along * rate; r = ar + dr * t; v = (r + pad - (off < 0 ? -off : off)) * k; }
           else if (along > 0) { const a = along - len, d2 = a * a + off * off; if (d2 >= rb * rb) continue; t = 1; r = br; v = d2 <= deepB ? 255 : (rb - Math.sqrt(d2)) * k; }
           else { const d2 = along * along + off * off; if (d2 >= ra * ra) continue; v = d2 <= deepA ? 255 : (ra - Math.sqrt(d2)) * k; }
           if (v <= had + 1) { if (v <= had || (v | 0) <= had) continue; }
-          mask[i] = v >= 255 ? 255 : v; if (!across) side[i] = ap + dp * t; else { const q = off / r * 127 + 128, u = q < 0 ? 0 : q > 255 ? 255 : q; side[i] = across === 1 ? u : u & 248 | ap + dp * t >> 5; }
+          mask[i] = v >= 255 ? 255 : v; if (!across) { if (!side2) side[i] = ap + dp * t; } else { const q = off * hair + 128, u = q < 0 ? 0 : q > 255 ? 255 : q; side[i] = across === 1 ? u : u & 248 | ap + dp * t >> 5; }
           if (first < 0) first = x; last = x;
         }
-        if (first >= 0) { const row = (y / TILE | 0) * T; for (let c = first / TILE | 0, e = last / TILE | 0; c <= e; c++) dirty[row + c] = 1; }
+        if (first < 0) continue;
+        if (!side2) { const row = (y / TILE | 0) * T; for (let c = first / TILE | 0, e = last / TILE | 0; c <= e; c++) dirty[row + c] = 1; }
+        else for (let c = Math.max(0, first * 2 - 1) / TILE | 0, e = Math.min(size - 1, last * 2 + 2) / TILE | 0, v0 = Math.max(0, y * 2 - 1) / TILE | 0, v1 = Math.min(size - 1, y * 2 + 2) / TILE | 0; c <= e; c++) { dirty[v0 * T + c] = 1; dirty[v1 * T + c] = 1; }
       }
     }
     // The curve through the points: from the middle of one step to the middle of the next, bent at the point between. Cut into joints
@@ -208,13 +233,13 @@ window.Hall = window.Hall || {};
       joint(o.x, o.y, o.r, o.p, x, y, r, p, o.any); o.x = x; o.y = y; o.r = r; o.p = p; o.wait = false; o.any = true;
     }
     function feed(p) {
-      const o = now, x = (p[0] + 0.5) * f, y = (p[1] + 0.5) * f, d = o.n ? Math.hypot(x - o.lx, y - o.ly) : 0;
+      const o = now, x = (p[0] + 0.5) * o.f, y = (p[1] + 0.5) * o.f, d = o.n ? Math.hypot(x - o.lx, y - o.ly) : 0;
       // The pressure comes in sixteen steps; the line must not.
       const want = p[2] * 17; o.press = o.n ? o.press + (want - o.press) * (d / (d + o.ease)) : want; const r = o.half * (o.w0 + (o.w1 - o.w0) * o.press / 255), q = o.press;
       if (!o.n) { o.x = x; o.y = y; o.r = r; o.p = q; } else {
         const mx = (o.lx + x) / 2, my = (o.ly + y) / 2, mr = (o.lr + r) / 2, mp = (o.lp + q) / 2;
         if (o.n === 1) to(mx, my, mr, mp); else {
-          const ax = o.mx, ay = o.my, cx = o.lx, cy = o.ly, len = Math.hypot(cx - ax, cy - ay) + Math.hypot(mx - cx, my - cy), bend = Math.hypot(ax - 2 * cx + mx, ay - 2 * cy + my), cuts = clamp(Math.ceil(Math.max(len / o.cut, Math.sqrt(bend * 2.2))), 1, 40);
+          const ax = o.mx, ay = o.my, cx = o.lx, cy = o.ly, len = Math.hypot(cx - ax, cy - ay) + Math.hypot(mx - cx, my - cy), bend = Math.hypot(ax - 2 * cx + mx, ay - 2 * cy + my), cuts = clamp(Math.ceil(Math.max(len / o.cut, Math.sqrt(bend * 2.2 * o.grid))), 1, 40);
           for (let i = 1; i <= cuts; i++) { const t = i / cuts, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; to(a * ax + b * cx + c * mx, a * ay + b * cy + c * my, o.mr + (mr - o.mr) * t, o.mp + (mp - o.mp) * t); }
         }
         o.mx = mx; o.my = my; o.mr = mr; o.mp = mp;
@@ -223,7 +248,11 @@ window.Hall = window.Hall || {};
     }
     // A first point alone is a dab already: one sees at once that one has touched the paper.
     function dab() { const o = now; if (o.n && !o.any && !o.dabbed) { joint(o.x, o.y, o.r, o.p, o.x, o.y, o.r, o.p, false); o.dabbed = true; } }
-    function wipe(x, y, r) { const q = Math.ceil(r + now.pad) + 2, x0 = Math.max(0, Math.floor(x) - q), x1 = Math.min(size, Math.ceil(x) + q), y0 = Math.max(0, Math.floor(y) - q), y1 = Math.min(size, Math.ceil(y) + q); if (x1 <= x0 || y1 <= y0) return; for (let j = y0; j < y1; j++) { const a = j * size + x0, b = j * size + x1; mask.fill(0, a, b); px32.set(base32.subarray(a, b), a); } shown(x0, y0, x1, y1); }
+    function wipe(x, y, r) {
+      const { mask, grid } = now, q = Math.ceil(r + now.pad) + 2, wide = grid === 2 ? s.half : size, x0 = Math.max(0, Math.floor(x) - q), x1 = Math.min(wide, Math.ceil(x) + q), y0 = Math.max(0, Math.floor(y) - q), y1 = Math.min(wide, Math.ceil(y) + q); if (x1 <= x0 || y1 <= y0) return;
+      for (let j = y0; j < y1; j++) mask.fill(0, j * wide + x0, j * wide + x1);
+      const c0 = Math.max(0, x0 * grid - 1), c1 = Math.min(size, x1 * grid + 1), v0 = Math.max(0, y0 * grid - 1), v1 = Math.min(size, y1 * grid + 1); for (let j = v0; j < v1; j++) px32.set(base32.subarray(j * size + c0, j * size + c1), j * size + c0); shown(c0, v0, c1, v1);
+    }
     function colour() {
       const paint = now.paint;
       for (let t = 0; t < tiles; t++) { if (!dirty[t]) continue; dirty[t] = 0; used[t] = 1; const [x0, y0, x1, y1] = box(t); paint(x0, y0, x1, y1); shown(x0, y0, x1, y1); }
@@ -231,10 +260,11 @@ window.Hall = window.Hall || {};
 
     const api = {
       canvas, size, n: 0,
-      clear() { now = null; mask.fill(0); dirty.fill(0); used.fill(0); px32.fill(word); base32.fill(word); kept = new Array(tiles).fill(blank); api.n = 0; shown(0, 0, size, size); put(); },
+      clear() { now = null; fine.fill(0); if (s.coarse) s.coarse.fill(0); dirty.fill(0); used.fill(0); px32.fill(word); base32.fill(word); kept = new Array(tiles).fill(blank); api.n = 0; shown(0, 0, size, size); put(); },
       begin(raw) {
-        if (now) api.end(); if (!s.paper) s.paper = paperOf(size); const { tool, color, width } = tidy({ ...raw, points: [] }), L = LOOK[tool], half = width / 2 * f, rim = Math.max(1, L.rim(width) * f);
-        now = { s: { tool, color, width, points: [] }, go: walk(), paint: PAINT[tool](s, color, api.n, width), half, w0: L.w[0], w1: L.w[1], k: 255 / rim, pad: 0.5 + L.out * rim, across: tool === 'brush' ? 1 : tool === 'crayon' ? 2 : 0, ease: 6 * f + half * 0.5, least: Math.max(0.35, half * 0.3), cut: Math.max(6, half * 3), n: 0, any: false, dabbed: false, wait: false, press: 0 };
+        if (now) api.end(); if (!s.paper) s.paper = paperOf(size); const { tool, color, width } = tidy({ ...raw, points: [] }), L = LOOK[tool], grid = tool === 'water' && L.rim(width) * f > 8 ? 2 : 1, q = f / grid, half = width / 2 * q, rim = Math.max(1, L.rim(width) * q);
+        if (grid === 2 && !s.coarse) s.coarse = new Uint8Array(s.half * s.half); s.mask = grid === 2 ? s.coarse : fine; s.grid = grid;
+        now = { s: { tool, color, width, points: [] }, go: walk(), f: q, grid, mask: s.mask, paint: PAINT[tool](s, color, api.n, width), half, w0: L.w[0], w1: L.w[1], k: 255 / rim, pad: 0.5 / grid + L.out * rim, across: tool === 'brush' ? 1 : tool === 'crayon' ? 2 : 0, ease: 6 * q + half * 0.5, least: Math.max(0.35 / grid, half * 0.3), cut: Math.max(6 / grid, half * 3), n: 0, any: false, dabbed: false, wait: false, press: 0 };
         if (half < 0.5) { now.k *= Math.max(0.35, half * 2); } if (raw.points && raw.points.length) api.more(raw.points);
       },
       more(points) {
@@ -265,7 +295,9 @@ window.Hall = window.Hall || {};
       for (let t = 0; t < tiles; t++) {
         if (!used[t]) continue; const from = t; do { used[t] = 0; if (dry) kept[t] = null; t++; } while (t < tiles && t % T && used[t]); t--;      // (neighbours in a row, together)
         const [x0, y0] = box(from), [, , x1, y1] = box(t); if (!dry) shown(x0, y0, x1, y1);
-        for (let y = y0; y < y1; y++) { const a = y * size + x0, b = y * size + x1; if (dry) base32.set(px32.subarray(a, b), a); else px32.set(base32.subarray(a, b), a); mask.fill(0, a, b); }
+        const from32 = dry ? px32 : base32, to32 = dry ? base32 : px32;        // (by hand: a call for each little row would take longer)
+        for (let y = y0; y < y1; y++) for (let i = y * size + x0, z = y * size + x1; i < z; i++) { to32[i] = from32[i]; fine[i] = 0; }
+        if (now.grid === 2) for (let y = y0 >> 1, e = y1 + 1 >> 1; y < e; y++) s.coarse.fill(0, y * s.half + (x0 >> 1), y * s.half + (x1 + 1 >> 1));
       }
     }
     api.clear(); return api;
@@ -320,8 +352,8 @@ window.Hall = window.Hall || {};
 
   // ==================== all of it, and as it came about ====================
   const SLICE = 8;      // ms of work, then the page has its turn
-  // (A page that is out of sight gets a timer once a second only; a message goes through.)
-  const breath = () => new Promise(ok => { if (document.hidden) { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); } else setTimeout(ok, 0); });
+  // (A message to oneself comes back right after whatever else is waiting, a frame too; a timer would take its time, in a page out of sight a whole second.)
+  const breath = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
   const spare = new Map();      // a sheet to draw on and copy from, by size: 10 MB need not be asked for anew each time
   async function paint(ink, size, { signal } = {}) {
     const gone = () => !!(signal && signal.aborted); if (gone()) return null; const strokes = await read(ink); if (!strokes || gone()) return null;
