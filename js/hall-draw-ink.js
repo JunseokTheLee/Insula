@@ -1,4 +1,4 @@
-// Hall.drawInk — strokes: what each tool looks like, writing them down, reading them, playing them back. The agreement is js/hall-draw-plan.js.
+// Hall.drawInk — strokes: what each tool looks like, writing them down, reading them. The agreement is js/hall-draw-plan.js.
 // Needs js/hall-draw-plan.js and nothing else of the hall: the admin page draws with it, too.
 //
 // Every dot of the picture is worked out here, in plain numbers, and only then put onto the canvas. The canvas' own lines are smoothed a
@@ -371,7 +371,7 @@ window.Hall = window.Hall || {};
     } catch (e) { return null; }
   }
 
-  // ==================== all of it, and as it came about ====================
+  // ==================== all of it ====================
   const SLICE = 8;      // ms of work, then the page has its turn
   const stepOf = s => clamp(Math.round(1200 / s.width), 4, 48);      // so many points at once: the wider the brush, the longer each of them takes
   // (A message to oneself comes back right after whatever else is waiting, a frame too; a timer would take its time, in a page out of sight a whole second.)
@@ -415,35 +415,5 @@ window.Hall = window.Hall || {};
     } finally { if (later) keep(job); else { if (!out) { sh.cancel(); sh.free(); } spare.set(at, sh); if (spare.size > 1) spare.delete(spare.keys().next().value); } rest(); }
   }
 
-  const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-  function play(canvas, strokes, { seconds = 0, onEnd = null, onPart = null } = {}) {
-    // marks: when each stroke begins and how long it takes, in seconds of a steady hand; the whole is then made to fit
-    const sh = sheet(canvas), marks = []; let all = 0;
-    for (const s of strokes) { const p = s.points; let d = 0; for (let i = 1; i < p.length; i++) d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); const takes = 0.1 + d / 900; marks.push({ at: all, takes }); all += takes + 0.09; }
-    const want = clamp(seconds || Math.max(all, Math.min(6, all * 3)), 0.3, 20), fast = all / want || 1;
-    let i = 0, k = 0, t = 0, on = false, over = false, rush = false, last = 0, frame = 0, far = 0;
-    function end() { over = true; on = false; cancelAnimationFrame(frame); if (onPart) onPart(1); if (onEnd) onEnd(); }
-    function step(now) {
-      if (!on || over) return; const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; t += dt * fast; const start = performance.now(); sh.hold();
-      while (i < strokes.length && (rush || t >= marks[i].at)) {
-        const s = strokes[i], m = marks[i], n = s.points.length, upto = rush || t >= m.at + m.takes ? n : Math.ceil(n * (t - m.at) / m.takes); if (!k) sh.begin({ ...s, points: [] });
-        if (upto > k) { const next = Math.min(upto, k + stepOf(s)); sh.more(s.points.slice(k, next)); k = next; }
-        if (k >= n) { sh.end(); i++; k = 0; } else if (k >= upto) break;
-        if (performance.now() - start > SLICE) { if (!rush) t = Math.min(t, m.at + m.takes); break; }        // (a slow phone takes longer over it, and misses nothing)
-      }
-      sh.free(); if (i >= strokes.length) { end(); return; }
-      far = Math.max(far, rush ? i / strokes.length : Math.min(1, t / all)); if (onPart) onPart(far); frame = requestAnimationFrame(step);
-    }
-    const api = {
-      get on() { return on; }, get over() { return over; },
-      pause() { if (on) { on = false; cancelAnimationFrame(frame); } },
-      go() { if (on || over) return; on = true; last = performance.now(); frame = requestAnimationFrame(step); },
-      skip() { if (over) return; rush = true; if (!on) api.go(); },
-      stop() { over = true; on = false; cancelAnimationFrame(frame); },
-    };
-    if (calm()) rush = true; if (strokes.length) api.go(); else Promise.resolve().then(() => { if (!over) end(); });
-    return api;
-  }
-
-  H.drawInk = Object.freeze({ can, TOOLS, SPACE, sheet, write, read, paint, play, tidy, LATER });
+  H.drawInk = Object.freeze({ can, TOOLS, SPACE, sheet, write, read, paint, tidy, LATER });
 })(window.Hall);

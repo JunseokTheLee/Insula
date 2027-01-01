@@ -1,11 +1,7 @@
 /* Drawings large, and the book (js/hall-draw-view.js, 2027-01-01). Load after css/kit.css and css/hall-panels.css.
    .halldv: one drawing on its leaf of paper, as large as the screen lets it be, and beside or below it who drew it and what can be done.
    .halldb: my book of drawings, on the menu's sheet (.hallp).
-   Cream all over and nothing see-through: what lies behind need not be drawn. Everything that moves while it is open is repainted on the layer
-   it is on; the canvas is there from the start (CLAUDE.md §7, Android). */
-.hi-dv-play{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23a5d9b0' d='M13.500 9.600c0-2.700 2.900-4.300 5.200-2.900l20.100 13.200c2.100 1.400 2.100 4.500 0 5.900L18.700 41.300c-2.300 1.400-5.200-.2-5.200-2.900z'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.800' d='M19 14.500v9'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-dv-pause{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='%23ff9b82' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9.500' y='8' width='11.500' height='32' rx='5'/%3E%3Crect x='27' y='8' width='11.500' height='32' rx='5'/%3E%3Cpath fill='none' stroke='%23fffdf7' stroke-width='2.600' d='M14 14v8M31.500 14v8'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-dv-skip{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23cde9f3' d='M8 11.500c0-2.300 2.500-3.700 4.400-2.500l17.400 12.200c1.700 1.200 1.700 3.900 0 5.100L12.400 38.900C10.500 40.100 8 38.700 8 36.400z'/%3E%3Crect x='33.500' y='8' width='7.500' height='32' rx='3.600' fill='%23ffd97a'/%3E%3C/g%3E%3C/svg%3E");}
+   Cream all over and nothing see-through: what lies behind need not be drawn. The canvas is there from the start (CLAUDE.md §7, Android). */
 .hi-dv-flag{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23ff9b82' d='M13 9c6-3.500 11 2.500 17 1 3-.700 5-1.500 7.500-2.500v17.500c-2.500 1-4.500 1.800-7.500 2.500-6 1.500-11-4.500-17-1z'/%3E%3Cpath stroke-width='4' d='M12.500 7v35'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.600' d='M18 13.500c2.500-.300 4.500.800 6.500 1.500'/%3E%3C/g%3E%3C/svg%3E");}
 
 /* ================= one drawing, large ================= */
@@ -36,11 +32,7 @@
 .halldv-words p{font-size:15px;line-height:1.45;color:var(--h-ink-2);} .halldv-words p:empty{display:none;} .halldv-nth:not(:empty){--font:var(--h-cute);margin-left:9px;padding:2px 9px 1px;border-radius:10px;background:#ffeccd;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .halldv-note{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;} .halldv-note p{display:inline-flex;align-items:center;gap:7px;padding:6px 14px 5px 10px;border-radius:17px;background:#ffeccd;font-size:14.5px;line-height:1.35;text-align:left;word-break:keep-all;} .halldv-note .hi{flex:none;font-size:22px;}
 
-/* How far the replay has come: on the lower edge of the leaf, where it takes no room from anything, and clear of the canvas: on top of that
-   it would have to have a layer of its own the moment it is shown. */
-.halldv-bar{position:absolute;left:12px;right:12px;bottom:-7px;height:10px;border-radius:10px;background:#f6dfb8;box-shadow:0 0 0 3px #fffefb;overflow:hidden;visibility:hidden;} .halldv-bar[data-on="1"]{visibility:visible;}
-.halldv-bar i{display:block;width:100%;height:100%;border-radius:10px;background:var(--h-coral);transform:translateX(-100%);}
-.halldv :is(.halldv-film,.halldv-doing,.halldv-row){display:flex;flex-wrap:wrap;justify-content:center;gap:11px 10px;} .halldv :is(.halldv-film,.halldv-doing)[hidden]{display:none;}
+.halldv :is(.halldv-doing,.halldv-row){display:flex;flex-wrap:wrap;justify-content:center;gap:11px 10px;} .halldv-doing[hidden]{display:none;}
 .halldv .h-btn{white-space:normal;word-break:keep-all;} .halldv-doing .h-btn:nth-child(1):nth-last-child(n+3),.halldv-doing .h-btn:nth-child(1):nth-last-child(n+3) ~ .h-btn{min-height:44px;padding-inline:16px;font-size:16px;} .halldv-doing .h-btn:disabled{opacity:1;--face:var(--h-oat);--lip:var(--h-lip);color:var(--h-ink-2);}
 .halldv-side.busy .h-btn,.halldv-side.busy .h-tab{opacity:.55;pointer-events:none;}
 .halldv-told{--font:var(--h-cute);max-width:26em;font-size:16.5px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;} .halldv-told:empty{display:none;}
@@ -48,7 +40,7 @@
 
 /* What is wrong with it: in the place of everything else one can do. */
 .halldv-report{display:none;width:100%;} .halldv[data-step="report"] .halldv-report{display:grid;gap:10px;justify-items:center;}
-.halldv[data-step="report"] :is(.halldv-who,.halldv-note,.halldv-film,.halldv-doing,.halldv-quiet){display:none;}
+.halldv[data-step="report"] :is(.halldv-who,.halldv-note,.halldv-doing,.halldv-quiet){display:none;}
 .halldv-report h3{--font:var(--h-cute);font-size:21px;font-weight:400;line-height:1.3;} .halldv-report > p{max-width:25em;font-size:15px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}
 .halldv-whys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 10px;width:100%;padding:3px 0 7px;}
 .halldv-whys .h-tab{min-width:0;min-height:48px;padding:6px 10px 5px;border-radius:20px;white-space:normal;word-break:keep-all;line-height:1.2;}

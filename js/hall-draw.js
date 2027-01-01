@@ -43,7 +43,7 @@
   const LATE = 2500;                // ms the way into the gallery waits for what hangs there
   const AGAIN = [8, 20, 60];        // seconds until that is asked for again after having failed
   const COLORS = 'weavo.draw.colors';   // those out of the pictures I have stood before, the newest first: paint is poured out, the palette keeps it
-  const TOLD = 'weavo.draw.told2.';  // + 'show.' or 'hang.' and my id: who will see it, and that they see how it came about, has been said
+  const TOLD = 'weavo.draw.told2.';  // + 'show.' or 'hang.' and my id: who will see it has been said
   const HUNG = 0.9;                 // metres, a frame on my wall at first
   const PIC = 512;                  // pixels of what stands on the easel
   const WHY = { sexual: 'drawWhySexual', hate: 'drawWhyHate', violence: 'drawWhyViolence', private: 'drawWhyPrivate', copied: 'drawWhyCopied', other: 'drawWhyOther' };
@@ -291,12 +291,11 @@
     function gather(colors) { const l = [...new Set([...colors, ...remembered()])].slice(0, P.GATHERED); try { localStorage.setItem(COLORS, JSON.stringify(l)); } catch (e) { /* private mode */ } }
     const palette = () => [...new Set([...h.colors().slice(0, 4), ...remembered(), ...h.colors()].filter(c => HEX.test(c)))].slice(0, P.GATHERED);
 
-    // Said once, before the first: who will see it, that it has to be mine, and that the replay shows what the eraser has taken away,
-    // too. Whoever has heard that of the gallery need not hear it again of their walls.
+    // Said once, before the first: who will see it, and that it has to be mine. Whoever has heard that of the gallery need not hear it again of their walls.
     const ups = new Set(), told = k => { const key = `${k}.${me.id}`; try { return ups.has(key) || !!localStorage.getItem(TOLD + key); } catch (e) { return ups.has(key); } };
     async function agreed(kind, d) {
       const by = me.id, show = kind === 'show'; if (told('show') || (!show && told('hang'))) return true;
-      const yes = await choose({ title: tr(show ? 'drawShowAsk' : 'drawHangAsk'), text: show ? tr('drawShowAskText', { name: H.data.myName() }) : tr('drawHangAskText'), note: [...(show ? [['pencil', tr('drawShowOwn')]] : []), ['eye', tr(show ? 'drawShowReplay' : 'drawHangReplay')]], pic: await copyOf(d), list: [{ id: 'yes', icon: show ? 'gallery' : 'home', text: tr(show ? 'drawShowYes' : 'drawHangYes'), main: true }, { id: 'no', text: tr('drawShowNo') }] });
+      const yes = await choose({ title: tr(show ? 'drawShowAsk' : 'drawHangAsk'), text: show ? tr('drawShowAskText', { name: H.data.myName() }) : tr('drawHangAskText'), note: show ? [['pencil', tr('drawShowOwn')]] : [], pic: await copyOf(d), list: [{ id: 'yes', icon: show ? 'gallery' : 'home', text: tr(show ? 'drawShowYes' : 'drawHangYes'), main: true }, { id: 'no', text: tr('drawShowNo') }] });
       if (yes !== 'yes' || me.id !== by) return false; const key = `${kind}.${by}`; ups.add(key); try { localStorage.setItem(TOLD + key, '1'); } catch (e) { /* once per visit, then */ } return true;
     }
     async function exhibit(d) {
