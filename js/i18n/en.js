@@ -815,6 +815,7 @@ const T = {
   drawPadNearly: 'The sheet is nearly full',
   drawPadFull: 'The sheet is full. Time to finish it',
   drawPadManyColors: 'This drawing has all the colors it can hold',
+  drawPadPen: 'While you use a pen, a finger does not draw',
   drawPadSheet: 'Your sheet, {n} strokes so far',
   drawPadSaving: 'Saving',
   drawPadLost: 'It has not been saved yet',
