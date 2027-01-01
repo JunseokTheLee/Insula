@@ -144,12 +144,8 @@
 //                      &monster=join: the one another tab of this browser has (they share it then, also over js/hall-monster-net.js)
 //                      &need=20 hits it takes, whoever helps; &fighters=N others help: with mock=N or more the strollers go to it, shoot and are heard on the line. &quiet: the month's messages are used up;
 //                      &monsterlost: what I tell, wash or ask the result of is done, but no answer arrives; &monsterlost=2: the first two only
-<<<<<<< HEAD
 //                      Hall.mockMonster: { state, asked: every request there has been, win(), lose(), hit(n) (somebody else has), gray() (lost, an hour ago), none(), next(s) (one comes in s seconds), call() (an admin has pressed the button) }
-=======
-//                      Hall.mockMonster: { state, asked: every request there has been, win(), lose(), hit(n) (somebody else has), gray() (lost, an hour ago), none(), next(s) (one comes in s seconds) }
 //   ?mock&draw          drawings made in the hall (js/hall-draw-plan.js): js/hall-draw-mock.js says what there is
->>>>>>> claude/draw-data-2afb70
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
