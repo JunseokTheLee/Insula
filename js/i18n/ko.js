@@ -865,6 +865,7 @@ const T = {
   adminDrawBy: '{name}님의 그림', adminDrawNo: '{n}번 · {when}에 완성', adminDrawReports: '신고 {n}건', adminDrawWhy_sexual: '선정적', adminDrawWhy_hate: '혐오·괴롭힘', adminDrawWhy_violence: '폭력적', adminDrawWhy_private: '개인 정보', adminDrawWhy_copied: '남의 그림을 베낌', adminDrawWhy_other: '그 밖',
   adminDrawLast: '마지막 신고 {when}', adminDrawHidden: '숨겨져 있음', adminDrawShown: '보이고 있음', adminDrawNowhere: '걸려 있지 않음', adminDrawStays: '계속 숨김', adminDrawBarred: '업로드 차단됨', adminDrawShut: '차단되어 보이지 않음', adminDrawAgain: '되돌린 뒤 다시 신고됨',
   adminDrawGallery: '마을 전시장 {n}번 자리', adminDrawWall: '작가의 아뜰리에 벽', adminDrawJudged: '{when}에 처리',
+  adminDrawFilm: '그려지는 과정 보기', adminDrawFilmWait: '멈추기', adminDrawFilmGo: '이어서 보기', adminDrawFilmNext: '다음 과정 보기 ({n}/{of})', adminDrawTimes: '숨긴 그림 {n}점', adminLogDrawingLeft: '작가가 탈퇴함',
   adminDrawBack: '되돌리기', adminDrawKeep: '문제없음', adminDrawStay: '계속 숨기기', adminDrawHide: '숨기기', adminDrawLarge: '그림 크게 보기', adminDrawSmall: '그림 작게 보기', adminDrawBroken: '그릴 수 없는 자료예요. 다른 회원에게도 보이지 않습니다.',
   adminDrawHideTitle: '이 그림을 숨길까요?', adminDrawHideAsk: '{name}님의 그림이 마을 전시장과 아뜰리에 벽에서 내려가고 작가에게만 보입니다. 나중에 되돌려도 작가가 다시 걸어야 합니다.',
   adminDrawBackDone: '그림을 되돌렸습니다', adminDrawKeepDone: '문제없음으로 처리했습니다', adminDrawHideDone: '그림을 숨겼습니다', adminDrawGone: '작가가 이미 지운 그림입니다', adminDrawFailed: '처리하지 못했습니다. 잠시 뒤 다시 눌러 주세요',
