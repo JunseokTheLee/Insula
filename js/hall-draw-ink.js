@@ -354,7 +354,8 @@ window.Hall = window.Hall || {};
   const SLICE = 8;      // ms of work, then the page has its turn
   // (A message to oneself comes back right after whatever else is waiting, a frame too; a timer would take its time, in a page out of sight a whole second.)
   const breath = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
-  const spare = new Map();      // a sheet to draw on and copy from, by size: 10 MB need not be asked for anew each time
+  const spare = new Map();      // a sheet to draw on and copy from, by size: 10 MB need not be asked for anew for each of many, and are given back after the last
+  let spareTimer = 0;
   async function paint(ink, size, { signal } = {}) {
     const gone = () => !!(signal && signal.aborted); if (gone()) return null; const strokes = await read(ink); if (!strokes || gone()) return null;
     // A very small one is a large one made smaller: the tooth of the paper would be noise otherwise.
@@ -366,7 +367,7 @@ window.Hall = window.Hall || {};
         sh.end();
       }
       sh.free(); out = document.createElement('canvas'); out.width = out.height = Math.round(size); const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sh.canvas, 0, 0, out.width, out.height); return out;
-    } finally { if (!out) { sh.cancel(); sh.free(); } spare.set(at, sh); if (spare.size > 1) spare.delete(spare.keys().next().value); }
+    } finally { if (!out) { sh.cancel(); sh.free(); } spare.set(at, sh); if (spare.size > 1) spare.delete(spare.keys().next().value); clearTimeout(spareTimer); spareTimer = setTimeout(() => spare.clear(), 20000); }
   }
 
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -375,7 +376,7 @@ window.Hall = window.Hall || {};
     const sh = sheet(canvas), marks = []; let all = 0;
     for (const s of strokes) { const p = s.points; let d = 0; for (let i = 1; i < p.length; i++) d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); const takes = 0.1 + d / 900; marks.push({ at: all, takes }); all += takes + 0.09; }
     const want = clamp(seconds || Math.max(all, Math.min(6, all * 3)), 0.3, 20), fast = all / want || 1;
-    let i = 0, k = 0, t = 0, on = false, over = false, rush = false, last = 0, frame = 0;
+    let i = 0, k = 0, t = 0, on = false, over = false, rush = false, last = 0, frame = 0, far = 0;
     function end() { over = true; on = false; cancelAnimationFrame(frame); if (onPart) onPart(1); if (onEnd) onEnd(); }
     function step(now) {
       if (!on || over) return; const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; t += dt * fast; const start = performance.now(); sh.hold();
@@ -386,7 +387,7 @@ window.Hall = window.Hall || {};
         if (performance.now() - start > SLICE) { if (!rush) t = Math.min(t, m.at + m.takes); break; }        // (a slow phone takes longer over it, and misses nothing)
       }
       sh.free(); if (i >= strokes.length) { end(); return; }
-      if (onPart) onPart(rush ? i / strokes.length : Math.min(1, t / all)); frame = requestAnimationFrame(step);
+      far = Math.max(far, rush ? i / strokes.length : Math.min(1, t / all)); if (onPart) onPart(far); frame = requestAnimationFrame(step);
     }
     const api = {
       get on() { return on; }, get over() { return over; },

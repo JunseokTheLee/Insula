@@ -10,6 +10,8 @@
 
 /* ================= one drawing, large ================= */
 .halldv{position:absolute;inset:0;z-index:5;box-sizing:border-box;outline:none;color:var(--h-ink);background:var(--h-cream);opacity:0;pointer-events:none;will-change:opacity;transition:opacity .22s linear;}
+/* (css/hall.css leaves no gesture to a panel it does not know. Here one reads: two fingers enlarge the page, as on every card.) */
+.hall-panels > .halldv{touch-action:auto;} .hall.magnified .halldv-leaf{touch-action:manipulation;}
 .halldv[hidden]{display:none;} .halldv.on{opacity:1;pointer-events:auto;}
 .halldv :is(h2,h3,p){margin:0;} .halldv .h-btn.main{flex:0 1 auto;min-height:48px;animation:none;}
 .halldv-main{
