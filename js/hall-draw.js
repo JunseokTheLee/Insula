@@ -123,7 +123,8 @@
 
     // ==================== the sheet ====================
     let pad = null, step = null, opening = false, session = null, round = 0, waiting = false;      // round: which opening it is · waiting: its card is up
-    // session: { by, saving, draft: what has been saved last, ticket, done: the finished drawing, over: nothing is saved any more, lost }
+    // session: { by, saving, draft: what has been saved last, strokes: those it was opened with, done: the finished drawing, over: nothing is saved any more, finishing,
+    //     last: one that was finished while drawing went on, since: something has been drawn after that }
     const ready = () => !h.moving() && !h.arranging(), busy1 = () => { if (!h.moving()) say(tr('drawBusy'), 4); };
     function thePad() { if (!pad && H.drawPad && H.drawPad.create) pad = guard(() => H.drawPad.create({ mount, sound, say, reduced })); return pad; }
     // from: a finished drawing of mine to go on with, as a copy. fresh: a new sheet.
@@ -159,11 +160,11 @@
 
     // had: the database has a draft · mineOnly: what lies here it does not have yet · copy: of a finished one, and none of it is mine to lose
     function begin(strokes, by, { had, mineOnly, copy }) {
-      const one = session = { by, saving: Promise.resolve(true), draft: null, had, empty: !strokes.length || copy, ticket: null, done: null, over: false };
+      const one = session = { by, saving: Promise.resolve(true), draft: null, had, strokes, empty: !strokes.length || copy, done: null, last: null, since: true, over: false };
       h.putAway(); say('', 0); if (nearEasel) m.face = H.util.heading(m.x, m.z, nearEasel.x, nearEasel.z);
       h.cover(); if (card.open) closeCard(null); const was = view && view.isOpen;
       pad.open({ strokes, palette: palette(), title: tr(strokes.length ? 'drawSheetOld' : 'drawSheet'),
-        onSave: (now, how = {}) => save(one, now, how), onDone: now => finish(one, now), onClose: () => closed(one) });
+        onSave: (now, how = {}) => save(one, now, how), onDone: (now, { signal } = {}) => finish(one, now, signal), onClose: () => closed(one) });
       if (was) view.close(); arm(); if (mineOnly) save(one, strokes);
     }
     // Back takes away what is open inside the sheet, and the next one the sheet itself. An entry added without a press would be
@@ -183,7 +184,7 @@
     // One save after another; of several that wait only the last is sent.
     function save(one, strokes, { leaving = false } = {}) {
       // (While it is being finished nothing is saved, and that is not called saved: should finishing fail, the sheet still has to.)
-      if (one.over) return Promise.resolve(!!one.done); one.next = strokes; if (leaving) one.leaving = true;
+      if (one.over) return Promise.resolve(!!one.done); one.next = strokes; one.since = true; if (leaving) one.leaving = true;
       return (one.saving = one.saving.then(async () => {
         if (one.over) return !!one.done; if (one.next !== strokes) return one.ok !== false; if (me.id !== one.by) return (one.ok = false);
         try {
@@ -195,31 +196,45 @@
       }));
     }
     function known(one, text) { if (own && own.by === one.by) own.r = { ...own.r, draft: text ? { ink: text, at: Date.now() } : null }; }
-    async function forget() { try { await D().keepDraft([]); } catch (e) { /* it lies there until the next one */ } }
-    async function drop() { const r = await Promise.resolve(D().dropDraft()).catch(() => ({ ok: false })); if (!r.ok) { flash(tr('drawFailed')); return false; } await forget(); if (own) own.r = { ...own.r, draft: null }; easel(); return true; }
+    async function drop() { const r = await Promise.resolve(D().dropDraft()).catch(() => ({ ok: false })); if (!r.ok) { flash(tr('drawFailed')); return false; } if (own) own.r = { ...own.r, draft: null }; easel(); return true; }
 
     const NOT = { full: 'drawFull', empty: 'drawEmpty', big: 'drawBig' };
-    // ticket: the same one until there is an answer, so that a lost one does not make two of it.
-    async function complete(text, ticket) {
-      const r = await Promise.resolve(D().finish(text, ticket)).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); if (!r.ok || !r.drawing) { flash(tr(NOT[r.reason] || 'drawNotFinished', { n: (own && own.r.keep) || settings.drawKeep || 100 })); return null; }
-      const d = { ...r.drawing, ink: r.drawing.ink || text, mine: true }; await forget(); if (own) own.r = { ...own.r, draft: null, drawings: [d, ...own.r.drawings.filter(k => k.id !== d.id)] }; return d;
+    // The ticket stays the same for the same drawing, also in the next sheet: when an answer is lost or late, asking again does not make two of it.
+    let ticket = null; const ticketOf = text => { if (!ticket || ticket.ink !== text || ticket.by !== me.id) ticket = { by: me.id, ink: text, id: crypto.randomUUID() }; return ticket.id; };
+    // quiet(): nobody waits for it any more.
+    async function complete(text, quiet = () => false) {
+      const r = await Promise.resolve(D().finish(text, ticketOf(text))).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); if (!r.ok || !r.drawing) { if (!quiet()) flash(tr(NOT[r.reason] || 'drawNotFinished', { n: (own && own.r.keep) || settings.drawKeep || 100 })); return null; }
+      const d = { ...r.drawing, ink: r.drawing.ink || text, mine: true }; if (own) own.r = { ...own.r, draft: null, drawings: [d, ...own.r.drawings.filter(k => k.id !== d.id)] }; return d;
     }
-    async function finish(one, strokes) {
+    // signal: aborted when it took too long and drawing goes on. The sheet may be gone by then as well, and another one open.
+    async function finish(one, strokes, signal) {
       if (one.over || one.finishing) return false; if (!strokes.length) { flash(tr('drawEmpty')); return false; } if (me.id !== one.by) { flash(tr('drawFailed')); return false; }
       one.finishing = true; one.over = true;
       try {
-        await one.saving; const w = await ink.write(strokes); if (!one.ticket || one.ticket.ink !== w.ink) one.ticket = { ink: w.ink, id: crypto.randomUUID() };
-        const d = await complete(w.ink, one.ticket.id); if (!d) { one.over = false; return false; }
+        await one.saving; const w = await ink.write(strokes), late = () => session !== one || !!(signal && signal.aborted);
+        const d = await complete(w.ink, late); if (!d) { one.over = false; return false; }
+        if (late()) { await finishedLate(one, w.ink, d); return true; }
         one.done = d; setTimeout(() => { if (session === one && pad.isOpen) shut(); }, 900); return true;
       } catch (e) { console.error('hall draw error:', e); one.over = false; flash(tr('drawNotFinished')); return false; } finally { one.finishing = false; }
     }
+    // It is in the book, and nobody waited for that. Whatever has been drawn since is a new draft: the database has none now.
+    async function finishedLate(one, text, d) {
+      const s = session; if (me.id !== one.by) return; if (!s) { easel(); flash(tr('drawFinishedLate')); return; }
+      const is = l => ink.write(l).then(w => w.ink === text, () => false), same = s === one || await is(s.strokes), since = s !== one && !!s.next && !await is(s.next); if (s !== one) await s.saving; if (session !== s || (s !== one && s.over)) return;
+      if (same) {
+        // (Opened again meanwhile, it may have been saved again as it was: then it would lie on the easel and in the book.)
+        const twice = s !== one && !since && !!s.draft; Object.assign(s, { over: false, draft: null, had: false, done: null, last: d, since, next: null }); flash(tr('drawFinishedFirst')); if (twice) await Promise.resolve(D().dropDraft()).catch(() => {}); return;
+      }
+      // (Another sheet altogether: what it had saved went with the draft.)
+      flash(tr('drawFinishedLate')); if (s.draft) { s.draft = null; if (s.next) save(s, s.next); }
+    }
     // The draft goes into the book as it is, to make room for another one.
-    async function putByItself(strokes) { try { const w = await ink.write(strokes); return !!await complete(w.ink, crypto.randomUUID()); } catch (e) { flash(tr('drawNotFinished')); return false; } }
+    async function putByItself(strokes) { try { const w = await ink.write(strokes); return !!await complete(w.ink); } catch (e) { flash(tr('drawNotFinished')); return false; } }
 
     async function closed(one) {
-      if (session !== one) return; session = null; unarm(); h.uncover();
+      if (session !== one) return; session = null; unarm(); h.uncover(); if (!one.done && one.last && !one.since) one.done = one.last;
       const at = turn; if (one.done) { easel(); await pause(still() ? 60 : 320); if (at === turn && me.id === one.by && !h.moving()) after(one.done); return; }
-      const ok = await one.saving; if (me.id !== one.by) return; easel(); if (one.empty && ok) return;
+      const waits1 = one.finishing, ok = await one.saving && !waits1; if (me.id !== one.by) return; easel(); if (one.empty && ok) return;
       say(tr(ok ? (den && den.mine ? 'drawKeptEasel' : 'drawKept') : 'drawKeptHere'), ok ? 5 : 9);
     }
 
