@@ -8,7 +8,7 @@
 //      event.mine          hits of mine the database knows of already (I have opened the page anew): game.mine goes on from there. May be missing
 //      palettes            [[colour, …], …] of artworks, for what the helpers have in their pistols; a few are in here
 //      game.sync(event, told) -> bool      told: the `mine` that was sent along with this very question; without it event.mine, without that a guess. false: no answer, or about another one
-//      game.due            an answer would settle it now (all hits done, or the time is over): ask at once, not only after TELL seconds
+//      game.due            an answer would settle it now (all hits done, or the time is over): ask at once, not only after TELL seconds. Also now and then when it has ended without one and hits of mine are still to be told: only now and then, for a mere question may be what gets an answer
 //      game.sure           won or lost is the database's word. If it does not answer, the fight ends by itself after a while (PATIENCE, GRACE) and this is false; should the
 //                          database then say 'here' after all, the phase is 'here' again, with another { type: 'come' }
 //      game.works          the pictures I have used, for the card at the end · game.result() -> { how, mine, fired, fighters, works }
@@ -24,10 +24,13 @@
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), fly = d => P.FLY.base + P.FLY.per * d;
   const STEP = 1 / 30, NAP = 1;             // a frame is taken in steps no longer than this · longer than that I have been away: what was in between is left out
   const PATIENCE = 12, GRACE = 5;           // no word from the database: after all its hits, after the time is over
+  const LATE = 2.5;                         // s by which an answer may be wrong about the time
+  const AGAIN = 16;                         // s between two times that hits are told after an end without an answer
   const LAG = 0.6;                          // about what an answer takes, when nobody says what was told
   const WIND = 0.5, REACH = R * 0.6;        // it leans back before it throws · one aims at its near side, not at its middle
   const SLACK = 1.28, KEEP = 15;            // how generously a hit is a hit · so many shots wait to be told to the others
   const BACK = 14;                          // seconds till a small blot comes again
+  const ABOUT = [0, -0.2, 0.2, -0.45, 0.45, -0.7, 0.7, -1, 1];      // s by which somebody else's clock may be off
   const HEX = /^#[0-9a-f]{6}$/i;
   const PALETTES = [['#e86a5c', '#f4b860', '#3f7f93', '#f3e3c8'], ['#4f86c6', '#9ad1d4', '#f2c14e', '#e07a5f'], ['#7a9e4f', '#dfe38e', '#c95d4a', '#3e5c50'], ['#9a6fb0', '#f0a6ca', '#5a7fc0', '#f6d186'], ['#2a9d8f', '#e9c46a', '#e76f51', '#8ab17d']];
   // How the village's people do. They are company, not an army: what they hit is seen, but does not count.
@@ -35,16 +38,18 @@
   const num = (v, lo, hi) => (typeof v === 'number' && v >= lo && v <= hi ? v : null);
   const cut = v => Math.round(v * 100) / 100;
 
-  function create({ rules, land, rng, event, palettes }) {
+  function create({ rules: usual, land, rng, event, palettes }) {
+    // How long it stays is what the database said when it came, not what this page's site options say by now.
+    const came = event || {}, rules = { ...usual, total: num(came.total, 60, 3600) ?? usual.total, gather: num(came.gather, 0, 3600) ?? usual.gather };
     const pick = l => l[Math.min(l.length - 1, Math.floor(rng() * l.length))], between = (a, b) => a + (b - a) * rng(), bell = () => (rng() + rng() + rng() - 1.5) / 0.75;
     const art = (Array.isArray(palettes) ? palettes : []).map(tidy).filter(l => l.length), pictures = art.length ? art : PALETTES;
-    const ev = event || {}, total = rules.total, gather = rules.gather, legs = M.way({ seed: Number(ev.seed) || 1 }, rules), at = t => M.at(legs, t);
+    const ev = event || {}, total = rules.total, gather = rules.gather, legs = M.way({ seed: Number(ev.seed) || 1 }, rules), at = t => { if (t !== asked) { asked = t; found = M.at(legs, t); } return found; }; let asked = NaN, found = null;      // (many want to know it at the same moment)
     let queue = [], events = [];
 
     // ==================== the time, and what the database says ====================
-    // mono: what has passed since this was made; off: what has to be added to have the monster's age. An answer that was long on its way says too little, never too much:
-    // the greatest is the best one. Only when two in a row say a good deal less is that believed.
-    let mono = 0, age = num(ev.age, 0, 1e6) ?? 0, off = age, less = 0;
+    // mono: what has passed since this was made; off: what has to be added to have the monster's age. Half of the way of an answer has been added to it already (js/hall-monster-data.js), so each of
+    // them is a little too great or too small, by LATE at most: the middle one of the last few counts. One that says more than that is believed at once (I have slept), a good deal less only twice in a row.
+    let mono = 0, age = num(ev.age, 0, 1e6) ?? 0, off = age, less = 0; const clocks = [off];
     let base = count(ev.hits) ?? 0, need = Math.max(1, count(ev.need) || M.need(1, rules.strength)), fighters = count(ev.fighters) ?? 0;
     let mine = count(ev.mine) ?? 0, told = mine, sure = false, waiting = 0, over = 0, phase = 'coming', stage = 1, last = false, said = null; const mines = [];
     const share = () => (base + Math.max(0, mine - told)) / need, full = () => share() >= 1 - 1e-9;
@@ -54,7 +59,7 @@
     function sync(e, sent) {
       if (!e || typeof e !== 'object' || (ev.id != null && e.id != null && e.id !== ev.id)) return false;
       const a = num(e.age, 0, 1e6), hits = count(e.hits), n = count(e.need), f = count(e.fighters);
-      if (a !== null) { const o = a - mono; if (o >= off - 0.05) { off = Math.max(off, o); less = 0; } else if (o < off - 5) { if (++less >= 2) { off = o; less = 0; } } else less = 0; }
+      if (a !== null) { const o = a - mono; if (o > off + LATE) { off = o; less = 0; clocks.length = 0; clocks.push(o); } else if (o < off - 5) { if (++less >= 2) { off = o; less = 0; clocks.length = 0; clocks.push(o); } } else { less = 0; clocks.push(o); if (clocks.length > 5) clocks.shift(); off = [...clocks].sort((p, q) => p - q)[(clocks.length - 1) >> 1]; } }
       // What I have told is in their number from now on. Answers may overtake one another: nothing of it ever goes down.
       const known = count(sent) ?? count(e.mine); if (known !== null) { said = known; told = Math.max(told, Math.min(known, mine)); } else if (said === null && hits !== null && hits > base) told = Math.max(told, before());
       if (hits !== null) base = Math.max(base, hits); if (n) need = Math.max(need, n); if (f !== null) fighters = Math.max(fighters, f); if (e.mine > mine && count(e.mine) !== null) { mine = told = e.mine; }
@@ -66,9 +71,9 @@
     // How many of mine had hit when this answer was given, as far as one can guess.
     function before() { let n = told; for (const q of mines) if (q.at <= mono - LAG) n = q.n; return n; }
     const ended = () => phase === 'won' || phase === 'lost';
-    let halt = Infinity;
+    let halt = Infinity, closed = 0;
     function finish(how) {
-      const was = phase; phase = how; flying.length = inks.length = echo.length = 0; wind = 0; for (const b of small) b.on = false;
+      const was = phase; phase = how; closed = mono; flying.length = inks.length = echo.length = 0; wind = 0; for (const b of small) b.on = false;
       const leg = now(); halt = leg && was !== 'coming' ? Math.max(Math.min(age, total), leg.t + LEAP) : Math.min(age, total);
       queue.push({ type: how });
     }
@@ -89,11 +94,11 @@
     }
     const me = join('me', false), mineOf = own.get(me), others = new Map();             // others: members I have heard of: { x, z, at, may }
     let armed = false, crew = Math.max(1, fighters);
-    // The database counts whoever has hit it; I am one from the moment I have a pistol, others from their first shot. One is always reckoned with, me most likely: else a helper would
+    // The database counts whoever has hit it LEAST times; I am one from the moment I have a pistol, others from their first shot. One is always reckoned with, me most likely: else a helper would
     // have come only to go home again as soon as I take mine.
     function crowd() {
       let n = 0; for (const q of others.values()) if (mono - q.at < 30) n++;
-      crew = Math.max(crew, fighters + (armed && !told ? 1 : 0), n + (armed || mine ? 1 : 0)); return crew;
+      crew = Math.max(crew, fighters + (armed && told < M.LEAST ? 1 : 0), n + (armed || mine ? 1 : 0)); return crew;
     }
     const folk = P.WHO.slice(0, clamp(M.HELP - crowd(), 0, M.HELP)).map(k => join(k, true));
 
@@ -134,16 +139,17 @@
     const restLeft = leg => leg.t + LEAP + leg.rest - age;
     const hiccups = () => !ended() && phase === 'here' && (full() || (shown > 0.85 && age % 3.1 < 0.5));
     // It looks at people: now this one, now that one.
-    function gaze() { if (prey && prey.here && look > 0) return prey; look = between(1.5, 3.5); const l = players.filter(p => p.here && p.doing !== 'off' && far(p, monster) < 12); prey = l.length ? pick(l) : null; return prey; }
+    function gaze() { if (look > 0 && (!prey || prey.here)) return prey; look = between(1.5, 3.5); const l = players.filter(p => p.here && p.doing !== 'off' && far(p, monster) < 12); prey = l.length ? pick(l) : null; return prey; }
 
+    const orbit = (i, t) => { const a = t * 0.55 + i * TAU / MINION.n; return { c: Math.cos(a), s: Math.sin(a), y: 0.42 * Math.abs(Math.sin(t * 4.4 + i * 1.9)) }; };
     // Small ones jump round it from the second stage on. Where they are follows from the age, but that they keep out of what stands there.
     function minions(dt) {
       const two = phase === 'here' && stage === 2 && at(age);
       small.forEach((b, i) => {
         const o = pops[i]; if (two && !b.on && (o.back -= dt) <= 0) { b.on = true; o.n = 0; }
         if (!two && b.on) { b.on = false; queue.push({ type: 'pop', id: b.id, x: b.x, y: b.y + b.r, z: b.z }); } if (!b.on) return;
-        const a = age * 0.55 + i * TAU / MINION.n, c = Math.cos(a), s = Math.sin(a), fits = ground(monster.x + c * MINION.ring, monster.z + s * MINION.ring); o.ring += ((fits ? MINION.ring : R + MINION.r) - o.ring) * Math.min(1, dt * 5);
-        b.x = monster.x + c * o.ring; b.z = monster.z + s * o.ring; b.y = 0.42 * Math.abs(Math.sin(age * 4.4 + i * 1.9));
+        const { c, s, y } = orbit(i, age), fits = ground(monster.x + c * MINION.ring, monster.z + s * MINION.ring); o.ring += ((fits ? MINION.ring : R + MINION.r) - o.ring) * Math.min(1, dt * 5);
+        b.x = monster.x + c * o.ring; b.z = monster.z + s * o.ring; b.y = y;
       });
     }
     function popped(b) { const o = pops[small.indexOf(b)]; if (++o.n < MINION.pops) return; b.on = false; o.back = BACK; queue.push({ type: 'pop', id: b.id, x: b.x, y: b.y + b.r, z: b.z }); }
@@ -191,7 +197,7 @@
         if (q !== monster && !q.on) continue; const big = q === monster, d0 = far(me, q), d = Math.max(0, d0 - (big ? REACH : 0)); if (d > P.AIM.range) continue;
         const past = d0 < 0.3 ? 0 : Math.max(0, Math.abs(turnTo(heading(me.x, me.z, q.x, q.z), me.yaw)) - Math.atan2(big ? R : q.r, d0)), score = past * 2.5 + d * 0.1 + (big ? 0 : 0.05); if (past <= P.AIM.angle && score < low) { low = score; to = q; }
       }
-      if (!to) return null; if (to !== monster) return { id: to.id, x: to.x, y: to.y + to.r, z: to.z };
+      if (!to) return null; if (to !== monster) { const i = small.indexOf(to), t = fly(far(me, to)), q = ahead(t, 1) || monster, o = orbit(i, age + t), r = pops[i].ring; return { id: to.id, x: q.x + o.c * r, y: o.y + to.r, z: q.z + o.s * r }; }      // (they are little and quick: where it will be by then)
       const q = ahead(fly(far(me, monster)), P.AIM.lead) || monster; return { id: 'monster', ...near(q.x, q.z, me, R * 0.8, q.y + TALL * 0.55) };
     }
     function shoot(p, to, whom) {
@@ -232,8 +238,9 @@
       if (!good.length) return false; const most = Math.max(...good.map(s => s.ago)); let newest = good[0]; for (const s of good) if (s.ago <= newest.ago) newest = s;
       o.x = newest.x; o.z = newest.z; o.at = mono;
       for (const s of good) {
-        const then = at(age - s.ago + fly(Math.hypot(s.tx - s.x, s.tz - s.z))); let on = null, dx = 0, dy = 0, dz = 0;
-        if (then) { dx = s.tx - then.x; dy = s.ty - then.y; dz = s.tz - then.z; const q = Math.hypot(dx / R, (dy - TALL / 2) / (TALL / 2), dz / R); on = q < SLACK + 0.25 ? 'monster' : s.ty < 1 && Math.hypot(dx, dz) < MINION.ring + 0.9 ? 'small' : null; }
+        const t = age - s.ago + fly(Math.hypot(s.tx - s.x, s.tz - s.z)); let on = null, dx = 0, dy = 0, dz = 0;
+        // (their clock and mine are not quite the same, and it was on its way for a moment: if it was on it about then, it was on it)
+        for (const w of ABOUT) { const then = at(t + w); if (!then) continue; const ex = s.tx - then.x, ey = s.ty - then.y, ez = s.tz - then.z, big = Math.hypot(ex / R, (ey - TALL / 2) / (TALL / 2), ez / R) < SLACK + 0.25; if (big || (!on && s.ty < 1 && Math.hypot(ex, ez) < MINION.ring + 0.9)) { on = big ? 'monster' : 'small'; dx = ex; dy = ey; dz = ez; } if (big) break; }
         if (echo.length < 60) echo.push({ id, s, on, dx, dy, dz, wait: most - s.ago });
       }
       return true;
@@ -313,7 +320,9 @@
         const j = o.dodge; if (j) { j.in -= dt; if (j.in <= 0) { p.doing = 'dodge'; want = { x: j.x, z: j.z }; speed = 3.4; if ((j.t -= dt) <= 0) o.dodge = null; } }
       }
       // Out from under it, whatever else one had in mind.
-      if (phase === 'here' && d < R + 1) { const k = d > 0.05 ? 1 / d : 0; want = k ? { x: (p.x - c.x) * k, z: (p.z - c.z) * k } : { x: 1, z: 0 }; speed = 3.6; eye = null; }
+      if (phase === 'here' && d < R + 1) { const k = d > 0.05 ? 1 / d : 0, ux = k ? (p.x - c.x) * k : 1, uz = k ? (p.z - c.z) * k : 0, past = want.x * -uz + want.z * ux, out = clamp((R + 1 - d) / 0.35, 0.25, 1);
+        // (round it, if one wanted to get past: else one would stand before it, a step forward and a step back, till it hops away)
+        if (want.x * ux + want.z * uz < -0.2) { if (Math.abs(past) > 0.3) o.round = past > 0 ? 1 : -1; const s = (o.round || o.side) * (1 - 0.7 * out); want = { x: ux * out - uz * s, z: uz * out + ux * s }; } else want = { x: ux, z: uz }; speed = 3.6; eye = null; }
       walk(p, o, want, speed * (p.slow > 0 ? INK.speed : 1), eye, dt);
     }
     const TURNS = [0, 0.5, 1, 1.5, 2.1, 2.7];
@@ -394,7 +403,7 @@
       get armed() { return armed; }, set armed(on) { armed = !!on; if (!armed) { me.slow = 0; if (victim === me) { wind = 0; victim = null; } } },
       get phase() { return phase; }, get age() { return age; }, get left() { return clamp(total - age, 0, total); }, get stage() { return stage; }, get done() { return shown; },
       get fighters() { return Math.max(fighters, mine ? 1 : 0); }, get mine() { return mine; }, get mult() { return me.slow > 0 ? INK.speed : 1; }, get events() { return events; },
-      get due() { return phase === 'here' && (full() || age >= total); }, get sure() { return sure; }, get works() { return [...works.values()]; },
+      get due() { return phase === 'here' ? full() || age >= total : ended() && !sure && mine > told && (mono - closed) % AGAIN < 2; }, get sure() { return sure; }, get works() { return [...works.values()]; },
     };
   }
   H.monsterGame = { create };
