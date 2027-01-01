@@ -61,7 +61,7 @@
 //        three little ones and for the tiny one that runs off. At most 3 draw calls and 9,000 triangles for the big one, 1 for all small ones together. The splats as js/hall-water-paint.js does it: in the material, no mesh for each
 //   js/hall-monster-show.js  (A)  Hall.monsterShow.create({ THREE, world, actors, settings, reduced }) -> show      WHAT IS SEEN OF THE FIGHT
 //        show.enter(village) (0: elsewhere) · show.leave() · show.begin(game) -> Promise · show.update(dt, game | null) once a frame after actors.update · show.end(how: 'won' | 'lost' | null) -> Promise · show.arm(on) my pistol, and that helpers have theirs ·
-//        show.kick() · show.ring(id | null) · show.vivid(color) · show.busy · show.near { x, y, z } | null where the camera should leave room for it · show.hit(hit: { kind, … }) whether a tap on it meant the monster
+//        show.kick() · show.ring(id | null) · show.vivid(color) · show.busy · show.near { x, y, z } | null where the camera should leave room for it · show.hit(hit | null, event) whether a tap meant the monster (it is not in world.pick)
 //        The shadow in the sea, the bubbles, its coming, hops, shaking ground (small: with `reduced` not at all), ink in the air and on the ground, the burst, the tiny blot running to the sea; the pistols and squirts of me, the helpers and the others: those of js/hall-water-show.js
 //   js/hall-monster-land.js  (E)  Hall.monsterLand.create({ THREE, world, actors, settings, reduced }) -> land       WHAT THE PLACE IS LIKE
 //        land.enter(village) · land.leave() · land.update(dt) · land.busy

@@ -187,10 +187,10 @@
       if (here() && game && alive()) { appear(); ui.news({ kind: game.phase === 'coming' ? 'come' : 'here', left: game.left, far: false, id: event.id }); } if (v && performance.now() - asked > 3000) ask(true);
     }
     function leave() { if (mode) { if (mode === 'fight') tell(); disarm(); } shown = false; ui.offer(null); if (village()) { show.leave(); land.leave(); if (line) line.leave(); } room = null; }
-    function tap(hit) {
-      if (!village()) return false; const e = land.pick(hit); if (e) { const s = P.EASELS[e.i].stand; if (!mode && m.still > 0.2 && Math.hypot(m.x - s.x, m.z - s.z) < 0.5) h.showWork(e.work); else h.walk({ x: s.x, z: s.z, yaw: s.yaw }); return true; }
-      if (!mode) { if (fight() && show.hit && show.hit(hit)) { start(); return true; } return false; }
-      return !(hit.kind === 'floor' || hit.kind === 'door');
+    function tap(hit, ev) {
+      if (!village() || h.anyOpen()) return false; if (!mode && fight() && show.hit && show.hit(hit, ev)) { start(); return true; } if (!hit) return !!mode;
+      const e = land.pick(hit, ev); if (e) { const s = P.EASELS[e.i].stand; if (!mode && m.still > 0.2 && Math.hypot(m.x - s.x, m.z - s.z) < 0.5) h.showWork(e.work); else h.walk({ x: s.x, z: s.z, yaw: s.yaw }); return true; }
+      return !!mode && !(hit.kind === 'floor' || hit.kind === 'door');
     }
     const FIRE = /^(Space|KeyF)$/;
     addEventListener('keydown', e => {

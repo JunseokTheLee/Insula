@@ -807,7 +807,7 @@
     world.onTap = (hit, e) => {
       if (jump.tap(hit, e)) { sound.unlock(); return; }
       if (hit && hit.kind !== 'cat') life.unpick(); else if (hit && hit.cat.mine) knowsMine();
-      if (hit && !moving && (water.tap(hit) || monster.tap(hit))) { sound.unlock(); return; }
+      if (!moving && ((hit && water.tap(hit)) || monster.tap(hit, e))) { sound.unlock(); return; }
       if (soon && hit && hit.kind === 'post') { whenAll(world.onTap)(hit, e); return; }
       sound.unlock(); if (!hit || moving || myYard.tap(hit) || garden.tap(hit) || atelier.tap(hit) || pads.tap(hit) || village.tap(hit) || lane.tap(hit)) return;
       if (hit.kind === 'folk') { talk.tap(hit.key); return; }
