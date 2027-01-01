@@ -110,7 +110,7 @@
     const R = 0.78; k.turn([[0.6, 0.0], [0.68, 0.06], [0.75, 0.13], [0.78, 0.2], [0.77, 0.27], [0.74, 0.3]], null, 0, 0, 0, { seg: 28, paint: weave(CANE, CANEL, 28, 15) }); k.ring(0, 0.3, 0, 0.745, 0.03, CANED, { seg: 28, tube: 5 }); k.ring(0, 0.03, 0, 0.61, 0.03, CANED, { seg: 24, tube: 4 });
     const at = (u, v) => { const a = (u - 0.5) * PI, f = v * 1.38, r = cos(a) * R; return [sin(a) * R, 0.3 + sin(f) * r * 1.22, -cos(f) * r]; };
     k.sheet(14, 7, at, null, { dye: (u, v) => ((Math.round(u * 14) + Math.round(v * 7)) % 2 ? CANE : CANEL) }); k.tube(Array.from({ length: 9 }, (_, i) => at(i / 8, 1)), 0.03, CANED, { along: 18, seg: 6 });
-    k.puff(0, 0.24, 0.02, 1.42, 0.2, 1.42, C.milk, { e: 0.92, seg: 22, rows: 6 }); k.at(0, 0.437, 0.34, { ry: 0.0 }, () => { k.box(-0.36, 0, 0.04, 0.3, 0.02, 0.6, SEA, { r: 0 }); k.box(-0.36, 0.006, 0.28, 0.3, 0.02, 0.05, C.milk, { r: 0 }); });
+    k.puff(0, 0.24, 0.02, 1.42, 0.2, 1.42, C.milk, { e: 0.92, seg: 22, rows: 6 }); k.at(0, 0.437, 0.34, { ry: 0.0 }, () => { k.box(-0.31, 0, -0.03, 0.26, 0.02, 0.46, SEA, { r: 0 }); k.box(-0.31, 0.006, 0.15, 0.26, 0.02, 0.05, C.milk, { r: 0 }); });
     for (const [x, c, t, w] of [[-0.36, SEA, 0.35, 0.36], [0.02, C.coral, 0, 0.38], [0.38, PALML, -0.35, 0.34]]) k.puff(x, 0.42, -0.36 + abs(x) * 0.25, w, w * 0.86, 0.15, c, { e: 0.55, ry: t, rx: -0.3, seg: 12, rows: 6 });
     // A small lantern under the roof, a shell at the foot.
     k.rod([0, 1.18, -0.2], [0, 1.08, -0.2], 0.004, CANED, { seg: 3 }); k.bead(0, 1.03, -0.2, [0.05, 0.056, 0.05], C.butter); for (const s of [-1, 1]) k.seat(s * 0.34, 0.4);
