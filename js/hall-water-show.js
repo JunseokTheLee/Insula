@@ -14,6 +14,11 @@
 //   show.veiled                         the board of the signpost is drawn with a gap just now, for my doll is behind it: a finger goes through it
 //   show.vivid(color) -> color          of a picture as it is as paint: what flies, what lies in a tank and what is on a doll is of the same colour
 //   show.cost                           { calls, triangles } of what is drawn by this file just now, for measuring · show.dispose()
+// AT HOME SOMEWHERE ELSE: create({ …, home: { seats, drops, jets, fat, target(id) } }) for the monster in the village (js/hall-monster-show.js). Then there is no basket and no signpost, zone is
+//   only 0 or 1, and somebody may be shot at who is no doll: target(id) -> { x, y, z, r, tall } | null. Besides the above it has
+//   show.join(player) somebody more, also while it goes on (remote: another member, who walks as the hall has them) · show.part(id) they go · show.hold(id, on) whether they have a pistol ·
+//   show.spray(x, y, z, colors, n, dx, dz, push) · show.blot(x, z, one, two, big)     colors: '#rrggbb'. A shot with to.y flies to that height
+//   Without `home` all of it is what it was.
 // Hall.waterShow.pistol(THREE, team, paint) -> geometry      one of them with fixed colours, for H.matt (the basket; a picture for a card)
 //
 // HOW IT IS MADE. Of everything there is one instanced mesh, whatever the number of players: pistols, drops, stains, shimmer; and the
@@ -24,7 +29,7 @@
 (function (H) {
   const P = H.waterPlan, G = H.gardenPlan; if (!P || !G) return;
   const { TAU, clamp, lerp, smooth, ease, turnTo, heading, forward } = H.util, { sin, cos, abs, min, max, hypot, atan2, PI } = Math;
-  const SEATS = 6, DROPS = 84, STAINS = 26, BLOBS = 8;       // pistols at once; drops in the air; stains on the ground; pieces of one squirt
+  const MOST = Object.freeze({ seats: 6, drops: 84 }), STAINS = 26, BLOBS = 8;       // pistols at once; drops in the air; stains on the ground; pieces of one squirt
   const TAIL = 0.085, STAY = 6.5, SOAK = 1.3, GRAVITY = 9.5;      // s from the first to the last piece of a squirt; how long a stain lies there, and how long it takes to go
   const GRIP = Object.freeze({ tank: [0, 0.232, -0.030], r: 0.094, nose: [0, 0.128, -0.335] });      // of a pistol, from the grip
   const POP = 0.3, CHEST = 0.56;
@@ -166,8 +171,8 @@
   }
 
   // ==================== what it is drawn with ====================
-  function kit(THREE) {
-    const time = { value: 0 }, tall = { value: 1.3 }, attr = (g, name, n, size) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
+  function kit(THREE, SEATS, DROPS) {
+    const time = { value: 0 }, tall = { value: 1.3 }, broad = { value: 1 }, attr = (g, name, n, size) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
     const make = (geo, mat, n, name) => { const m = new THREE.InstancedMesh(geo, mat, n); m.name = 'water-' + name; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; return m; };
     const lit = (key, o, edit) => { const m = new THREE.MeshLambertMaterial(o); m.onBeforeCompile = shader => { edit(shader); if (H.sunShader) H.sunShader(shader); }; m.customProgramCacheKey = () => 'water-' + key; return m; };
 
@@ -232,15 +237,16 @@
     const r = H.sculpt(THREE), n = 12; for (let i = 0; i < n; i++) { const a = i * TAU / n; r.box(sin(a) * 0.50, 0.020, cos(a) * 0.50, 0.050, 0.020, 0.160, 0xfff6df, { ry: a + PI / 2 }); }
     const low = r.geometry(), d = H.sculpt(THREE); d.lathe([[0, 0], [0.022, 0.030], [0.060, 0.100], [0.084, 0.165], [0.080, 0.205], [0.050, 0.238], [0, 0.248]], 0xf0775e, 0, 0, 0, { seg: 16 }); d.ring(0, 0.172, 0, 0.082, 0.014, 0xfff6df, { seg: 18, tube: 5 }); for (const w of [-1, 1]) d.ball(w * 0.034, 0.200, w * 0.050, 0.016, 0.020, 0.012, 0xffe9d8, { seg: 7 });
     const ring = new THREE.Mesh(merged(THREE, [[0, low], [1, d.geometry()]]), lit('ring', { vertexColors: true, emissive: 0x55504a }, s => {
-      s.uniforms.uTime = time; s.uniforms.uTall = tall;
-      s.vertexShader = 'attribute float part; uniform float uTime, uTall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float a = part > .5 ? uTime * 2.6 : uTime * .8, c = cos(a), q = sin(a); transformed.xz = mat2(c, -q, q, c) * transformed.xz; if (part > .5) transformed.y += uTall + .055 * sin(uTime * 5.); }');
+      s.uniforms.uTime = time; s.uniforms.uTall = tall; s.uniforms.uBroad = broad;
+      s.vertexShader = 'attribute float part; uniform float uTime, uTall, uBroad;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float a = part > .5 ? uTime * 2.6 : uTime * .8, c = cos(a), q = sin(a); if (uBroad > 1.) { if (part > .5) transformed *= 1.5; else transformed.xz += normalize(transformed.xz) * .5 * (uBroad - 1.); } transformed.xz = mat2(c, -q, q, c) * transformed.xz; if (part > .5) transformed.y += uTall + .055 * sin(uTime * 5.); }');
     })); ring.name = 'water-ring'; ring.frustumCulled = false; ring.visible = false;
-    return { time, tall, guns, drops, stains, shimmer, ring, all: [guns, drops, stains, shimmer] };
+    return { time, tall, broad, guns, drops, stains, shimmer, ring, all: [guns, drops, stains, shimmer] };
   }
 
   H.waterShow = { create, pistol, signpost };
 
-  function create({ THREE, world, actors, settings = {}, reduced = false }) {
+  function create({ THREE, world, actors, settings = {}, reduced = false, home = null }) {
+    const SEATS = (home && home.seats) || MOST.seats, DROPS = (home && home.drops) || MOST.drops, JETS = (home && home.jets) || 10, FAT = (home && home.fat) || 1;
     const root = new THREE.Group(), me = actors.me, B = P.BASKET; root.name = 'water'; root.visible = false; world.scene.add(root);
     let K = null, stand = null, veiled = false, zone = 0, inside = false, crew = [], turn = 0, on = false, aimed = null, last = null, clock = 0, warm = 0, gone = false, quiet = 0, prep = null, ready = false;      // crew: who plays; last: how it goes away: { t, win, done, … }
     let jets = [], bits = [], blots = [];      // squirts under way; drops; stains
@@ -248,7 +254,7 @@
     const hex = (c, usual = '#f08a6c') => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : usual), tint = c => new THREE.Color(hex(c)), rnd = (a, b) => a + (b - a) * Math.random();
     const out = () => zone === 1 && !inside, wait = ms => new Promise(done => setTimeout(done, ms));
     const pots = new Map(), vivid = c => { c = hex(c); let k = pots.get(c); if (!k) { k = H.waterPaint && H.waterPaint.lively ? safely(() => H.waterPaint.lively([c])[0], c) : c; if (pots.size > 300) pots.clear(); pots.set(c, k); } return k; }, wet = c => new THREE.Color(vivid(c));
-    function tools() { if (!K) { K = kit(THREE); root.add(...K.all, K.ring); } return K; }
+    function tools() { if (!K) { K = kit(THREE, SEATS, DROPS); root.add(...K.all, K.ring); } return K; }
     // Somebody of their own must not take the round down with it: a doll older than this file, the paint, a player who is no longer there.
     const safely = (f, or) => { try { return f(); } catch (e) { if (quiet++ < 3) console.error('hall water show error:', e); return or; } };
 
@@ -262,8 +268,8 @@
 
     // ==================== where I am ====================
     function enter(n) {
-      zone = n === 1 ? 1 : 0; inside = false; root.visible = !!zone;
-      if (zone && !stand) { 
+      zone = (home ? n > 0 : n === 1) ? 1 : 0; inside = false; root.visible = !!zone;
+      if (zone && !stand && !home) { 
         const { mesh, uMe } = corner(THREE), chest = new THREE.Vector3(), board = new THREE.Vector3(); stand = mesh; stand.position.set(B.x, 0, B.z); stand.matrixAutoUpdate = false; stand.updateMatrix(); root.add(stand);
         stand.onBeforeRender = (r, s, camera) => { chest.set(me.x, (me.y || 0) + 0.72, me.z).applyMatrix4(camera.matrixWorldInverse); uMe.value.set(chest.x, chest.y, -chest.z);
           if (P.SIGN) { board.set(P.SIGN.x, 1, P.SIGN.z).applyMatrix4(camera.matrixWorldInverse); const deep = -board.z, k = -chest.z / max(deep, 1e-3); veiled = deep < 0.6 || (-chest.z - deep > 0.6 && hypot(board.x * k - chest.x, board.y * k - chest.y) < 1.1); }
@@ -281,26 +287,32 @@
     // Whoever has come back out of the hall has a new doll: it gets its pistol, and all the paint it had.
     function outfit(c) {
       const doll = dollOf(c); if (doll === c.doll && !(c.bare && ready)) return doll; strip(c); c.doll = doll; c.bare = !ready; if (!doll || !ready) return doll;      // bare: not to be painted on yet, all of that is still being made
-      c.paint = H.waterPaint ? safely(() => H.waterPaint.create({ THREE, doll, ready: compile }), null) : null;
+      c.paint = H.waterPaint && !c.plain ? safely(() => H.waterPaint.create({ THREE, doll, ready: compile }), null) : null;
       for (const s of c.marks) if (c.paint) safely(() => c.paint.splash(s)); return doll;
     }
     function strip(c) { if (c.doll && c.doll.gun) c.doll.gun(null); if (c.paint) safely(() => c.paint.dispose()); c.paint = c.doll = null; }
     const frame = () => new Promise(done => { let once = false; const go = () => { if (!once) { once = true; done(); } }; requestAnimationFrame(go); setTimeout(go, 120); });      // (a page that is hidden draws no frames)
 
-    async function begin(players) {
-      clear(); const mine = ++turn, { all } = tools(); on = true; warm = 3; prepare(); for (const m of all) m.visible = ready;
-      crew = (players || []).slice(0, SEATS).map((p, n) => ({
+    const person = (p, n) => ({
         id: p.id, folk: !!p.folk, team: tint(hex(p.color, P.TEAM[p.i] || P.COLOR[p.id] || P.TEAM[n % P.TEAM.length])), doll: null, body: null, paint: null, marks: [],
         held: { yaw: 0, pitch: 0, up: 0, kick: 0 }, at: null, t: 0, shots: 1, one: new THREE.Color(PALE), two: new THREE.Color(PALE), fill: 0, glow: 0, armed: true,      // at: what it points at, for t more seconds
         x: 0, z: 0, yaw: 0, there: 0, known: false, laughs: 0, merry: 0,      // laughs: seconds until it tickles; merry: seconds it still laughs, both hands on its belly
-      }));
-      if (crew.some(c => !c.folk && c.id !== 'me')) actors.round = lead;
-      for (const c of crew) {
-        if (!c.folk || !H.folkBody) continue; await frame(); if (mine !== turn || gone) return;
-        c.body = safely(() => H.folkBody.create({ THREE, who: c.id }), null); if (c.body) { c.body.root.visible = false; world.scene.add(c.body.root); }
-      }
+    });
+    async function body(c, mine) {
+      if (!c.folk || !H.folkBody) return true; await frame(); if (mine !== turn || gone) return false; if (!crew.includes(c)) return true;
+      c.body = safely(() => H.folkBody.create({ THREE, who: c.id }), null); if (c.body) { c.body.root.visible = false; world.scene.add(c.body.root); } return true;
+    }
+    async function begin(players) {
+      clear(); const mine = ++turn, { all } = tools(); on = true; warm = 3; prepare(); for (const m of all) m.visible = ready;
+      crew = (players || []).slice(0, SEATS).map(person);
+      if (!home && crew.some(c => !c.folk && c.id !== 'me')) actors.round = lead;
+      for (const c of [...crew]) if (!await body(c, mine)) return;
       await prepare(); if (mine !== turn || gone) return; for (const c of crew) outfit(c); await compiled(2500); for (let i = 0; i < 4; i++) await frame();
     }
+    // At home elsewhere: somebody comes or goes while it is under way. Of other members only the pistol is ours, and no paint is laid on them.
+    function join(p) { if (!on || crew.length >= SEATS || crew.some(c => c.id === p.id)) return; const c = person(p, crew.length); c.plain = !!p.remote; crew.push(c); body(c, turn).catch(e => console.error('hall water show error:', e)); }
+    function part(id) { const c = crew.find(k => k.id === id); if (c) c.left = true; }
+    function parted() { for (let i = crew.length - 1; i >= 0; i--) { const c = crew[i]; if (!c.left || (c.folk && c.there > 0.01)) continue; strip(c); if (c.body) safely(() => c.body.dispose()); crew.splice(i, 1); } }
     // Everything of a round goes at once.
     function clear() {
       turn++; on = false; aim(null); if (actors.round === lead) actors.round = null; if (last) { const l = last; last = null; l.done(); }
@@ -327,25 +339,26 @@
       for (let i = 0, m = Math.ceil(n * few); i < m; i++) { const a = rnd(0, TAU), k = rnd(0.5, 1.7) * push; drop({ x, y, z, vx: dx * rnd(0.2, 1.5) * push + sin(a) * k * 0.8, vy: rnd(0.6, 2.7) * push, vz: dz * rnd(0.2, 1.5) * push + cos(a) * k * 0.8, r: rnd(0.014, 0.036), life: rnd(0.45, 0.85), c: colors[i % colors.length] }); }
     }
     function blot(x, z, one, two, big = 1) {
-      if (blots.length >= STAINS) blots.shift(); if (G.offYard(x, z) < -0.2) return;      // (nothing on the stones before the hall)
+      if (blots.length >= STAINS) blots.shift(); if (!home && G.offYard(x, z) < -0.2) return;      // (nothing on the stones before the hall)
       blots.push({ x, z, seed: rnd(0, 40), a: rnd(0, TAU), r: rnd(0.34, 0.46) * big, t: 0, one, two });
     }
     function shot(e) {
-      const c = crew.find(k => k.id === e.by), color = wet(e.color), next = c ? c.two.clone() : color; if (c) { c.at = { x: e.to.x, z: e.to.z }; c.t = 0.55; c.held.up = max(c.held.up, 0.75); c.held.kick = 1; if (c.merry) { c.merry = 0; gesture(c, 'hiccup'); } }      // (that is enough laughing)
-      if (!out()) return; const a = mouth(c, e.from, e.to), high = e.for != null ? CHEST + rnd(-0.16, 0.34) : 0.02, d = hypot(e.to.x - a.x, e.to.z - a.z);
-      const j = { by: e.by, for: e.for, a, x: e.to.x, y: high, z: e.to.z, t: 0, all: max(0.06, Number(e.t) || 0.3), arc: 0.06 + 0.050 * d, color, next, landed: false, met: false }; jets.push(j); if (jets.length > 10) jets.shift();
+      const c = crew.find(k => k.id === e.by), color = wet(e.color), next = c ? c.two.clone() : color, there = Number.isFinite(e.to.y) ? e.to.y : null; if (c) { c.at = { x: e.to.x, y: there, z: e.to.z }; c.t = 0.55; c.held.up = max(c.held.up, 0.75); c.held.kick = 1; if (c.merry) { c.merry = 0; gesture(c, 'hiccup'); } }      // (that is enough laughing)
+      if (!out()) return; const a = mouth(c, e.from, e.to), high = there != null ? max(0.02, there) : e.for != null ? CHEST + rnd(-0.16, 0.34) : 0.02, d = hypot(e.to.x - a.x, e.to.z - a.z);
+      const j = { by: e.by, for: e.for, aimed: there != null && e.for != null, a, x: e.to.x, y: high, z: e.to.z, t: 0, all: max(0.06, Number(e.t) || 0.3), arc: 0.06 + 0.050 * d, color, next, landed: false, met: false }; jets.push(j); if (jets.length > JETS) jets.shift();
       const w = 1 / max(0.1, d); spray(a.x, a.y, a.z, [color], 3, (e.to.x - a.x) * w * 1.6, (e.to.z - a.z) * w * 1.6, 0.6);
     }
     function along(j, s, to) { to.set(lerp(j.a.x, j.x, s), lerp(j.a.y, j.y, s) + 4 * j.arc * s * (1 - s), lerp(j.a.z, j.z, s)); return to; }
     // Its first piece is there. On a doll it splashes at once; whether that counts is somebody else's business.
     function land(j) {
+      if (j.aimed) return;                  // (at somebody who is no doll: a hit or a miss says what becomes of it)
       const on_ = j.for != null ? crew.map(c => ({ c, p: placeOf(c) })).find(k => k.p && k.c.id !== j.by && k.c.there > 0.5 && hypot(k.p.x - j.x, k.p.z - j.z) < P.HIT) : null, l = hypot(j.x - j.a.x, j.z - j.a.z) || 1, dx = (j.x - j.a.x) / l, dz = (j.z - j.a.z) / l;
       if (on_) { j.met = true; spray(on_.p.x - dx * 0.30, j.y, on_.p.z - dz * 0.30, [j.color, j.color, j.next], 7, -dx * 1.1, -dz * 1.1); return; }
       // Nobody there (any more): on it goes to the ground.
       if (j.y > 0.1) { for (let i = 0; i < 4 * few; i++) drop({ x: j.x, y: j.y - i * 0.03, z: j.z, vx: dx * rnd(4, 7), vy: rnd(-3, -1.5), vz: dz * rnd(4, 7), r: rnd(0.026, 0.042), life: 0.4, c: j.color }); } else spray(j.x, 0.04, j.z, [j.color, j.next], 7, dx * 0.6, dz * 0.6, 0.9);
     }
     function miss(e) {
-      const color = wet(e.color), c = crew.find(k => k.id === e.by); let k = 0, x = e.x, z = e.z; for (let i = jets.length - 1; i >= 0; i--) if (jets[i].by === e.by) { const j = jets[i]; if (j.y > 0.1) { const l = hypot(j.x - j.a.x, j.z - j.a.z) || 1; k = 0.10; x += (j.x - j.a.x) / l * 0.45; z += (j.z - j.a.z) / l * 0.45; } break; }
+      const color = wet(e.color), c = crew.find(k => k.id === e.by); let k = 0, x = e.x, z = e.z; for (let i = jets.length - 1; i >= 0; i--) if (jets[i].by === e.by) { const j = jets[i]; if (j.y > 0.1) { const l = hypot(j.x - j.a.x, j.z - j.a.z) || 1; k = 0.10; if (j.aimed && out()) { j.landed = true; for (let i = 0; i < 4 * few; i++) drop({ x: j.x, y: j.y - i * 0.03, z: j.z, vx: (j.x - j.a.x) / l * rnd(4, 7), vy: rnd(-3, -1), vz: (j.z - j.a.z) / l * rnd(4, 7), r: rnd(0.026, 0.042), life: 0.5, c: j.color }); } x += (j.x - j.a.x) / l * 0.45; z += (j.z - j.a.z) / l * 0.45; } break; }
       if (out()) setLater(k, () => blot(x, z, color, c ? c.one.clone() : color));
     }
     const later = []; function setLater(t, run) { if (t) later.push({ t, run }); else run(); }
@@ -370,7 +383,7 @@
         if (v > 0.25) { const go = atan2(-p.vx, -p.vz); to = look + clamp(turnTo(go, look), -1.15, 1.15); if (abs(turnTo(go, look)) > 2.2) to = look; }
         c.yaw = far > 2 ? to : c.yaw + turnTo(to, c.yaw) * min(1, dt * 11); c.known = true; c.fast = v > 0.12; body.setMotion({ speed: v, seat: 0 });
       } else { c.fast = false; body.setMotion({ speed: 0, seat: 0 }); if (last && last.win && last.win !== c) { const w = placeOf(last.win); if (w) c.yaw += turnTo(heading(c.x, c.z, w.x, w.z), c.yaw) * min(1, dt * 6); } }
-      const here = c.known && (p ? p.here !== false : true) && !(last && last.t > last.fade); c.there = clamp(c.there + (here ? dt : -dt) / POP, 0, 1); const s = out() ? smooth(c.there) : 0; c.before = before(c); body.root.visible = s > 0.01 && !c.before; if (s <= 0.01) return;
+      const here = c.known && !c.left && (p ? p.here !== false : true) && !(last && last.t > last.fade); c.there = clamp(c.there + (here ? dt : -dt) / POP, 0, 1); const s = out() ? smooth(c.there) : 0; c.before = before(c); body.root.visible = s > 0.01 && !c.before; if (s <= 0.01) return;
       body.root.position.set(c.x, 0, c.z); body.root.rotation.y = c.yaw; body.root.scale.setScalar(max(0.01, s)); const w = last && last.win && last.win !== c ? placeOf(last.win) : c.t > 0 ? c.at : null; body.lookAt(w ? w.x : null, w ? w.z : null); body.update(dt);
     }
     // Right before the lens, or between it and me: not to be seen, as with everybody else (actors.clearView, the same two distances).
@@ -380,14 +393,14 @@
       if (c.paint) safely(() => c.paint.update(dt)); tickled(c, dt);
       const g = c.held; c.t = max(0, c.t - dt); g.kick = max(0, g.kick - dt / 0.20); if (!doll || !place) return;
       // Raised as long as there is somebody to shoot at, or it has just been fired.
-      const to = c.t > 0 ? c.at : c.id === 'me' && aimed ? (crew.find(k => k.id === aimed) && chest(crew.find(k => k.id === aimed))) : null; g.up = ease(g.up, to ? 1 : 0, to ? 0.12 : 0.35, dt);
-      const a = to ? turnTo(heading(place.x, place.z, to.x, to.z), place.yaw) : 0; g.yaw = ease(g.yaw, clamp(a, -1.45, 1.45), 0.10, dt); g.pitch = ease(g.pitch, to ? clamp(0.02 + 0.022 * hypot(to.x - place.x, to.z - place.z), 0, 0.2) : 0, 0.15, dt);
+      const to = c.t > 0 ? c.at : c.id === 'me' && aimed ? (crew.find(k => k.id === aimed) ? chest(crew.find(k => k.id === aimed)) : home && home.target ? home.target(aimed) : null) : null; g.up = ease(g.up, to ? 1 : 0, to ? 0.12 : 0.35, dt);
+      const a = to ? turnTo(heading(place.x, place.z, to.x, to.z), place.yaw) : 0; g.yaw = ease(g.yaw, clamp(a, -1.45, 1.45), 0.10, dt); g.pitch = ease(g.pitch, to ? clamp(0.02 + 0.022 * hypot(to.x - place.x, to.z - place.z), 0, 0.2) + (to.y > 0.7 ? clamp((to.y - 0.7) / max(0.8, hypot(to.x - place.x, to.z - place.z)), 0, 0.5) : 0) : 0, 0.15, dt);
       if (doll.gun) doll.gun(c.armed && out() && !(last && last.t > last.away) ? g : null);
       if (p) { const l = Array.isArray(p.colors) ? p.colors : [], tank = P.rules(settings).tank || 18; c.fill = ease(c.fill, clamp((Number(p.shots) || 0) / tank, 0, 1), 0.18, dt); if (l.length) { C.set(vivid(l[0])); c.one.lerp(C, 1 - Math.exp(-dt * 12)); C.set(vivid(l.find(k => k !== l[0]) || l[0])); c.two.lerp(C, 1 - Math.exp(-dt * 12)); } }
       c.glow = ease(c.glow, p && p.shield > 0 && p.here !== false ? min(1, p.shield / 0.35) : 0, 0.14, dt); if (c.glow < 0.01) c.glow = 0;
     }
     function draw(dt) {
-      const { guns, drops, stains, shimmer, ring, time, tall } = K; time.value = clock % 600; let n = 0, u = guns.userData;
+      const { guns, drops, stains, shimmer, ring, time, tall, broad } = K; time.value = clock % 600; let n = 0, u = guns.userData;
       for (const c of crew) {
         if (!c.doll || !c.doll.gunAt || !c.doll.root.visible || n >= SEATS || !(safely(() => c.doll.gunAt(M), 0) > 0.02)) continue;
         guns.setMatrixAt(n, M); c.team.toArray(u.team.array, n * 3); c.one.toArray(u.one.array, n * 3); c.two.toArray(u.two.array, n * 3); u.fill.array[n] = c.fill < 0.02 ? 0 : max(0.10, c.fill); n++;
@@ -397,7 +410,7 @@
       n = 0; const put = (x, y, z, r, long, c) => { if (n >= DROPS) return; const s = way.length(); if (s > 1e-4) q.setFromUnitVectors(UP, way.divideScalar(s)); else q.identity(); M.compose(v.set(x, y, z), q, size.set(r, r * long, r)); drops.setMatrixAt(n, M); drops.setColorAt(n, c); n++; };
       for (const j of jets) for (let i = 0; i < BLOBS; i++) {
         const k = i / (BLOBS - 1), s = (j.t - k * TAIL) / j.all; if (s <= 0 || s >= 1) continue; const f = along(j, min(1, s + 0.02), new THREE.Vector3()); along(j, s, v); way.subVectors(f, v); const x = v.x, y = v.y, z = v.z, wob = 0.012 * sin(k * 9 + clock * 30);
-        const l = hypot(j.x - j.a.x, j.z - j.a.z) / j.all * TAIL / (BLOBS - 1); const r = i ? lerp(0.050, 0.020, k) * (1 + 0.16 * sin(i * 2.4 + clock * 22)) : 0.066; put(x + wob * 0.6, y + wob, z, r, i ? clamp(l * 0.86 / r, 1.15, 4.5) : 1.2, i % 3 === 2 ? j.next : j.color);
+        const l = hypot(j.x - j.a.x, j.z - j.a.z) / j.all * TAIL / (BLOBS - 1); const r = FAT * (i ? lerp(0.050, 0.020, k) * (1 + 0.16 * sin(i * 2.4 + clock * 22)) : 0.066); put(x + wob * 0.6, y + wob, z, r, i ? clamp(l * 0.86 / r, 1.15, 4.5) : 1.2, i % 3 === 2 ? j.next : j.color);
       }
       for (const b of bits) if (b.wait <= 0) { way.set(b.vx, b.vy, b.vz); const fast = way.length(); put(b.x, b.y, b.z, b.r * smooth((b.life - b.t) / 0.18), 1 + min(1.1, fast * 0.14), b.c); }
       if (drops.instanceColor) done(drops, n, [drops.instanceColor]);
@@ -408,17 +421,17 @@
       n = 0; for (const c of crew) { const p = placeOf(c); if (!c.glow || !p || c.there < 0.3 || !c.doll || !c.doll.root.visible) continue; const s = (c.doll.root.scale.x || 1) * (1 + 0.02 * sin(clock * 6)); M.makeScale(0.60 * s, 0.80 * s, 0.60 * s); M.setPosition(p.x, 0.70 * s + (c.doll.high || 0), p.z); shimmer.setMatrixAt(n, M); shimmer.userData.on.array[n] = c.glow; n++; }
       done(shimmer, n, [shimmer.userData.on]);
 
-      const t = aimed && on && !last ? crew.find(c => c.id === aimed) : null, p = t && t.there > 0.5 ? placeOf(t) : null; ring.visible = ready && (!!p || warm > 0);
-      if (p) { const s = ring.userData.k = min(1, (ring.userData.k || 0) + dt / 0.12); ring.position.set(p.x, 0, p.z); ring.scale.setScalar(smooth(s)); tall.value = (t.doll && t.doll.height ? t.doll.height() : 1.26) + (t.folk ? 0.24 : 0.10); } else { ring.userData.k = 0; ring.scale.setScalar(0.001); }
+      const t = aimed && on && !last ? crew.find(c => c.id === aimed) : null, goal = !t && home && home.target && aimed && on && !last ? home.target(aimed) : null, p = t && t.there > 0.5 ? placeOf(t) : goal; ring.visible = ready && (!!p || warm > 0);
+      if (p) { const s = ring.userData.k = min(1, (ring.userData.k || 0) + dt / 0.12); const wide = goal ? (goal.r || 0.5) / 0.5 : 1; ring.position.set(p.x, goal ? goal.floor || 0 : 0, p.z); ring.scale.setScalar(smooth(s)); broad.value = wide; tall.value = goal ? goal.tall || 1.3 : (t.doll && t.doll.height ? t.doll.height() : 1.26) + (t.folk ? 0.24 : 0.10); } else { ring.userData.k = 0; ring.scale.setScalar(0.001); }
     }
     // While it warms up everything is drawn once, too small to be seen: the first shot is not to stop the picture for a moment.
     function done(m, n, more) { if (warm > 0 && !n) { m.setMatrixAt(0, M.makeScale(0, 0, 0)); n = 1; } m.count = n; m.visible = n > 0 && ready; if (!n) return; m.instanceMatrix.needsUpdate = true; for (const a of more) a.needsUpdate = true; }
 
     function update(dt, game = null) {
-      if (gone) return; dt = clamp(dt || 0, 0, 0.1); clock += dt; playing = game && !last ? game : null; if (!prep && out() && hypot(me.x - B.x, me.z - B.z) < 4) prepare(); if (!on && !last && !jets.length && !bits.length && !blots.length && !later.length) return;
+      if (gone) return; dt = clamp(dt || 0, 0, 0.1); clock += dt; playing = game && !last ? game : null; if (!home && !prep && out() && hypot(me.x - B.x, me.z - B.z) < 4) prepare(); if (!on && !last && !jets.length && !bits.length && !blots.length && !later.length) return;
       const of = c => (playing ? playing.players.find(p => p.id === c.id) || null : null);
       for (const c of crew) { const p = of(c); if (c.folk) safely(() => walk(c, p, dt)); hold(c, p, dt); }
-      if (playing && Array.isArray(game.events)) heard(game.events);
+      if (home) parted(); if (playing && Array.isArray(game.events)) heard(game.events);
       for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].run();
       for (const j of jets) { j.t += dt; if (!j.landed && j.t >= j.all) { j.landed = true; if (out()) land(j); } } jets = jets.filter(j => j.t < j.all + TAIL + 0.25);
       for (const b of bits) { if (b.wait > 0) { b.wait -= dt; continue; } b.t += dt; b.vy -= GRAVITY * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } bits = bits.filter(b => b.t < b.life && b.y > 0);
@@ -453,8 +466,10 @@
     return {
       enter, leave, begin, update, end, indoors, ring: aim, vivid,
       kick() { const c = crew.find(k => k.id === 'me'); if (c) { c.held.kick = 1; c.held.up = max(c.held.up, 0.75); } },
+      ...(home && { join, part, hold(id, is) { const c = crew.find(k => k.id === id); if (c) c.armed = !!is; }, has: id => crew.some(c => c.id === id && !c.left), prepare, blot: (x, z, one, two, big) => { if (out()) blot(x, z, tint(one), tint(two || one), big); },
+        spray: (x, y, z, colors, n, dx = 0, dz = 0, push = 1) => { if (out()) spray(x, y, z, colors.map(tint), n, dx, dz, push); } }),
       get busy() { return on || !!last || jets.length > 0 || bits.length > 0 || later.length > 0 || blots.some(b => b.t < 0.25 || b.t > STAY); },
-      get keep() { return out() && !on && !last && hypot(me.x - B.x, me.z - B.z) < B.reach + 0.6 ? { x: B.x, y: 0.05, z: B.z } : null; },
+      get keep() { return !home && out() && !on && !last && hypot(me.x - B.x, me.z - B.z) < B.reach + 0.6 ? { x: B.x, y: 0.05, z: B.z } : null; },
       get veiled() { return veiled; },
       get cost() { let calls = 0, triangles = 0; if (root.visible) root.traverse(o => { if (!o.isMesh || !o.visible) return; const n = o.isInstancedMesh ? o.count : 1; if (n) { calls++; triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * n; } }); return { calls, triangles }; },
       dispose() { if (gone) return; clear(); gone = true; H.dispose(root); if (K) for (const m of K.all) m.dispose(); K = stand = null; },
