@@ -6,7 +6,9 @@
 //   pad.open({ strokes, palette, title, onSave, onDone, onClose })      palette: ['#rrggbb', …] the colours I have gathered, newest first
 //        onSave(strokes, { leaving }) -> Promise<bool>    only when something has changed. leaving false: the cross was pressed, and the pad waits; when it fails, a card says so and
 //                                     offers to try again or to go all the same. leaving true: the page is going away or out of sight: nobody waits
-//        onDone(strokes) -> Promise<bool>      "finished". The pad is locked meanwhile, so that whoever wants to ask something can. true: it closes by itself. false: it stays as it is
+//                                     No answer for PATIENCE: one may go, and the drawing stays in this browser. An answer that comes later than that is nobody's any more
+//        onDone(strokes, { signal }) -> Promise<bool>      "finished". The pad is locked meanwhile, so that whoever wants to ask something can. true: it closes by itself. false: it stays as it is.
+//                                     No answer for PATIENCE, and one goes on drawing: signal is aborted. What was asked for may still come about; the sheet stays open and goes on by itself
 //        onClose()                             once, however it was closed
 //   pad.close() -> Promise       saves once if need be (leaving: true, for no card will ask again) and is gone, whatever became of that (this browser has the drawing, too) · pad.back() -> true: something inside was open and is shut now
 //   pad.isOpen · pad.debug (localhost)
@@ -23,7 +25,7 @@
   const { SIDE, TOOLS, WIDTHS, BASE } = P, { min, max, hypot, round, floor, ceil, abs, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const NEAR = 8, STEPS = 50, WAIT = 240, STIR = 4;            // enlarged at most; steps back; ms a finger that stands still waits; css px that count as moving
   const SLIP = 80, LATE = 300, SHORT = 26, STILL = 800;                      // ms within which a second finger always makes a pinch of it; until then only if the line is no longer than that many css px; a finger that has only stood there
-  const SPARE = 400, STEP = 1.6, SKIM = 14, PALM = 30000;                    // points of a stroke that the ink may add by itself (it makes two of a long step); css px between two points; so far outside the paper still counts as its edge; ms that fingers do not draw after a pen has
+  const SPARE = 400, STEP = 1.6, SKIM = 14, PALM = 30000, PATIENCE = 6000;                    // points of a stroke that the ink may add by itself (it makes two of a long step); css px between two points; so far outside the paper still counts as its edge; ms that fingers do not draw after a pen has; ms one waits for the net before there is a way out
   const PIECES = 30e6, MOST = 2048, MANY = 2.4e6, KEY = 'weavo.draw.pad';     // bytes one canvas may use for undoing; the largest sheet in pixels; no more of them on the glass
   const now = () => performance.now(), wait = ms => new Promise(done => setTimeout(done, ms)), hexOf = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), hi = name => `<span class="hi hi-${name}" aria-hidden="true"></span>`;
@@ -87,7 +89,7 @@
         <button type="button" class="h-btn small halldr-fit" tabindex="-1">${hi('d-fit')}${escapeHtml(tr('drawPadFit'))}</button>
       </div>
       <div class="halldr-card" role="alertdialog" aria-labelledby="halldrCardTitle" inert><div class="h-card"><h3 id="halldrCardTitle"></h3><p></p><div class="halldr-acts">
-        <button type="button" class="h-btn main" data-do="again">${escapeHtml(tr('drawPadAgain'))}</button><button type="button" class="h-btn" data-do="stay">${escapeHtml(tr('drawPadStay'))}</button><button type="button" class="h-btn soft" data-do="leave">${escapeHtml(tr('drawPadLeave'))}</button></div></div></div>`;
+        <button type="button" class="h-btn main" data-do="again">${escapeHtml(tr('drawPadAgain'))}</button><button type="button" class="h-btn main" data-do="out">${escapeHtml(tr('drawPadOut'))}</button><button type="button" class="h-btn" data-do="stay">${escapeHtml(tr('drawPadStay'))}</button><button type="button" class="h-btn soft" data-do="leave">${escapeHtml(tr('drawPadLeave'))}</button></div></div></div>`;
     mount.append(el);
     const $ = s => el.querySelector(s), stage = $('.halldr-stage'), paper = $('.halldr-sheet'), glass = $('.halldr-glass'), pane = glass.firstElementChild, ring = $('.halldr-ring'), eye = $('.halldr-eye'), eye2 = eye.firstElementChild.getContext('2d'), eyeRing = eye.lastElementChild, hint = $('.halldr-hint'), fitBtn = $('.halldr-fit'), card = $('.halldr-card'), undoBtn = $('.halldr-undo'), redoBtn = $('.halldr-redo'), doneBtn = $('.halldr-done'), swapBtn = $('.halldr-swap');
     const play = (name, gain) => { try { if (sound) sound.play(name, gain); } catch (e) { /* an older sound file does not have it */ } };
@@ -245,7 +247,9 @@
       for (const b of el.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed', String(b.dataset.color === pen.color && pen.tool !== 'eraser')); el.style.setProperty('--ink', pen.tool === 'eraser' ? 'var(--h-stitch)' : pen.color); el.classList.toggle('mine', pen.mine);
       swapBtn.innerHTML = `${hi(pen.mine ? 'palette' : 'drop')}${escapeHtml(tr(pen.mine ? 'drawPadBase' : 'drawPadGathered'))}`; undoBtn.disabled = !canUndo() || !!busy; redoBtn.disabled = !ahead.length || !!busy; doneBtn.disabled = !strokes.some(s => s.tool !== 'eraser') || !!busy; paper.setAttribute('aria-label', tr('drawPadSheet', { n: strokes.length }));
     }
-    function tool(t) { if (!TOOLS.includes(t)) return; pen.tool = t; if (t !== 'eraser') pen.last = t; remember(); rows(); }
+    function tool(t) { if (!TOOLS.includes(t)) return; pen.tool = t; if (t !== 'eraser') pen.last = t; else rubbing(); remember(); rows(); }
+    // Said once in this browser: what is rubbed out is there when the drawing is played back.
+    function rubbing() { try { if (localStorage.getItem(KEY + '.rub')) return; localStorage.setItem(KEY + '.rub', '1'); } catch (e) { if (rubbing.said) return; } rubbing.said = true; pass(tr('drawPadRub'), 6000); }
     function width(i) { pen.width[pen.tool] = clamp(i, 0, 2); remember(); rows(); }
     function color(c) { pen.color = c; if (pen.tool === 'eraser') pen.tool = pen.last; remember(); rows(); }
     el.addEventListener('click', e => {
@@ -288,7 +292,7 @@
     // ==================== keys ====================
     function key(e) {
       if (!open || document.querySelector('.modal-overlay.open')) return; if (locked && !card.classList.contains('on')) { e.stopPropagation(); return; } const c = e.ctrlKey || e.metaKey;
-      if (e.type === 'keyup') { if (e.code === 'Space') spaceOn = false; e.stopPropagation(); return; } e.stopPropagation(); if (e.code === 'Tab') { trap(e); return; } if (e.code === 'Escape') { e.preventDefault(); if (!pad.back()) leave(); return; } if (card.classList.contains('on')) return;
+      if (e.type === 'keyup') { if (e.code === 'Space') spaceOn = false; e.stopPropagation(); return; } e.stopPropagation(); if (e.code === 'Tab') { trap(e); return; } if (e.code === 'Escape') { e.preventDefault(); if (hung) shut(); else if (!pad.back()) leave(); return; } if (card.classList.contains('on')) return;
       if (c && e.code === 'KeyZ') { e.preventDefault(); step(e.shiftKey ? 1 : -1); return; } if (c && e.code === 'KeyY') { e.preventDefault(); step(1); return; } if (c || e.altKey) return;
       const on = e.target.closest && e.target.closest('button'); if (e.code === 'Space' && !on) { spaceOn = true; e.preventDefault(); return; } const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) tool(TOOLS[n[1] - 1]); else if (e.code === 'BracketLeft') width(pen.width[pen.tool] - 1); else if (e.code === 'BracketRight') width(pen.width[pen.tool] + 1);
       else if (e.key === '+' || e.key === '=') zoomAt(view.z * 1.4, room.w / 2, room.h / 2); else if (e.key === '-') zoomAt(view.z / 1.4, room.w / 2, room.h / 2); else if (e.key === '0') { view.z = 1; moved(); } else return; e.preventDefault();
@@ -297,23 +301,37 @@
 
     // ==================== keeping, finishing, leaving ====================
     const dirty = () => rev !== savedRev;
-    async function save(leaving) { if (!dirty() || !o || !o.onSave) return true; const at = rev; try { const ok = (await o.onSave(strokes.slice(), { leaving })) === true; if (ok) savedRev = max(savedRev, at); return ok; } catch (e) { console.error('hall draw pad error:', e); return false; } }
+    async function save(leaving) { if (!dirty() || !o || !o.onSave) return true; const at = rev; try { const ok = (await o.onSave(strokes.slice(), { leaving })) === true; if (ok && !late) savedRev = max(savedRev, at); return ok; } catch (e) { console.error('hall draw pad error:', e); return false; } }
     function away() { if (!open) return; letGo(true); spaceOn = false; fingers.clear(); pinch = null; penDown = false; if (keptRev !== rev) keep(); if (document.hidden || away.page) save(true); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); addEventListener('pagehide', () => { away.page = true; away(); away.page = false; }, { capture: true }); addEventListener('blur', () => { spaceOn = false; });
     function lock(is) { locked = is; el.classList.toggle('locked', is); for (const n of el.children) if (n !== card) n.inert = is; }
-    function show(title, text, acts) { card.querySelector('h3').textContent = title; card.querySelector('p').textContent = text || ''; card.querySelector('p').hidden = !text; card.querySelector('.halldr-acts').hidden = !acts; card.inert = false; card.classList.add('on'); if (acts) card.querySelector('[data-do="again"]').focus({ preventScroll: true }); }
-    const slow = () => setTimeout(() => show(tr('drawPadSaving')), 350);
+    function show(title, text, acts) { card.querySelector('h3').textContent = title; card.querySelector('p').textContent = text || ''; card.querySelector('p').hidden = !text; card.querySelector('.halldr-acts').hidden = !acts; for (const b of card.querySelectorAll('[data-do]')) b.hidden = !acts || !acts.includes(b.dataset.do); card.inert = false; card.classList.add('on'); if (acts) card.querySelector('[data-do]:not([hidden])').focus({ preventScroll: true }); }
+    // WAITING FOR THE NET. ask: which wait this is; an answer to another one counts for nothing. hung: it has taken too long, and there is a way out ('leave' or 'finish').
+    // late: a finishing that was taken back before its answer came; until it comes nobody knows whether the drawing is in the book, so nothing counts as saved.
+    let ask = 0, hung = '', late = null, timers = [];
+    function patience(what, ms = PATIENCE) {
+      enough(); timers = [setTimeout(() => show(tr('drawPadSaving')), 350), setTimeout(() => { hung = what; show(tr('drawPadSlow'), tr(kept ? 'drawPadSlowText' : 'drawPadSlowAll'), [kept ? 'out' : 'leave', ...(what === 'finish' ? ['stay'] : [])]); }, ms)]; return ++ask;
+    }
+    function enough() { for (const t of timers) clearTimeout(t); timers = []; hung = ''; }
     function hideCard() { card.classList.remove('on'); card.inert = true; }
     async function leave() {
-      if (!open || locked) return; letGo(true); if (!dirty()) { shut(); return; } lock(true); const mark1 = turn, late = slow(); if (keptRev !== rev) keep(); const ok = await save(false); clearTimeout(late); if (mark1 !== turn) return; if (ok) { shut(); return; }
-      show(tr('drawPadLost'), tr(kept ? 'drawPadLostText' : 'drawPadLostAll'), true);
+      if (!open || locked) return; letGo(true); if (!dirty()) { shut(); return; } lock(true); const my = patience('leave', late ? 1500 : PATIENCE); if (keptRev !== rev) keep(); if (late) await late.answer; if (my !== ask) return; const ok = await save(false); if (my !== ask) return; enough(); if (ok) { shut(); return; }
+      show(tr('drawPadLost'), tr(kept ? 'drawPadLostText' : 'drawPadLostAll'), ['again', 'stay', 'leave']);
     }
-    function answer(what) { if (what === 'again') { hideCard(); lock(false); leave(); } else if (what === 'leave') shut(); else { hideCard(); lock(false); el.focus({ preventScroll: true }); } }
+    function answer(what) { if (what === 'again') { hideCard(); lock(false); leave(); } else if (what === 'leave' || what === 'out') shut(); else { if (hung === 'finish' && job) { late = job; job.taken = true; job.control.abort(); } enough(); ask++; hideCard(); lock(false); el.focus({ preventScroll: true }); } }
     async function finish() {
-      if (!open || locked || doneBtn.disabled) return; letGo(true); if (!o.onDone) return; lock(true); const mark1 = turn, late = slow(); if (keptRev !== rev) keep(); let ok = false; try { ok = (await o.onDone(strokes.slice())) === true; } catch (e) { console.error('hall draw pad error:', e); } clearTimeout(late); if (mark1 !== turn) return; hideCard(); lock(false); if (ok) { savedRev = rev; shut(); } else el.focus({ preventScroll: true });
+      if (!open || locked || doneBtn.disabled) return; letGo(true); if (!o.onDone) return; lock(true); const mark1 = turn, my = patience('finish', late ? 1500 : PATIENCE); if (keptRev !== rev) keep();
+      // (the one that was taken back first: if it is what lies here, it is finished)
+      if (late) { const one = late; job = one; const ok = await one.answer; if (my !== ask) return; if (ok && one.rev === rev) { shut(); return; } }
+      const one = job = { rev, taken: false, control: new AbortController(), answer: null }, list = strokes.slice(), onDone = o.onDone; one.answer = (async () => { try { return (await onDone(list, { signal: one.control.signal })) === true; } catch (e) { console.error('hall draw pad error:', e); return false; } })();
+      const ok = await one.answer; if (mark1 !== turn) return;
+      // Too late, and one has gone on drawing: what was finished is safe, what has come since is not, and lies in this browser again.
+      if (one.taken) { if (late === one) late = null; if (ok) { savedRev = max(savedRev, one.rev); if (rev !== one.rev) { keptRev = -1; idle(200); } } return; }
+      if (my !== ask) return; enough(); hideCard(); lock(false); if (ok) { savedRev = rev; shut(); } else el.focus({ preventScroll: true });
     }
+    let job = null;
     function shut() {
-      if (!open) return; turn++; open = false; clearTimeout(idleTimer); clearTimeout(passTimer); passing = null; letGo(true); dull(); hideCard(); lock(false); busy = 0; el.removeAttribute('aria-busy'); el.hidden = true; document.documentElement.classList.remove('drawing'); watch.disconnect(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
+      if (!open) return; turn++; ask++; enough(); late = job = null; open = false; clearTimeout(idleTimer); clearTimeout(passTimer); passing = null; letGo(true); dull(); hideCard(); lock(false); busy = 0; el.removeAttribute('aria-busy'); el.hidden = true; document.documentElement.classList.remove('drawing'); watch.disconnect(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
       if (base) { base.dispose(); base = null; } paper.width = paper.height = pane.width = pane.height = 1; const done = o; o = null; fingers.clear(); pinch = drag = null; if (before && before.isConnected) before.focus({ preventScroll: true }); before = null; strokes = []; ahead = []; if (done && done.onClose) try { done.onClose(); } catch (e) { console.error('hall draw pad error:', e); }
     }
     const watch = new ResizeObserver(() => layout());
@@ -330,8 +348,8 @@
         // … and the one for what is enlarged, once it is quiet.
         for (const [ms, k] of [[900, 2], [1500, 5]]) setTimeout(() => { if (mark1 === turn && open && !live && !lens) try { const f = surface(Ink, document.createElement('canvas'), 32, 32, { x: 0, y: 0, k }); if (f.sharp) warm(f); f.dispose(); } catch (e) { /* made when it is needed */ } }, ms);
       },
-      async close() { if (!open) return; letGo(true); const mark1 = turn, late = slow(); hideCard(); lock(true); if (keptRev !== rev) keep(); await Promise.race([save(true), wait(4000)]); clearTimeout(late); if (mark1 === turn) shut(); },
-      back() { if (!open) return false; if (card.classList.contains('on') && !card.querySelector('.halldr-acts').hidden) { answer('stay'); return true; } return locked; },
+      async close() { if (!open) return; if (hung) { shut(); return; } letGo(true); hideCard(); lock(true); const my = patience('leave'); if (keptRev !== rev) keep(); await Promise.race([save(true), wait(4000)]); if (my === ask) shut(); },
+      back() { if (!open || hung) return false; if (card.classList.contains('on') && !card.querySelector('.halldr-acts').hidden) { answer('stay'); return true; } return locked; },
       get isOpen() { return open; }, el,
       get debug() { return { strokes, ahead, view, room, get base() { return base; }, get lens() { return lens; }, get live() { return live; }, get pinch() { return pinch; }, get full() { return guess(); }, get pieces() { return [base, lens].map(f => f && [f.states.length, round(f.bytes / 1e5) / 10]); }, pen, step, zoomAt, get rev() { return [rev, keptRev, savedRev]; } }; },
     };
