@@ -211,7 +211,7 @@
 
     async function closed(one) {
       if (session !== one) return; session = null; unarm(); h.uncover();
-      const at = turn; if (one.done) { easel(); await pause(still() ? 60 : 320); if (at === turn && !h.moving()) after(one.done); return; }
+      const at = turn; if (one.done) { easel(); await pause(still() ? 60 : 320); if (at === turn && me.id === one.by && !h.moving()) after(one.done); return; }
       const ok = await one.saving; if (me.id !== one.by) return; easel(); if (one.empty && ok) return;
       say(tr(ok ? (den && den.mine ? 'drawKeptEasel' : 'drawKept') : 'drawKeptHere'), ok ? 5 : 9);
     }
