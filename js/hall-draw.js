@@ -29,7 +29,8 @@
 // Saves go one after another, and none after the drawing has been finished, or a finished one would be a draft again.
 //
 // BACK. The sheet has two steps of its own: the shared one of everything that lies over the hall (h.cover), and one more on
-// top of it, for what is open inside the sheet (pad.back). Like that Back never leads out of the room I draw in.
+// top of it, for what is open inside the sheet (pad.back). Like that Back never leads out of the room I draw in. The large
+// view and the book have the same (view.back: out of the report, out of a drawing, into the book).
 //
 // Meanwhile my doll stands where it stood, at the easel, and the others go on seeing it. Friends may come in and leave.
 "use strict";
@@ -159,15 +160,16 @@
     }
     // Back takes away what is open inside the sheet, and the next one the sheet itself. An entry added without a press would be
     // passed over by the browser, so after the first the next press lays it there anew.
-    function arm() {
-      const s = step = { left: false, stop: null };
+    function arm(x = pad) {
+      const s = step = { left: false };
       h.pushScreen(more => {
-        s.left = true; if (step === s) step = null; if (more || !pad || !pad.isOpen) return;
-        if (!guard(() => pad.back && pad.back())) { shut(); return; }
-        const again = e => { if (e.key === 'Escape') return; off(); if (pad.isOpen && !step) arm(); }, off = () => { for (const k of ['pointerup', 'keydown']) removeEventListener(k, again, true); if (waits === off) waits = null; }; waits = off; for (const k of ['pointerup', 'keydown']) addEventListener(k, again, true);
+        s.left = true; if (step === s) step = null; if (more || !x || !x.isOpen) return;
+        if (!guard(() => x.back && x.back())) { if (x === pad) shut(); else x.close(); return; }
+        const again = e => { if (e.key === 'Escape') return; off(); if (x.isOpen && !step) arm(x); }, off = () => { for (const k of ['pointerup', 'keydown']) removeEventListener(k, again, true); if (waits === off) waits = null; }; waits = off; for (const k of ['pointerup', 'keydown']) addEventListener(k, again, true);
       });
     }
     let waits = null;
+    function unarm() { if (waits) waits(); const s = step; step = null; if (s && !s.left) h.popScreen(); }
     function shut() { const p = guard(() => pad.close()); if (p && p.catch) p.catch(e => console.error('hall draw error:', e)); }
 
     // One save after another; of several that wait only the last is sent.
@@ -206,7 +208,7 @@
     async function putByItself(strokes) { try { const w = await ink.write(strokes); return !!await complete(w.ink, crypto.randomUUID()); } catch (e) { toast(tr('drawNotFinished')); return false; } }
 
     async function closed(one) {
-      if (session !== one) return; session = null; if (waits) waits(); const s = step; step = null; if (s && !s.left) h.popScreen(); h.uncover();
+      if (session !== one) return; session = null; unarm(); h.uncover();
       const at = turn; if (one.done) { easel(); await pause(still() ? 60 : 320); if (at === turn && !h.moving()) after(one.done); return; }
       const ok = await one.saving; if (me.id === one.by) easel(); if (one.empty && ok) return;
       say(tr(ok ? (den && den.mine ? 'drawKeptEasel' : 'drawKept') : 'drawKeptHere'), ok ? 5 : 9);
@@ -269,13 +271,13 @@
       const r = await Promise.resolve(D().remove(d.id)).catch(() => ({ ok: false })); if (!r.ok) { word(tr('drawFailed')); return; }
       if (own) own.r = { ...own.r, drawings: own.r.drawings.filter(k => k.id !== d.id) }; gone(d); word(tr('drawRemoved'));
     }
-    function gone(d) { const had = list.length; list = list.filter(k => k.id !== d.id); if (list.length !== had) { put(); if (d.mine) tell(); } if (inBook) showBook(); else if (view && view.isOpen) view.close(); }
+    function off(d) { const had = list.length; list = list.filter(k => k.id !== d.id); if (list.length !== had) { put(); if (d.mine) tell(); } }
+    function gone(d) { off(d); if (inBook) { if (own) guard(() => view.update(own.r)); } else if (view && view.isOpen) view.close(); }
 
     // ==================== somebody else's ====================
-    const flowered = new Set();
     async function flower(d = near && near.drawing) {
       if (!d) { say(tr('drawFlowerNear')); return; } if (!allowed('drawFlower', d.id)) return; if (d.mine) { word(tr('drawFlowerMine')); return; }
-      const r = await Promise.resolve(D().flower(d.id)).catch(() => ({ ok: false, reason: 'error' })); if (r.ok || r.reason === 'already') flowered.add(d.id); if (r.reason === 'gone') { gone(d); word(tr('drawGone')); return; }
+      const r = await Promise.resolve(D().flower(d.id)).catch(() => ({ ok: false, reason: 'error' })); if (r.reason === 'gone') { gone(d); word(tr('drawGone')); return; }
       if (!r.ok) { word(tr({ already: 'drawFlowerAlready', mine: 'drawFlowerMine' }[r.reason] || 'hallFlowerFailed')); return; }
       play('flower'); if (!m.seat && !m.walking) actors.gesture(null, 'flower'); word(tr('drawFlowered'));
     }
@@ -291,18 +293,22 @@
     function theView() { if (!view && H.drawView && H.drawView.create) view = guard(() => H.drawView.create({ mount, sound, say, reduced })); return view; }
     function acts(d) {
       const shut = (own && own.r.blocked) || d.hidden;            // it may not be seen by others just now
-      const act = (key, picture, text, run) => ({ key, icon: picture, label: tr(text), run: () => once(run) });
-      if (!d.mine) return [...(flowered.has(d.id) ? [] : [act('flower', 'flower', 'drawFlower', () => flower(d))]), act('report', 'help', 'drawReport', () => report(d))];
+      const act = (key, picture, text, run, more) => ({ key, icon: picture, label: tr(text), ...more, run: async () => { await once(run); return inBook && own ? own.r : null; } });
+      // (A flower and a report for somebody else's are its own; of reporting a guest would not hear there.)
+      if (!d.mine) return me.id ? [] : [act('report', 'help', 'drawReport', async () => { allowed('drawReport', d.id); }, { soft: true })];
+      if (d.draft) return [act('goon', 'pencil', 'drawGoOn', () => open(), { main: true }), act('drop', 'close', 'drawRemoveAct', () => dropAsked(), { soft: true })];
       const out = []; if (ateliers) { if (d.hung) { if (den && den.mine && R().spots) out.push(act('move', 'move', 'drawMove', () => move(d)), act('size', 'fit', 'drawSize', () => resize(d))); out.push(act('unhang', 'home', 'drawUnhang', () => unhang(d))); } else if (!shut) out.push(act('hang', 'home', 'drawHang', () => hang(d))); }
       if (d.slot != null || (gallery() && !shut)) out.push(d.slot != null ? act('withdraw', 'gallery', 'drawWithdraw', () => withdraw(d)) : act('exhibit', 'gallery', 'drawShow', () => exhibit(d)));
-      out.push(act('goon', 'pencil', 'drawCopy', () => open({ from: d })), act('remove', 'close', 'drawRemoveAct', () => remove(d))); return out;
+      out.push(act('goon', 'pencil', 'drawCopy', () => open({ from: d })), act('remove', 'close', 'drawRemoveAct', () => remove(d), { soft: true })); return out;
     }
+    async function dropAsked() { if (await choose({ title: tr('drawRemove'), text: tr('drawRemoveSureText'), pic: own && own.r.draft ? await Promise.resolve(ink.paint(own.r.draft.ink, 320, {})).catch(() => null) : null, list: [{ id: 'no', text: tr('drawRemoveNo'), main: true }, { id: 'yes', icon: 'close', text: tr('drawRemoveYes') }] }) === 'yes' && await drop()) word(tr('drawRemoved')); }
     // One thing at a time: what is pressed asks the database.
     let busy = false;
-    async function once(f) { if (busy) return; busy = true; try { await f(); } catch (e) { console.error('hall draw error:', e); toast(tr('drawFailed')); } finally { busy = false; } if (view && view.isOpen && view.refresh) guard(() => view.refresh()); }
+    async function once(f) { if (busy) return; busy = true; try { await f(); } catch (e) { console.error('hall draw error:', e); toast(tr('drawFailed')); } finally { busy = false; } }
     function look(d) {
       if (!d || !ready() || h.anyOpen() || !theView()) return; inBook = false; h.cover();
-      view.open(d, { list: list.slice().sort((a, b) => (a.slot || 0) - (b.slot || 0)), acts, onClose: () => h.uncover() });
+      view.open(d, { list: list.slice().sort((a, b) => (a.slot || 0) - (b.slot || 0)), acts, onGone: off, onSignIn: (what, q) => allowed('drawFlower', (q || d).id), onClose: () => { unarm(); h.uncover(); } });
+      if (view.isOpen) arm(view);
     }
     async function book() {
       if (opening || h.anyOpen()) return; if (!ready()) { busy1(); return; } if (!allowed('draw', 'book')) return; if (!theView()) { open(); return; }
@@ -311,9 +317,9 @@
       // What is newer in this browser belongs to it as well.
       const local = await D().draft(); if (at !== turn || h.anyOpen() || !own) return;
       if (!local || !local.strokes.length) own.r = { ...own.r, draft: null }; else if (local.from === 'here') try { const w = await ink.write(local.strokes); if (own) own.r = { ...own.r, draft: { ink: w.ink, at: local.at } }; } catch (e) { /* it is opened from here all the same */ }
-      if (at !== turn || h.anyOpen() || !ready()) return; h.cover(); inBook = true; showBook();
+      if (at !== turn || h.anyOpen() || !ready()) return; h.cover(); inBook = true;
+      guard(() => view.book({ mine: own ? own.r : { ok: true, draft: null, drawings: [] }, acts, onNew: () => open({ fresh: true }), onClose: () => { inBook = false; unarm(); h.uncover(); } })); if (view.isOpen) arm(view); else h.uncover();
     }
-    function showBook() { guard(() => view.book({ mine: own ? own.r : { ok: true, draft: null, drawings: [] }, acts, onNew: () => open({ fresh: true }), onDraft: () => open(), onClose: () => { inBook = false; h.uncover(); } })); }
 
     // ==================== the card ====================
     // Over the large view or the book it is a step of Back of its own.
@@ -372,7 +378,7 @@
     }
 
     // ==================== signed in, or as somebody else ====================
-    function another() { own = null; picture = null; asking = null; flowered.clear(); ups.clear(); if (session && session.by !== me.id) shut(); if (view && view.isOpen) view.close(); if (card.open) closeCard(null); }
+    function another() { own = null; picture = null; asking = null; ups.clear(); if (session && session.by !== me.id) shut(); if (view && view.isOpen) view.close(); if (card.open) closeCard(null); }
     async function resume(want) {
       if (want.kind === 'draw') { if (want.plot === 'book') book(); else open(); return; } for (let i = 0; i < 30 && !seen; i++) await pause(150); const d = list.find(k => String(k.id) === String(want.plot)); if (!d) return; if (want.kind === 'drawFlower') flower(d); else if (want.kind === 'drawReport') report(d);
     }
