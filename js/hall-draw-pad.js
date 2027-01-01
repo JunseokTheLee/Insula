@@ -247,9 +247,7 @@
       for (const b of el.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed', String(b.dataset.color === pen.color && pen.tool !== 'eraser')); el.style.setProperty('--ink', pen.tool === 'eraser' ? 'var(--h-stitch)' : pen.color); el.classList.toggle('mine', pen.mine);
       swapBtn.innerHTML = `${hi(pen.mine ? 'palette' : 'drop')}${escapeHtml(tr(pen.mine ? 'drawPadBase' : 'drawPadGathered'))}`; undoBtn.disabled = !canUndo() || !!busy; redoBtn.disabled = !ahead.length || !!busy; doneBtn.disabled = !strokes.some(s => s.tool !== 'eraser') || !!busy; paper.setAttribute('aria-label', tr('drawPadSheet', { n: strokes.length }));
     }
-    function tool(t) { if (!TOOLS.includes(t)) return; pen.tool = t; if (t !== 'eraser') pen.last = t; else rubbing(); remember(); rows(); }
-    // Said once in this browser: what is rubbed out is there when the drawing is played back.
-    function rubbing() { try { if (localStorage.getItem(KEY + '.rub')) return; localStorage.setItem(KEY + '.rub', '1'); } catch (e) { if (rubbing.said) return; } rubbing.said = true; pass(tr('drawPadRub'), 6000); }
+    function tool(t) { if (!TOOLS.includes(t)) return; pen.tool = t; if (t !== 'eraser') pen.last = t; remember(); rows(); }
     function width(i) { pen.width[pen.tool] = clamp(i, 0, 2); remember(); rows(); }
     function color(c) { pen.color = c; if (pen.tool === 'eraser') pen.tool = pen.last; remember(); rows(); }
     el.addEventListener('click', e => {

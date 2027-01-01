@@ -1,15 +1,15 @@
 // Hall.drawPlan — drawing one's own pictures (그림 그리기, 2027-01-01): at the easel
-// in one's atelier, on a phone, with a finger. Kept, hung on one's own walls, shown
-// in the village's gallery, and watched as they came about. This file is the agreement
+// in one's atelier, on a phone, with a finger. Kept, hung on one's own walls, and
+// shown in the village's gallery. This file is the agreement
 // between the files below, and plain numbers. It draws nothing and asks nobody.
 // Needs hall-core.js. No three.js. The admin page reads it, too: it must not need more of the hall.
 //
 // WHO DOES WHAT (one file, one job; all on window.Hall, called only as said here)
 //   Hall.drawPlan    hall-draw-plan.js      this
-//   Hall.drawInk     hall-draw-ink.js       strokes: what each tool looks like, writing them down, reading them, playing them back.
+//   Hall.drawInk     hall-draw-ink.js       strokes: what each tool looks like, writing them down, reading them.
 //                                           Canvas 2D alone, also on the admin page; window.Hall need not have anything else
 //   Hall.drawPad     hall-draw-pad.js       the sheet one draws on, over the whole screen; css/hall-draw.css
-//   Hall.drawView    hall-draw-view.js      a finished drawing large, its replay, flower, report; and my book of drawings; css/hall-draw-view.css
+//   Hall.drawView    hall-draw-view.js      a finished drawing large, flower, report; and my book of drawings; css/hall-draw-view.css
 //   Hall.drawData    hall-draw-data.js      every RPC of supabase/updates/0142_drawings.sql, what this browser remembers, and its double for ?mock
 //   Hall.drawRoom    hall-draw-room.js      in 3D: the gallery's room, its little house in the village, the drawings on an atelier's walls,
 //                                           what stands on the easel
@@ -17,8 +17,9 @@
 //   (admin)          admin-drawings.js      reported drawings: looking, hiding, putting back, on the "reports" tab
 //
 // WHAT A DRAWING IS. Never a picture file: the STROKES, in the order in which they were drawn. Every browser draws them again. So no photo
-// and nobody else's picture can be brought in; it is small (about 20 KB); and it can be played back. There is no import, no text tool,
-// no title and no words to write: what one sees under it is who drew it and when.
+// and nobody else's picture can be brought in; and it is small (about 20 KB). There is no import, no text tool,
+// no title and no words to write: what one sees under it is who drew it and when. The eraser is a stroke like the others: what it took away
+// is still among them, though no screen shows it.
 //   status  'draft'   on the easel; changes with every save. One per member. Seen by nobody else, ever: not by visitors, not in 3D by others
 //           'done'    finished. Its strokes NEVER change again, so what has been looked at by an admin stays what it was, and what a browser
 //                     has drawn once it may keep for good. "Go on with it" makes a new draft out of a copy
@@ -51,8 +52,6 @@
 //   .read(ink) -> Promise<strokes | null>
 //   .paint(ink, size, { signal, budget }) -> Promise<canvas | null | LATER>      budget: ms; LATER (truthy): not done yet, ask again to go on with it
 //       all of it; gives way every 8 ms or so, a slow phone keeps moving
-//   .play(canvas, strokes, { seconds, onEnd, onPart }) -> { pause(), go(), skip(), stop(), on }     the replay: 6 … 20 s by how much there
-//        is, pauses between strokes shortened; with reduced motion the finished drawing at once
 // Hall.drawPad.create({ mount, sound, say, reduced }) -> pad
 //   .open({ strokes, palette, title, onSave(strokes, { leaving }) -> Promise<bool>, onDone(strokes) -> Promise<bool>, onClose }) · .close() -> Promise · .isOpen
 //   · .back() -> true when Back was meant for something inside (a tray that is open)
@@ -63,7 +62,7 @@
 //     touch-action: none. Every stroke is kept in this browser at once (drawData.keepDraft), so a call, a swipe away or a crash costs nothing.
 //     The sheet never leaves the screen; the drawing surface is as large as can be: 390 × 844 in portrait as well as 844 × 390
 // Hall.drawView.create({ mount, sound, say, reduced }) -> view
-//   .open(drawing, { list, acts: [{ key, icon, label, run }], onClose }) · .play() · .close() · .isOpen        ‹ › through list
+//   .open(drawing, { list, acts: [{ key, icon, label, run }], onClose }) · .close() · .isOpen        ‹ › through list
 //   .book({ mine: Mine, acts(drawing) -> […], onNew, onClose })        my drawings: the draft first, then finished ones, newest first
 // Hall.drawRoom
 //   .plan(room) -> p                              the gallery's ground plan, for world.plan: pure numbers, the same for everybody: SLOTS places
