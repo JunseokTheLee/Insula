@@ -22,9 +22,9 @@
   const P = H.drawPlan; if (!P) return;
   const { SIDE, TOOLS, WIDTHS, BASE } = P, { min, max, hypot, round, floor, ceil, abs, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const NEAR = 8, STEPS = 50, WAIT = 240, STIR = 4;            // enlarged at most; steps back; ms a finger that stands still waits; css px that count as moving
-  const SLIP = 80, LATE = 300, SHORT = 26;                      // ms within which a second finger always makes a pinch of it; until then only if the line is no longer than that many css px
+  const SLIP = 80, LATE = 300, SHORT = 26, STILL = 800;                      // ms within which a second finger always makes a pinch of it; until then only if the line is no longer than that many css px; a finger that has only stood there
   const SPARE = 400, STEP = 1.6, SKIM = 14, PALM = 30000;                    // points of a stroke that the ink may add by itself (it makes two of a long step); css px between two points; so far outside the paper still counts as its edge; ms that fingers do not draw after a pen has
-  const PIECES = 36e6, MOST = 2048, KEY = 'weavo.draw.pad';     // bytes one canvas may use for undoing; the largest sheet in pixels
+  const PIECES = 30e6, MOST = 2048, MANY = 2.4e6, KEY = 'weavo.draw.pad';     // bytes one canvas may use for undoing; the largest sheet in pixels; no more of them on the glass
   const now = () => performance.now(), wait = ms => new Promise(done => setTimeout(done, ms)), hexOf = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), hi = name => `<span class="hi hi-${name}" aria-hidden="true"></span>`;
 
@@ -133,13 +133,13 @@
     function zoomAt(z, x, y) { z = clamp(z, 1, NEAR); const k = z / view.z; view.x = x - (x - view.x) * k; view.y = y - (y - view.y) * k; view.z = z; moved(); if (z > 1.1) learnt(); }
     function moved() { settle(); dull(); place(); sharpen(); }
     // The glass: away at once when anything moves, back when it has been painted for the place where the sheet has come to rest.
-    function dull() { lensTurn++; clearTimeout(lensTimer); glass.classList.remove('on'); if (lens) { lens.dispose(); lens = null; } }
+    function dull() { lensTurn++; clearTimeout(lensTimer); if (open && base && base.ready) catchUp(base); glass.classList.remove('on'); if (lens) { lens.dispose(); lens = null; } }
     function sharpen(ms = 170) { clearTimeout(lensTimer); if (!open || !base || view.z * room.s * room.d * SIDE < base.w * 1.12) return; lensTimer = setTimeout(makeLens, ms); }
     async function makeLens() {
-      if (!open || !base) return; if (live || pinch || busy) { sharpen(); return; } const mark = ++lensTurn, s = scale(), d = room.d, w = round(room.w * d), h = round(room.h * d); view.x = round(view.x * d) / d; view.y = round(view.y * d) / d; place();
+      if (!open || !base || lens) return; if (live || pinch || busy) { sharpen(); return; } const mark = ++lensTurn, s = scale(), d = min(room.d, Math.sqrt(MANY / (room.w * room.h))), w = round(room.w * d), h = round(room.h * d); view.x = round(view.x * d) / d; view.y = round(view.y * d) / d; place();
       const mine = surface(Ink, pane, w, h, { x: -view.x / s, y: -view.y / s, k: s * d }); if (!mine.sharp) { mine.dispose(); return; } lens = mine;
       const x0 = max(0, view.x), y0 = max(0, view.y), x1 = min(room.w, view.x + SIDE * s), y1 = min(room.h, view.y + SIDE * s); Object.assign(glass.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' }); pane.style.transform = `translate3d(${-x0}px,${-y0}px,0)`;
-      const ok = await mine.paint(strokes, async () => { do await breath(); while (live && mark === lensTurn); }, 6).catch(e => { console.error('hall draw pad error:', e); return false; }); if (!ok || mark !== lensTurn) return; glass.classList.add('on');
+      const ok = await mine.paint(strokes, async () => { do await breath(); while (live && mark === lensTurn); }, 6).catch(e => { console.error('hall draw pad error:', e); return false; }); if (mark !== lensTurn) return; if (!ok) { mine.dispose(); lens = null; return; } glass.classList.add('on');
     }
     // The ink makes its paper when it is first needed: now, not under the first line.
     function warm(f) { eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); f.front.begin({ tool: pen.tool, color: [0, 0, 0], width: 4, points: [] }); f.front.cancel(); }
@@ -181,7 +181,7 @@
       if (L.tool !== 'eraser' && !used().has(color) && used().size >= P.COLORS_MAX - 1) { L.dead = true; pass(tr('drawPadManyColors')); return false; }
       const on = lens && lens.ready && glass.classList.contains('on') ? lens : base; catchUp(on); L.on = on; L.s = { tool: L.tool, color: rgbOf(color), width: WIDTHS[L.tool][pen.width[L.tool]], points: [] }; L.more = []; L.begun = false; return true;
     }
-    const push = L => { if (!L.s || !L.more.length) return; const f = L.on.front; if (!L.begun) { f.n = strokes.length; f.begin(L.s); L.begun = true; } f.more(L.more); L.more = []; };
+    const push = L => { if (!L.s || !L.more.length) return; const f = L.on.front; if (!L.begun) { f.n = strokes.length; f.begin({ ...L.s, points: [] }); L.begun = true; } f.more(L.more); L.more = []; };
     function endPart(L) { if (!L.s) return; push(L); const on = L.on; L.s = null; if (!L.begun) return; const s = on.front.end(); if (!s) return; L.parts++; const i = strokes.length; strokes.push(s); points += s.points.length; ahead = []; on.seal(i); changed(); if (++drawn === 4 && !hinted) { hinted = true; seen(); words(); } }
     function used() { if (used.at !== rev) { used.at = rev; used.set = new Set(strokes.filter(s => s.tool !== 'eraser').map(s => hexOf(s.color))); } return used.set; }
     function letGo(keep) {
@@ -190,7 +190,7 @@
     }
     // What has been begun was not meant: the pixels come back, as if nothing had been there.
     function undoLive(L) { if (L.s && L.begun) L.on.front.cancel(); L.s = null; while (L.parts-- > 0) step(-1, true); }
-    const slipped = L => { const age = now() - L.at; return L.wait || age < SLIP || (age < LATE && L.far < SHORT); };
+    const slipped = L => { const age = now() - L.at; return L.wait || age < SLIP || (age < LATE && L.far < SHORT) || (age < STILL && L.far < STIR); };
 
     function tick() {
       raf = 0; if (!open) return; const t0 = now(), fed = queue.length;
@@ -215,7 +215,7 @@
 
     // ==================== back and forth ====================
     const canUndo = () => strokes.length > 0 && ahead.length < STEPS;
-    function changed() { rev++; rows(); tellFull(); idle(); }
+    function changed() { rev++; rows(); tellFull(); idle(); if (rev - keptRev > 5) setTimeout(() => { if (open && rev - keptRev > 5) keep(); }, 0); }      // (somebody who hatches quickly leaves no pause)
     // The other canvas gets what the one under the finger has had; what has been drawn is kept in this browser. All of it while no finger is down.
     function catchUp(f) { while (f.done < strokes.length) f.lay(strokes, 1e9); }
     let idleTimer = 0; function idle(ms = 60) { clearTimeout(idleTimer); idleTimer = setTimeout(rest, ms); }
@@ -237,7 +237,7 @@
     const swatch = (c, name) => `<button type="button" class="halldr-color" data-color="${c}" style="--c:${c}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}" aria-pressed="false"></button>`;
     function colours() {
       const extra = [...used()].filter(c => !BASE.includes(c) && !gathered.includes(c)), mine = [...gathered, ...extra]; $('.halldr-colors.base').innerHTML = BASE.map((c, i) => swatch(c, names[i] || c)).join(''); $('.halldr-colors.mine').innerHTML = mine.map((c, i) => swatch(c, tr('drawPadGatheredOne', { n: i + 1 }))).join('');
-      if (!BASE.includes(pen.color) && !mine.includes(pen.color)) pen.color = BASE[0]; swapBtn.hidden = !mine.length; if (!mine.length) pen.mine = false; el.classList.toggle('has-mine', !!mine.length);
+      if (!BASE.includes(pen.color) && !mine.includes(pen.color)) pen.color = BASE[0]; swapBtn.hidden = !mine.length; pen.mine = mine.includes(pen.color); el.classList.toggle('has-mine', !!mine.length);
     }
     function rows() {
       for (const b of el.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === pen.tool)); for (const b of el.querySelectorAll('[data-width]')) b.setAttribute('aria-pressed', String(+b.dataset.width === pen.width[pen.tool]));
@@ -286,7 +286,7 @@
 
     // ==================== keys ====================
     function key(e) {
-      if (!open || locked && !card.classList.contains('on')) return; if (document.querySelector('.modal-overlay.open')) return; const c = e.ctrlKey || e.metaKey;
+      if (!open || document.querySelector('.modal-overlay.open')) return; if (locked && !card.classList.contains('on')) { e.stopPropagation(); return; } const c = e.ctrlKey || e.metaKey;
       if (e.type === 'keyup') { if (e.code === 'Space') spaceOn = false; e.stopPropagation(); return; } e.stopPropagation(); if (e.code === 'Tab') { trap(e); return; } if (e.code === 'Escape') { e.preventDefault(); if (!pad.back()) leave(); return; } if (card.classList.contains('on')) return;
       if (c && e.code === 'KeyZ') { e.preventDefault(); step(e.shiftKey ? 1 : -1); return; } if (c && e.code === 'KeyY') { e.preventDefault(); step(1); return; } if (c || e.altKey) return;
       const on = e.target.closest && e.target.closest('button'); if (e.code === 'Space' && !on) { spaceOn = true; e.preventDefault(); return; } const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) tool(TOOLS[n[1] - 1]); else if (e.code === 'BracketLeft') width(pen.width[pen.tool] - 1); else if (e.code === 'BracketRight') width(pen.width[pen.tool] + 1);
@@ -312,7 +312,7 @@
       if (!open || locked || doneBtn.disabled) return; letGo(true); if (!o.onDone) return; lock(true); const mark1 = turn, late = slow(); if (keptRev !== rev) keep(); let ok = false; try { ok = (await o.onDone(strokes.slice())) === true; } catch (e) { console.error('hall draw pad error:', e); } clearTimeout(late); if (mark1 !== turn) return; hideCard(); lock(false); if (ok) { savedRev = rev; shut(); } else el.focus({ preventScroll: true });
     }
     function shut() {
-      if (!open) return; turn++; open = false; clearTimeout(idleTimer); clearTimeout(passTimer); passing = null; letGo(true); dull(); hideCard(); lock(false); busy = 0; el.hidden = true; document.documentElement.classList.remove('drawing'); watch.disconnect(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
+      if (!open) return; turn++; open = false; clearTimeout(idleTimer); clearTimeout(passTimer); passing = null; letGo(true); dull(); hideCard(); lock(false); busy = 0; el.removeAttribute('aria-busy'); el.hidden = true; document.documentElement.classList.remove('drawing'); watch.disconnect(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
       if (base) { base.dispose(); base = null; } paper.width = paper.height = pane.width = pane.height = 1; const done = o; o = null; fingers.clear(); pinch = drag = null; if (before && before.isConnected) before.focus({ preventScroll: true }); before = null; strokes = []; ahead = []; if (done && done.onClose) try { done.onClose(); } catch (e) { console.error('hall draw pad error:', e); }
     }
     const watch = new ResizeObserver(() => layout());
