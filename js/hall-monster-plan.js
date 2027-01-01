@@ -33,6 +33,27 @@
 // need(n) for n fighters (whoever has hit LEAST times: one who tries it once and goes leaves nobody more to do): the database counts; the formula is here for the mock and the words.
 // HELPERS   fewer than three fighters: the village's people come and shoot, too: 3 - n of them. They are for company: what they hit is not counted (need is low enough for one alone).
 //
+// ==================== in the garden, and from there into the hall ====================        (2027-01-02, by the site owner's wish)
+// An appearance with village 0 comes to the garden all of us share (zone 1) instead of a village: monsterGarden per cent of them (site option, 50), by the DATABASE, never while a round of the water fight is on there.
+// It is the same fight, with the same need, helpers, ink, small ones and prize. What is another:
+//   gather … INTO          it hops about the garden. INTO = gather + 0.4 of the rest of its time. Three easels stand in the garden as on the green of a village: waterPlan.EASELS, those of the water fight
+//   INTO                   it leaps to the door of the hall (gardenPlan.GATES.hall), makes itself thin and is through it: IN seconds, in which it cannot be hit
+//   INTO + IN … total      it is in the FIRST MAIN ROOM (room 'main-0'), comes in by that room's door to the garden and hops about between the walls. There are no easels: whoever stands before any picture on a wall, or a stall,
+//                          for rules.soak seconds fills up there, and again and again as long as they stay, as at an easel. Everybody in the garden is told, with a button to follow; walking through the door does as well, and THE PISTOL STAYS IN ONE'S HAND
+//   won                    wherever it is then. In the hall the tiny one runs out by the garden door. No rainbow in there; in the garden there is one
+//   lost                   it laughs and is off by the garden door, or into the sea. NO PENALTY: the garden and the hall never turn grey, have no stains and nothing broken. The card says so kindly
+//   where(event, rules, age) → { room: 'village:N' | 'garden' | 'hall', in: 0…1 while it goes through the door }       the same for everybody, from its age alone
+// PLACES. What was fixed for a village is a place now: place(event, rules, age, hall) → { key: 'village' | 'garden' | 'hall', STOPS, NEXT, EASELS, SEA | null, SHORE, W, D, from: [x, z, y] where it comes in, low: bool a ceiling, so lower leaps, clear(a, b) }
+//   garden: STOPS such that R round each there is no plot, pad, bench, post, shop, basket or easel, each within HOP of another; also the door's own. Chosen once and written down, measured against gardenPlan
+//   hall:   hallStops(plan) works them out from the ground plan of main-0 (js/hall-world.js plan: the same for everybody), with R to walls, benches, pots, stalls and doors, and 1.6 m clear before every picture where there is room for it. At least four; what cannot be placed there stays away from it
+//   way(event, rules, hall) and at(list, age) as before, with the room each leg is in: at(…).room. For a village both give the very same numbers as they did
+// IN THE HALL paint never touches a picture, a frame or a wall: what misses falls on the floor and is gone after some seconds; a shot ends at the wall. Who has no pistol and looks at pictures is not aimed at, as ever, and it keeps 1.6 m away from whoever stands still before one.
+// The pistols are allowed in main-0 only as long as it is there. In all other rooms, and for the water fight, the hall stays as it was.
+//
+// WHO MAKES WHAT OF THIS   plan and game (K) · what is seen in the garden and the hall: js/hall-monster-show.js, -body.js (A) · easels in the garden, and the water fight's: js/hall-monster-land.js, js/hall-water*.js (E) · words, banner "따라 들어가기", cards: js/hall-monster-ui.js, i18n (C) ·
+//   the database 0147, its data file, the mock, the push's and the bell's words, the option and the admin's figures (D) · js/hall-monster.js, js/hall.js (main session)
+// TRYING IT OUT   &monster&at=garden it has just landed in the garden · &at=hall it has just come into the hall (with room=main) · &at=door ten seconds before it goes in
+//
 // ==================== the grey village (the penalty) ====================
 // Lost: from that moment on, for monsterGreyHours (24), houses, grass, paths, plants, fences and gifts of THAT village have lost their colour: pale, soft, washed out, still light: not
 // dark, not frightening. Dolls, cats, the sky, the sea and the pictures on the easels keep theirs. STAINS (20) large blots of ink lie about. Meanwhile the FRUITS of plants in that village's yards cannot
