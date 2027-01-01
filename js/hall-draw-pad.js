@@ -22,7 +22,10 @@
 "use strict";
 (function (H) {
   const P = H.drawPlan; if (!P) return;
-  const { SIDE, TOOLS, WIDTHS, BASE } = P, { min, max, hypot, round, floor, ceil, abs, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const { SIDE, WIDTHS, BASE } = P, { min, max, hypot, round, floor, ceil, abs, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  // As they lie there, and as the keys 1 … 6 take them: what rubs out comes last. P.TOOLS has the order of the numbers that are stored.
+  // (can: the moment a new version goes out, an older file with the strokes may have come along that does not know the last tool yet.)
+  const can = t => t !== 'pastel' || !!(H.drawInk && H.drawInk.knows && H.drawInk.knows(t)), TOOLS = [...P.TOOLS.filter(t => t !== 'eraser' && can(t)), 'eraser'];
   const NEAR = 8, STEPS = 50, WAIT = 240, STIR = 4;            // enlarged at most; steps back; ms a finger that stands still waits; css px that count as moving
   const SLIP = 80, LATE = 300, SHORT = 26, STILL = 800;                      // ms within which a second finger always makes a pinch of it; until then only if the line is no longer than that many css px; a finger that has only stood there
   const SPARE = 400, STEP = 1.6, SKIM = 14, PALM = 30000, PATIENCE = 6000;                    // points of a stroke that the ink may add by itself (it makes two of a long step); css px between two points; so far outside the paper still counts as its edge; ms that fingers do not draw after a pen has; ms one waits for the net before there is a way out
@@ -98,7 +101,7 @@
     let open = false, o = null, before = null, strokes = [], ahead = [], rev = 0, savedRev = 0, keptRev = 0, locked = false, busy = 0, turn = 0;      // ahead: undone, the next one last; rev: which state of the drawing this is
     let base = null, lens = null, lensTurn = 0, lensTimer = 0, heavy = Infinity;       // heavy: lines so many pixels wide are more than this phone can draw on the glass in time
     const room = { w: 0, h: 0, left: 0, top: 0, s: 0.3, d: 1 }, view = { z: 1, x: 0, y: 0 };         // s: css px per unit when not enlarged; d: pixels per css px. view: how much larger, and where the sheet's corner is on the stage
-    const pen = { tool: 'pencil', width: { pencil: 1, brush: 1, water: 1, crayon: 1, eraser: 1 }, color: BASE[0], last: 'pencil', mine: false }; let gathered = [];
+    const pen = { tool: 'pencil', width: Object.fromEntries(TOOLS.map(t => [t, 1])), color: BASE[0], last: 'pencil', mine: false }; let gathered = [];
     try { const k = JSON.parse(localStorage.getItem(KEY) || '{}'); if (TOOLS.includes(k.tool) && k.tool !== 'eraser') pen.tool = pen.last = k.tool; for (const t of TOOLS) if ([0, 1, 2].includes((k.width || {})[t])) pen.width[t] = k.width[t]; if (isHex(k.color)) pen.color = k.color.toLowerCase(); } catch (e) { /* as new */ }
     const remember = () => { try { localStorage.setItem(KEY, JSON.stringify({ tool: pen.last, width: pen.width, color: pen.color })); } catch (e) { /* not kept */ } };
     const scale = () => room.s * view.z, unit = (x, y) => [(x - view.x) / scale(), (y - view.y) / scale()], widthOf = () => WIDTHS[pen.tool][pen.width[pen.tool]];
@@ -247,9 +250,7 @@
       for (const b of el.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed', String(b.dataset.color === pen.color && pen.tool !== 'eraser')); el.style.setProperty('--ink', pen.tool === 'eraser' ? 'var(--h-stitch)' : pen.color); el.classList.toggle('mine', pen.mine);
       swapBtn.innerHTML = `${hi(pen.mine ? 'palette' : 'drop')}${escapeHtml(tr(pen.mine ? 'drawPadBase' : 'drawPadGathered'))}`; undoBtn.disabled = !canUndo() || !!busy; redoBtn.disabled = !ahead.length || !!busy; doneBtn.disabled = !strokes.some(s => s.tool !== 'eraser') || !!busy; paper.setAttribute('aria-label', tr('drawPadSheet', { n: strokes.length }));
     }
-    function tool(t) { if (!TOOLS.includes(t)) return; pen.tool = t; if (t !== 'eraser') pen.last = t; else rubbing(); remember(); rows(); }
-    // Said once in this browser: what is rubbed out is there when the drawing is played back.
-    function rubbing() { try { if (localStorage.getItem(KEY + '.rub')) return; localStorage.setItem(KEY + '.rub', '1'); } catch (e) { if (rubbing.said) return; } rubbing.said = true; pass(tr('drawPadRub'), 6000); }
+    function tool(t) { if (!TOOLS.includes(t)) return; pen.tool = t; if (t !== 'eraser') pen.last = t; remember(); rows(); }
     function width(i) { pen.width[pen.tool] = clamp(i, 0, 2); remember(); rows(); }
     function color(c) { pen.color = c; if (pen.tool === 'eraser') pen.tool = pen.last; remember(); rows(); }
     el.addEventListener('click', e => {
@@ -294,7 +295,7 @@
       if (!open || document.querySelector('.modal-overlay.open')) return; if (locked && !card.classList.contains('on')) { e.stopPropagation(); return; } const c = e.ctrlKey || e.metaKey;
       if (e.type === 'keyup') { if (e.code === 'Space') spaceOn = false; e.stopPropagation(); return; } e.stopPropagation(); if (e.code === 'Tab') { trap(e); return; } if (e.code === 'Escape') { e.preventDefault(); if (hung) shut(); else if (!pad.back()) leave(); return; } if (card.classList.contains('on')) return;
       if (c && e.code === 'KeyZ') { e.preventDefault(); step(e.shiftKey ? 1 : -1); return; } if (c && e.code === 'KeyY') { e.preventDefault(); step(1); return; } if (c || e.altKey) return;
-      const on = e.target.closest && e.target.closest('button'); if (e.code === 'Space' && !on) { spaceOn = true; e.preventDefault(); return; } const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) tool(TOOLS[n[1] - 1]); else if (e.code === 'BracketLeft') width(pen.width[pen.tool] - 1); else if (e.code === 'BracketRight') width(pen.width[pen.tool] + 1);
+      const on = e.target.closest && e.target.closest('button'); if (e.code === 'Space' && !on) { spaceOn = true; e.preventDefault(); return; } const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n && TOOLS[n[1] - 1]) tool(TOOLS[n[1] - 1]); else if (e.code === 'BracketLeft') width(pen.width[pen.tool] - 1); else if (e.code === 'BracketRight') width(pen.width[pen.tool] + 1);
       else if (e.key === '+' || e.key === '=') zoomAt(view.z * 1.4, room.w / 2, room.h / 2); else if (e.key === '-') zoomAt(view.z / 1.4, room.w / 2, room.h / 2); else if (e.key === '0') { view.z = 1; moved(); } else return; e.preventDefault();
     }
     function trap(e) { const on = card.classList.contains('on'), l = [...(on ? card : el).querySelectorAll('button')].filter(b => !b.disabled && b.tabIndex >= 0 && b.getClientRects().length && (on || !card.contains(b))); if (!l.length) return; const i = l.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? l.length - 1 : -1) : i < 0 || i === l.length - 1 ? 0 : -1; if (to >= 0) { e.preventDefault(); l[to].focus(); } }

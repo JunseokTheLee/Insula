@@ -129,8 +129,21 @@
       for (let i = 0; i < 40; i++) dot(any(['brush', 'crayon']), any(all), near(16, 52), near(50, 974), near(50, 974), near(8, 15)); line('pencil', INK, 9, Array.from({ length: 24 }, (_, k) => [90 + k * 37, 512 + Math.sin(k * 1.4) * near(50, 190)])); line('eraser', '#000000', 40, [[near(200, 400), 200], [near(480, 620), 420], [near(300, 760), 760]]);
     },
   ];
+  // In soft pastel. They have numbers of their own below 0 (-1, -2, -3 …): whatever the others look like stays as it is.
+  const PASTELS = [
+    function dusk({ near, line, ring, fill, dot, any }) {
+      const P1 = 'pastel', sun = near(260, 760); [['#4f9fd8', 50, 190], ['#9a7fd1', 190, 310], ['#f29fc0', 310, 420], ['#ffb84d', 420, 540]].forEach(([c, a, b]) => fill(P1, c, 110, [[10, a - 20], [1014, a - 20], [1014, b + 50], [10, b + 50]], { lean: near(-0.05, 0.05), gap: 0.52 }));
+      fill(P1, '#ffdf6b', 54, ring(sun, 440, 58), { inset: 0.5 }); dot(P1, '#fff7ea', 54, sun, 440); for (let i = 0; i < 3; i++) { const x = near(120, 860), y = near(110, 260); for (const [a, b, w] of [[-60, 14, 54], [4, -8, 110], [62, 12, 54]]) line(P1, '#fff7ea', w, [[x + a - 16, y + b], [x + a + 16, y + b + 2]]); }
+      fill(P1, '#3e5fae', 54, [[10, 590], [1014, 590], [1014, 720], [10, 720]], { lean: 0 }); for (let i = 0; i < 4; i++) line(P1, '#ffdf6b', 24, [[sun - 60 + i * 12, 612 + i * 26], [sun + 60 - i * 12, 613 + i * 26]]); fill(P1, '#3f9468', 110, [[10, 730], [1014, 700], [1014, 1014], [10, 1014]], { lean: 0.05 }); fill(P1, '#8cc26a', 54, [[10, 730], [1014, 704], [1014, 780], [10, 800]], { lean: 0.05 });
+      for (let i = 0; i < 9; i++) { const x = 80 + i * 106 + near(-16, 16), y = near(800, 930), c = any([...warm, '#fff7ea']); line('pencil', '#3f9468', 7, [[x + 4, y + 76], [x, y]]); for (let k = 0; k < 6; k++) { const a = k * 1.047 + i; line(P1, c, 24, [[x + Math.cos(a) * 9, y + Math.sin(a) * 9], [x + Math.cos(a) * 25, y + Math.sin(a) * 25]]); } dot(P1, '#ffdf6b', 24, x, y); }
+    },
+    function pears({ near, line, ring, fill, dot, any }) {
+      const P1 = 'pastel'; fill(P1, any(['#3e5fae', '#9a7fd1', '#3f9468']), 110, [[10, 10], [1014, 10], [1014, 690], [10, 690]], { lean: near(-0.6, -0.3), gap: 0.5 }); fill(P1, '#c98d5e', 110, [[10, 660], [1014, 660], [1014, 1014], [10, 1014]], { lean: 0, gap: 0.5 });
+      for (const [x, s] of [[near(290, 340), 1], [near(660, 730), 0.86]]) { const c = any(['#ffdf6b', '#8cc26a', '#ffb84d']); fill(P1, '#8a6a52', 54, ring(x + 24, 812, 190 * s, 32), { lean: 0 }); for (let k = 0; k < 2; k++) { fill(P1, c, 54, ring(x, 690, 150 * s, 130 * s), { lean: near(-1, 1) }); fill(P1, c, 54, ring(x, 540, 84 * s, 110 * s), { lean: near(-1, 1) }); } fill(P1, '#f58a6b', 54, ring(x + 74 * s, 716, 52 * s, 84 * s)); line(P1, '#fff7ea', 24, [[x - 70 * s, 610], [x - 92 * s, 670], [x - 84 * s, 720]]); line('crayon', '#8a6a52', 14, [[x, 446], [x + 8, 400], [x + 30, 366]]); }
+    },
+  ];
   // The nth made-up drawing: always the same one.
-  function picture(n) { const h = hand(H.util.rng(7000 + n * 131)), i = ((n % PICTURES.length) + PICTURES.length) % PICTURES.length; PICTURES[i](h); return h.out.slice(0, P.STROKES); }
+  function picture(n) { if (n < 0) { const h = hand(H.util.rng(9000 - n * 131)); PASTELS[(-n - 1) % PASTELS.length](h); return h.out.slice(0, P.STROKES); } const h = hand(H.util.rng(7000 + n * 131)), i = ((n % PICTURES.length) + PICTURES.length) % PICTURES.length; PICTURES[i](h); return h.out.slice(0, P.STROKES); }
   // Begun and not finished.
   const begun = n => { const s = picture(n); return s.slice(0, Math.ceil(s.length * 0.45)); };
   // A sheet that is as full as that: lines over lines.
@@ -161,6 +174,7 @@
     const gallery = many('gallery', 18), count = params.has('drawfull') ? most() : many('draw', 6), home = myId(), ownShown = home && !blocked ? Math.min(params.has('drawfull') ? settings.drawShow : 2, count, gallery) : 0;
     for (const [i, id] of OTHERS.entries()) for (let k = 0; k < (i % 3) + 1; k++) { const side = ['n', 'w', 'e'][(i + k) % 3]; add(id, 40 + i * 5 + k, { ago: 300 - i, hung: { wall: side, u: 0.9 + k * 1.2, y: 1.55, size: P.SIZES[(i + k) % 3] } }); }
     for (let i = 0; i < gallery - ownShown; i++) add(OTHERS[i % OTHERS.length], 100 + i, { ago: 200 - i, slot: free() });
+    for (let i = 1; i <= many('pastel', params.has('pastel') ? 2 : 0); i++) { add(OTHERS[i % OTHERS.length], -i, { ago: 1, slot: free() }); if (home) add(home, -i, { ago: 1 }); }
     if (home) { for (let i = 0; i < count; i++) add(home, i, { ago: (count - i) * 20 }); const l = mine(); l.slice(-ownShown - 1).slice(0, ownShown).forEach(d => { d.slot = free(); }); l.slice(0, Math.min(2, Math.max(0, count - 1))).forEach((d, i) => { d.hung = { wall: 'nw'[i], u: [1.1, 1.4][i], y: 1.5, size: P.SIZES[i] }; }); if (params.has('drawhidden') && l.length) { const d = l[l.length - 1]; d.hidden = true; if (params.get('drawhidden') === 'stays') d.stays = true; else { d.slot = d.slot || free(); d.since = Date.now(); } } }
 
     const inkOf = async d => { if (!inks.has(d.id)) inks.set(d.id, await pack(picture(d.n))); return inks.get(d.id); };

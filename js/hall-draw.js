@@ -43,7 +43,7 @@
   const LATE = 2500;                // ms the way into the gallery waits for what hangs there
   const AGAIN = [8, 20, 60];        // seconds until that is asked for again after having failed
   const COLORS = 'weavo.draw.colors';   // those out of the pictures I have stood before, the newest first: paint is poured out, the palette keeps it
-  const TOLD = 'weavo.draw.told2.';  // + 'show.' or 'hang.' and my id: who will see it, and that they see how it came about, has been said
+  const TOLD = 'weavo.draw.told2.';  // + 'show.' or 'hang.' and my id: who will see it has been said
   const HUNG = 0.9;                 // metres, a frame on my wall at first
   const PIC = 512;                  // pixels of what stands on the easel
   const WHY = { sexual: 'drawWhySexual', hate: 'drawWhyHate', violence: 'drawWhyViolence', private: 'drawWhyPrivate', copied: 'drawWhyCopied', other: 'drawWhyOther' };
@@ -81,9 +81,9 @@
 
     // ==================== coming in ====================
     function enter(next) {
-      leave(); room = next; here = next.kind === 'gallery' ? next.n : 0; den = next.kind === 'atelier' ? next : null; if (here) { const asked = coming || ask(here); coming = null; hangs(asked); } else if (den) walls();
+      leave(); room = next; here = next.kind === 'gallery' ? next.n : 0; den = next.kind === 'atelier' ? next : null; tip.el.hidden = !(den && den.mine); if (here) { const asked = coming || ask(here); coming = null; hangs(asked); } else if (den) walls();
     }
-    function leave() { turn++; here = 0; den = null; room = null; list = []; seen = false; failed = 0; land = state = null; near = nearEasel = null; clearTimeout(retry); if (up) { up = ''; for (const k in bs) h.hide(bs[k], true); } if (pad && pad.isOpen) shut(); if (view && view.isOpen) view.close(); if (card.open) closeCard(null); }
+    function leave() { turn++; here = 0; den = null; room = null; list = []; seen = false; failed = 0; land = state = null; near = nearEasel = null; clearTimeout(retry); if (up) { up = ''; for (const k in bs) h.hide(bs[k], true); } explain(false); if (pad && pad.isOpen) shut(); if (view && view.isOpen) view.close(); if (card.open) closeCard(null); }
     async function hangs(asked) {
       const it = turn, r = await asked; if (it !== turn) return;
       if (!r.ok) { const s = AGAIN[failed++]; if (s) retry = setTimeout(() => { if (it === turn) hangs(ask(here, true)); }, s * 1000); else say(tr('drawGalleryFailed'), 6); return; }
@@ -167,6 +167,7 @@
 
     // had: the database has a draft · mineOnly: what lies here it does not have yet · copy: of a finished one, and none of it is mine to lose
     function begin(strokes, by, { had, mineOnly, copy }) {
+      tip.skip = true; explain(false);
       const one = session = { by, saving: Promise.resolve(true), draft: null, had, strokes, copy: !!copy, empty: !strokes.length || copy, done: null, last: null, since: true, over: false };
       h.putAway(); say('', 0); if (nearEasel) m.face = H.util.heading(m.x, m.z, nearEasel.x, nearEasel.z);
       h.cover(); if (card.open) closeCard(null); const was = view && view.isOpen;
@@ -290,12 +291,11 @@
     function gather(colors) { const l = [...new Set([...colors, ...remembered()])].slice(0, P.GATHERED); try { localStorage.setItem(COLORS, JSON.stringify(l)); } catch (e) { /* private mode */ } }
     const palette = () => [...new Set([...h.colors().slice(0, 4), ...remembered(), ...h.colors()].filter(c => HEX.test(c)))].slice(0, P.GATHERED);
 
-    // Said once, before the first: who will see it, that it has to be mine, and that the replay shows what the eraser has taken away,
-    // too. Whoever has heard that of the gallery need not hear it again of their walls.
+    // Said once, before the first: who will see it, and that it has to be mine. Whoever has heard that of the gallery need not hear it again of their walls.
     const ups = new Set(), told = k => { const key = `${k}.${me.id}`; try { return ups.has(key) || !!localStorage.getItem(TOLD + key); } catch (e) { return ups.has(key); } };
     async function agreed(kind, d) {
       const by = me.id, show = kind === 'show'; if (told('show') || (!show && told('hang'))) return true;
-      const yes = await choose({ title: tr(show ? 'drawShowAsk' : 'drawHangAsk'), text: show ? tr('drawShowAskText', { name: H.data.myName() }) : tr('drawHangAskText'), note: [...(show ? [['pencil', tr('drawShowOwn')]] : []), ['eye', tr(show ? 'drawShowReplay' : 'drawHangReplay')]], pic: await copyOf(d), list: [{ id: 'yes', icon: show ? 'gallery' : 'home', text: tr(show ? 'drawShowYes' : 'drawHangYes'), main: true }, { id: 'no', text: tr('drawShowNo') }] });
+      const yes = await choose({ title: tr(show ? 'drawShowAsk' : 'drawHangAsk'), text: show ? tr('drawShowAskText', { name: H.data.myName() }) : tr('drawHangAskText'), note: show ? [['pencil', tr('drawShowOwn')]] : [], pic: await copyOf(d), list: [{ id: 'yes', icon: show ? 'gallery' : 'home', text: tr(show ? 'drawShowYes' : 'drawHangYes'), main: true }, { id: 'no', text: tr('drawShowNo') }] });
       if (yes !== 'yes' || me.id !== by) return false; const key = `${kind}.${by}`; ups.add(key); try { localStorage.setItem(TOLD + key, '1'); } catch (e) { /* once per visit, then */ } return true;
     }
     async function exhibit(d) {
@@ -410,15 +410,28 @@
       if (nearEasel) return tr(own && own.r.draft ? 'drawHintEaselOld' : 'drawHintEasel'); if (!here && !near) return null; if (near) return tr('drawHintNear');
       return seen && !list.length ? tr(h.member() ? 'drawHintEmpty' : 'drawHintEmptyGuest') : tr('drawHintGallery');
     }
+    // What the easel is for, in words, for as long as its button is there: the line below (hint) makes way for the buttons, so nobody ever read it. It lies under the
+    // name of the room, where it is over neither my doll nor the easel. Whoever has drawn before reads it three more times and knows it then; who has just had the sheet open need not be told again on this visit.
+    const TIPS = 'weavo.draw.tips', tip = { el: make('div', 'halldr-tip'), on: false, title: make('b'), text: make('span') }; tip.el.setAttribute('role', 'status'); tip.el.hidden = true; { const words = make('p'); words.append(tip.title, tip.text); tip.el.append(icon('palette'), words); } mount.append(tip.el);
+    const tipsRead = () => { try { return Number(localStorage.getItem(TIPS)) || 0; } catch (e) { return tip.read || 0; } };
+    function explain(now) {
+      if (now === tip.on) return; if (now && tip.skip) return; const mine1 = own && own.by === me.id ? own.r : null, old = !!(mine1 && mine1.draft), been = old || !!(mine1 && mine1.drawings && mine1.drawings.length);
+      if (now) {
+        if (been) { const n = tipsRead(); if (n >= 3) { tip.skip = true; return; } tip.read = n + 1; try { localStorage.setItem(TIPS, String(n + 1)); } catch (e) { /* this visit, then */ } }
+        let finger = true; try { finger = matchMedia('(pointer: coarse)').matches; } catch (e) { /* taken for a phone */ }
+        tip.title.textContent = tr(old ? 'drawTipOld' : 'drawTip'); tip.text.textContent = tr(old ? 'drawTipOldText' : finger ? 'drawTipText' : 'drawTipTextMouse');
+      }
+      tip.on = now; tip.el.classList.toggle('on', now);
+    }
     let since = 0;
     function update(dt) {
-      if (!here && !den) return; since += dt; if (since < 0.12) return; since = 0; sense();
+      if (!here && !den) return; since += dt; if (since < 0.12) return; since = 0; sense(); explain(!!nearEasel && up === 'draw' && !h.anyOpen() && ready());
       // The furniture has been moved about, or the walls apart: on it all anew.
       if (den && seen && world.atelier && (world.atelier !== land || den.state !== state)) { land = world.atelier; state = den.state; put(); if (den.mine) easel(); }
     }
 
     // ==================== signed in, or as somebody else ====================
-    function another() { own = null; picture = null; asking = null; ups.clear(); if (session && session.by !== me.id) shut(); if (view && view.isOpen) view.close(); if (card.open) closeCard(null); }
+    function another() { own = null; picture = null; tip.skip = false; explain(false); asking = null; ups.clear(); if (session && session.by !== me.id) shut(); if (view && view.isOpen) view.close(); if (card.open) closeCard(null); }
     async function resume(want) {
       if (want.kind === 'draw') { if (want.plot === 'book') book(); else open(); return; } for (let i = 0; i < 30 && !seen; i++) await pause(150); const d = list.find(k => String(k.id) === String(want.plot)); if (!d) return; if (want.kind === 'drawFlower') flower(d); else if (want.kind === 'drawReport') report(d);
     }

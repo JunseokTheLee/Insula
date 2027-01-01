@@ -1,15 +1,15 @@
 // Hall.drawPlan — drawing one's own pictures (그림 그리기, 2027-01-01): at the easel
-// in one's atelier, on a phone, with a finger. Kept, hung on one's own walls, shown
-// in the village's gallery, and watched as they came about. This file is the agreement
+// in one's atelier, on a phone, with a finger. Kept, hung on one's own walls, and
+// shown in the village's gallery. This file is the agreement
 // between the files below, and plain numbers. It draws nothing and asks nobody.
 // Needs hall-core.js. No three.js. The admin page reads it, too: it must not need more of the hall.
 //
 // WHO DOES WHAT (one file, one job; all on window.Hall, called only as said here)
 //   Hall.drawPlan    hall-draw-plan.js      this
-//   Hall.drawInk     hall-draw-ink.js       strokes: what each tool looks like, writing them down, reading them, playing them back.
+//   Hall.drawInk     hall-draw-ink.js       strokes: what each tool looks like, writing them down, reading them.
 //                                           Canvas 2D alone, also on the admin page; window.Hall need not have anything else
 //   Hall.drawPad     hall-draw-pad.js       the sheet one draws on, over the whole screen; css/hall-draw.css
-//   Hall.drawView    hall-draw-view.js      a finished drawing large, its replay, flower, report; and my book of drawings; css/hall-draw-view.css
+//   Hall.drawView    hall-draw-view.js      a finished drawing large, flower, report; and my book of drawings; css/hall-draw-view.css
 //   Hall.drawData    hall-draw-data.js      every RPC of supabase/updates/0142_drawings.sql, what this browser remembers, and its double for ?mock
 //   Hall.drawRoom    hall-draw-room.js      in 3D: the gallery's room, its little house in the village, the drawings on an atelier's walls,
 //                                           what stands on the easel
@@ -17,8 +17,9 @@
 //   (admin)          admin-drawings.js      reported drawings: looking, hiding, putting back, on the "reports" tab
 //
 // WHAT A DRAWING IS. Never a picture file: the STROKES, in the order in which they were drawn. Every browser draws them again. So no photo
-// and nobody else's picture can be brought in; it is small (about 20 KB); and it can be played back. There is no import, no text tool,
-// no title and no words to write: what one sees under it is who drew it and when.
+// and nobody else's picture can be brought in; and it is small (about 20 KB). There is no import, no text tool,
+// no title and no words to write: what one sees under it is who drew it and when. The eraser is a stroke like the others: what it took away
+// is still among them, though no screen shows it.
 //   status  'draft'   on the easel; changes with every save. One per member. Seen by nobody else, ever: not by visitors, not in 3D by others
 //           'done'    finished. Its strokes NEVER change again, so what has been looked at by an admin stays what it was, and what a browser
 //                     has drawn once it may keep for good. "Go on with it" makes a new draft out of a copy
@@ -51,19 +52,17 @@
 //   .read(ink) -> Promise<strokes | null>
 //   .paint(ink, size, { signal, budget }) -> Promise<canvas | null | LATER>      budget: ms; LATER (truthy): not done yet, ask again to go on with it
 //       all of it; gives way every 8 ms or so, a slow phone keeps moving
-//   .play(canvas, strokes, { seconds, onEnd, onPart }) -> { pause(), go(), skip(), stop(), on }     the replay: 6 … 20 s by how much there
-//        is, pauses between strokes shortened; with reduced motion the finished drawing at once
 // Hall.drawPad.create({ mount, sound, say, reduced }) -> pad
 //   .open({ strokes, palette, title, onSave(strokes, { leaving }) -> Promise<bool>, onDone(strokes) -> Promise<bool>, onClose }) · .close() -> Promise · .isOpen
 //   · .back() -> true when Back was meant for something inside (a tray that is open)
-//     Tools: pencil, brush, water colour, crayon, eraser; widths; undo and redo (50 steps); two fingers move and enlarge (1 … 8 ×), one draws;
+//     Tools: pencil, brush, water colour, crayon, pastel, eraser; widths; undo and redo (50 steps); two fingers move and enlarge (1 … 8 ×), one draws;
 //     a second finger that comes within 80 ms turns the beginning of a stroke into a pinch, and nothing is drawn. A pen: its pressure, and
 //     then the palm is ignored. Finger: how fast it goes makes it thinner or thicker. Smoothed while drawing. A ring above the fingertip
 //     shows where and how wide one draws while zoomed in or with the eraser. pointer events, getCoalescedEvents, setPointerCapture,
 //     touch-action: none. Every stroke is kept in this browser at once (drawData.keepDraft), so a call, a swipe away or a crash costs nothing.
 //     The sheet never leaves the screen; the drawing surface is as large as can be: 390 × 844 in portrait as well as 844 × 390
 // Hall.drawView.create({ mount, sound, say, reduced }) -> view
-//   .open(drawing, { list, acts: [{ key, icon, label, run }], onClose }) · .play() · .close() · .isOpen        ‹ › through list
+//   .open(drawing, { list, acts: [{ key, icon, label, run }], onClose }) · .close() · .isOpen        ‹ › through list
 //   .book({ mine: Mine, acts(drawing) -> […], onNew, onClose })        my drawings: the draft first, then finished ones, newest first
 // Hall.drawRoom
 //   .plan(room) -> p                              the gallery's ground plan, for world.plan: pure numbers, the same for everybody: SLOTS places
@@ -116,12 +115,12 @@
 // SITE OPTIONS (off until 0142 has been applied, which switches the first two on; the database looks at all of them)
 //   drawEnabled · drawGallery (needs villageEnabled, atelierEnabled and the former) · drawKeep 100 · drawShow 3 · drawHideAt 2
 // Development: ?mock&garden&atelier=3&village=3&draw[=N]   N finished drawings of mine (made up, the same every time) · &draft · &gallery=N drawings
-//   there · &room=gallery · &nodraw · &drawlost answers get lost · &drawfull · &drawhidden one of mine is being looked at
+//   there · &room=gallery · &nodraw · &pastel[=N] N more in soft pastel, mine and in the gallery · &drawlost answers get lost · &drawfull · &drawhidden one of mine is being looked at
 "use strict";
 window.Hall = window.Hall || {};
 (function (H) {
-  const TOOLS = Object.freeze(['pencil', 'brush', 'water', 'crayon', 'eraser']);      // their number is stored: never reorder, only add
-  const WIDTHS = Object.freeze({ pencil: [3, 6, 11], brush: [10, 24, 56], water: [34, 80, 160], crayon: [14, 30, 60], eraser: [24, 64, 150] });
+  const TOOLS = Object.freeze(['pencil', 'brush', 'water', 'crayon', 'eraser', 'pastel']);      // their number is stored: never reorder, only add (at the end; the pad has its own order)
+  const WIDTHS = Object.freeze({ pencil: [3, 6, 11], brush: [10, 24, 56], water: [34, 80, 160], crayon: [14, 30, 60], eraser: [24, 64, 150], pastel: [24, 54, 110] });
   const BASE = Object.freeze(['#3f332c', '#8a6a52', '#c98d5e', '#f3c9a2', '#fff7ea', '#e9574f', '#f58a6b', '#ffb84d', '#ffdf6b', '#8cc26a', '#3f9468', '#8fd6cf', '#4f9fd8', '#3e5fae', '#9a7fd1', '#f29fc0']);
   const SIDE = 1024, PAPER = '#fffdf7';
   H.drawPlan = Object.freeze({
