@@ -29,7 +29,7 @@
 // places are u (to the right) and d (metres in from the gap): at(lot, u, d) -> { x, z }.
 //   YARD  { w, d, gap }      the fenced ground: |u| < w / 2, 0…d metres in; the fence goes round the house as well and is open only at
 //                            the gap. It is low (0.42) and solid. Until 2026-12-27 it ended at the house (4.2 × 3.05): no lot, house or spot has moved
-//   SIZES, deep(size), DEEP  A YARD GROWS (2027-01-01, by the user's wish): with the kinds of things its owner has put up it reaches further back,
+//   SIZES, deep(size), DEEP  A YARD GROWS (2027-01-01, by the user's wish): with the things its owner has put up it reaches further back,
 //                            size 0…3, and never shrinks (js/hall-yard-plan.js, IT GROWS). The back of the fence moves and THE HOUSE WITH IT (the same day, by the user's wish: behind
 //                            a house that stayed nobody saw what stood there): all that is new lies before the house. The gap, the spots and the width stay.
 //                            houseAt(size): how far in the middle of the house is, home(lot, size) where; HOUSE.d is that of size 0, never to be used for a yard that is there. YARD.d is size 0; deep(size) metres in is the back of one of that size, DEEP that of the largest. Ask for the size of the
@@ -85,8 +85,8 @@
 (function (H) {
   const G = H.gardenPlan; if (!G) return;
   const FIRST = 101, PER = 10, EACH = 6, PLOT0 = 100;
-  // How far back each size reaches, how many kinds of things it takes, and how many things may stand in it. The same numbers as in updates/0143_yard_size.sql.
-  const SIZES = Object.freeze([[4.9, 0, 12], [6.3, 6, 16], [7.7, 10, 20], [9.2, 15, 26]].map(([d, kinds, most]) => Object.freeze({ d, kinds, most }))), DEEP = SIZES[SIZES.length - 1].d, deep = size => (SIZES[size] || SIZES[0]).d;
+  // How far back each size reaches, how many things in it that takes, and how many may stand in it. The same numbers as in updates/0143_yard_size.sql and 0144_yard_count.sql.
+  const SIZES = Object.freeze([[4.9, 0, 12], [6.3, 6, 16], [7.7, 10, 20], [9.2, 15, 26]].map(([d, need, most]) => Object.freeze({ d, need, most }))), DEEP = SIZES[SIZES.length - 1].d, deep = size => (SIZES[size] || SIZES[0]).d;
   const W = 40, D = 38, YARD = Object.freeze({ w: 4.8, d: SIZES[0].d, gap: 1.25 }), HOUSE = Object.freeze({ d: 3.95, w: 1.7, deep: 1.25, r: 0.98, tall: 2.1, door: Object.freeze({ w: 0.72, h: 1.34 }) });
   // Six on the hall's side of the green, four toward the sea with the middle left open: from anywhere on the street one looks out at the water.
   const LOTS = [
