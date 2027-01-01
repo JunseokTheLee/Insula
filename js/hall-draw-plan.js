@@ -79,7 +79,7 @@
 //   .on(settings) -> bool     .gallery(settings) -> bool
 //   .mine(anew)               { ok, draft: { ink, at } | null, drawings: [Drawing without ink], keep, show, showing }
 //   .ink(ids) -> Map          strokes as base64 of those I may see, 12 at a time; finished ones from this browser when it has them
-//   .saveDraft(ink) · .dropDraft() · .finish(ink, ticket) -> { ok, drawing, reason: 'full' | 'empty' | 'big' }      ticket: a uuid per press
+//   .saveDraft(ink) · .dropDraft() · .finish(ink) -> { ok, drawing, reason: 'full' | 'many' | 'empty' | 'big' }      the same drawing twice: still one in the book
 //   .draft()                  what to open on the pad: the newer of the one in this browser and the one in the database. Use this, not draftHere()
 //   .keepDraft(strokes) · .draftHere() -> { strokes, at } | null      in this browser (IndexedDB), by account; the newer of both is opened
 //   .remove(id) · .hang(id, { wall, u, y, size }) · .unhang(id) -> reason 'place' | 'many'
