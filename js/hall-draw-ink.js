@@ -18,6 +18,8 @@
 //                                 sheet(canvas, { view: { x, y, k } })  a part of the paper only, as sharp as the canvas is: (x, y) the unit at its upper left corner, k dots to a
 //                                 unit. The canvas may be of any shape. sheet.view says what it came to (the corner lies on a whole dot). The tooth of the paper belongs to the
 //                                 paper, not to the canvas: enlarged it is the same picture
+//   paint(ink, size, { signal, budget }) -> canvas | null | LATER     budget: ms of work, no more in this call. LATER: not finished, but kept; ask again
+//                                 with the same ink and size, and it goes on from there. HALF unfinished ones are kept, for a minute after they were last asked for
 //   SPACE(tool, width) -> units   points closer together than this show nothing but the trembling of a finger
 "use strict";
 window.Hall = window.Hall || {};
@@ -327,15 +329,18 @@ window.Hall = window.Hall || {};
     for (;;) { const { value, done } = await r.read(); if (done) break; n += value.length; if (n > most) { r.cancel().catch(() => {}); throw new Error('ink too long'); } parts.push(value); }
     const out = new Uint8Array(n); let i = 0; for (const p of parts) { out.set(p, i); i += p.length; } return out;
   }
+  // What takes the time is neither strokes nor points but how often the sheet is gone over. In whole sheets; the same numbers give the same sum everywhere.
+  const LENIENT = 1.1;
+  function workOf(width, p) { let long = 0; for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1]; long += Math.sqrt(dx * dx + dy * dy); } return width * (long + width) / (SIDE * SIDE); }
   async function write(strokes) {
-    const colors = [], index = new Map(), list = []; let points = 0;
+    const colors = [], index = new Map(), list = []; let points = 0, work = 0;
     // A colour that finds no room any more (the pad offers fewer than there is room for) is the nearest of those there are.
     const place = ([r, g, b]) => {
       const key = r << 16 | g << 8 | b; let i = index.get(key); if (i !== undefined) return i;
       if (colors.length < P.COLORS_MAX) { i = colors.length; colors.push([r, g, b]); } else { let low = Infinity; colors.forEach((c, k) => { const d = (c[0] - r) ** 2 * 2 + (c[1] - g) ** 2 * 4 + (c[2] - b) ** 2 * 3; if (d < low) { low = d; i = k; } }); }
       index.set(key, i); return i;
     };
-    for (const raw of strokes || []) { if (!raw || !raw.points || !raw.points.length) continue; const s = tidy(raw); list.push(s); points += s.points.length; }
+    for (const raw of strokes || []) { if (!raw || !raw.points || !raw.points.length) continue; const s = tidy(raw); list.push(s); points += s.points.length; work += workOf(s.width, s.points); }
     const raw = new Uint8Array(list.length * 9 + points * 3); let o = 0;
     for (const s of list) {
       const p = s.points; raw[o++] = TOOLS.indexOf(s.tool) << 5 | (s.tool === 'eraser' ? 0 : place(s.color)); raw[o++] = s.width - 1; raw[o++] = p.length >> 8; raw[o++] = p.length & 255;
@@ -345,7 +350,7 @@ window.Hall = window.Hall || {};
     if (!colors.length) colors.push([63, 51, 44]); const body = await squeeze(raw.subarray(0, o), CompressionStream, Infinity), all = new Uint8Array(2 + colors.length * 3 + body.length);
     all[0] = P.V; all[1] = colors.length; colors.forEach((c, i) => all.set(c, 2 + i * 3)); all.set(body, 2 + colors.length * 3);
     let text = ''; for (let i = 0; i < all.length; i += 8192) text += String.fromCharCode.apply(null, all.subarray(i, i + 8192)); const ink = btoa(text);
-    return { ink, bytes: ink.length, points, full: Math.max(list.length / P.STROKES, points / P.POINTS, ink.length / P.BYTES) };
+    return { ink, bytes: ink.length, points, full: Math.max(list.length / P.STROKES, points / P.POINTS, ink.length / P.BYTES, work / P.WORK) };
   }
   // Somebody else has written it. Whatever is not exactly as agreed is no drawing.
   async function read(ink) {
@@ -354,13 +359,13 @@ window.Hall = window.Hall || {};
       const text = atob(ink), all = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) all[i] = text.charCodeAt(i);
       const n = all[1]; if (all[0] !== P.V || !n || n > P.COLORS_MAX || all.length < 2 + n * 3 + 1) return null;
       const colors = []; for (let i = 0; i < n; i++) colors.push([...all.subarray(2 + i * 3, 5 + i * 3)]);
-      const raw = await squeeze(all.subarray(2 + n * 3), DecompressionStream, RAW), strokes = []; let o = 0, points = 0;
+      const raw = await squeeze(all.subarray(2 + n * 3), DecompressionStream, RAW), strokes = []; let o = 0, points = 0, work = 0;
       while (o < raw.length) {
         if (o + 9 > raw.length || strokes.length >= P.STROKES) return null;
         const tool = TOOLS[raw[o] >> 5], color = colors[raw[o] & 31], width = raw[o + 1] + 1, count = raw[o + 2] << 8 | raw[o + 3]; let x = raw[o + 4] << 8 | raw[o + 5], y = raw[o + 6] << 8 | raw[o + 7], p = raw[o + 8]; o += 9;
         points += count; if (!tool || !color || !count || count > P.POINTS_STROKE || points > P.POINTS || o + (count - 1) * 3 > raw.length || x > LAST || y > LAST || p > 15) return null;
         const list = [[x, y, p]]; for (let i = 1; i < count; i++, o += 3) { x += raw[o] << 24 >> 24; y += raw[o + 1] << 24 >> 24; p = raw[o + 2]; if (x < 0 || y < 0 || x > LAST || y > LAST || p > 15) return null; list.push([x, y, p]); }
-        strokes.push({ tool, color: color.slice(), width, points: list });
+        work += workOf(width, list); if (work > P.WORK * LENIENT) return null; strokes.push({ tool, color: color.slice(), width, points: list });
       }
       return strokes;
     } catch (e) { return null; }
@@ -368,22 +373,31 @@ window.Hall = window.Hall || {};
 
   // ==================== all of it, and as it came about ====================
   const SLICE = 8;      // ms of work, then the page has its turn
+  const stepOf = s => clamp(Math.round(1200 / s.width), 4, 48);      // so many points at once: the wider the brush, the longer each of them takes
   // (A message to oneself comes back right after whatever else is waiting, a frame too; a timer would take its time, in a page out of sight a whole second.)
   const breath = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
   const spare = new Map();      // a sheet to draw on and copy from, by size: 10 MB need not be asked for anew for each of many, and are given back after the last
-  let spareTimer = 0;
-  async function paint(ink, size, { signal } = {}) {
-    const gone = () => !!(signal && signal.aborted); if (gone()) return null; const strokes = await read(ink); if (!strokes || gone()) return null;
+  const LATER = Object.freeze({ later: true }), HALF = 2, REST = 60000; let halves = [], spareTimer = 0;      // halves: what a budget has interrupted: { ink, at, strokes, sh, i, k, asked }
+  function rest() { clearTimeout(spareTimer); spareTimer = setTimeout(() => { spare.clear(); const now = performance.now(); halves = halves.filter(j => now - j.asked < REST); if (halves.length) rest(); }, 20000); }
+  // (No room: the one nobody has asked for in a minute goes, else this one. Those that have begun are finished first; taking turns, none of them ever would be.)
+  function keep(job) { job.asked = performance.now(); halves = halves.filter(j => job.asked - j.asked < REST); if (halves.length < HALF) halves.push(job); }
+  async function paint(ink, size, { signal, budget = 0 } = {}) {
+    const gone = () => !!(signal && signal.aborted); if (gone()) return null;
     // A very small one is a large one made smaller: the tooth of the paper would be noise otherwise.
-    const at = clamp(size < 512 ? 512 : Math.round(size), 16, 2048), sh = spare.get(at) || sheet(at); spare.delete(at); sh.hold(); sh.clear(); let since = performance.now(), out = null;
+    const at = clamp(size < 512 ? 512 : Math.round(size), 16, 2048), had = halves.findIndex(j => j.at === at && j.ink === ink); let job = had < 0 ? null : halves.splice(had, 1)[0];
+    if (!job) { const strokes = await read(ink); if (!strokes || gone()) return null; const sh = spare.get(at) || sheet(at); spare.delete(at); sh.hold(); sh.clear(); job = { ink, at, strokes, sh, i: 0, k: 0, asked: 0 }; }
+    const { strokes, sh } = job; let since = performance.now(), spent = 0, out = null, later = false;
     try {
-      for (const s of strokes) {
-        sh.begin({ ...s, points: [] });
-        for (let i = 0; i < s.points.length; i += 48) { sh.more(s.points.slice(i, i + 48)); if (performance.now() - since > SLICE) { await breath(); if (gone()) return null; since = performance.now(); } }
+      for (; job.i < strokes.length; job.i++, job.k = 0) {
+        const s = strokes[job.i], step = stepOf(s); if (!job.k) sh.begin({ ...s, points: [] });
+        while (job.k < s.points.length) {
+          sh.more(s.points.slice(job.k, job.k + step)); job.k += step; const took = performance.now() - since; if (took <= SLICE) continue;
+          spent += took; if (budget && spent >= budget) { later = true; return LATER; } await breath(); if (gone()) return null; since = performance.now();
+        }
         sh.end();
       }
       sh.free(); out = document.createElement('canvas'); out.width = out.height = Math.round(size); const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sh.canvas, 0, 0, out.width, out.height); return out;
-    } finally { if (!out) { sh.cancel(); sh.free(); } spare.set(at, sh); if (spare.size > 1) spare.delete(spare.keys().next().value); clearTimeout(spareTimer); spareTimer = setTimeout(() => spare.clear(), 20000); }
+    } finally { if (later) keep(job); else { if (!out) { sh.cancel(); sh.free(); } spare.set(at, sh); if (spare.size > 1) spare.delete(spare.keys().next().value); } rest(); }
   }
 
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -398,7 +412,7 @@ window.Hall = window.Hall || {};
       if (!on || over) return; const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; t += dt * fast; const start = performance.now(); sh.hold();
       while (i < strokes.length && (rush || t >= marks[i].at)) {
         const s = strokes[i], m = marks[i], n = s.points.length, upto = rush || t >= m.at + m.takes ? n : Math.ceil(n * (t - m.at) / m.takes); if (!k) sh.begin({ ...s, points: [] });
-        if (upto > k) { const next = Math.min(upto, k + 64); sh.more(s.points.slice(k, next)); k = next; }
+        if (upto > k) { const next = Math.min(upto, k + stepOf(s)); sh.more(s.points.slice(k, next)); k = next; }
         if (k >= n) { sh.end(); i++; k = 0; } else if (k >= upto) break;
         if (performance.now() - start > SLICE) { if (!rush) t = Math.min(t, m.at + m.takes); break; }        // (a slow phone takes longer over it, and misses nothing)
       }
@@ -416,5 +430,5 @@ window.Hall = window.Hall || {};
     return api;
   }
 
-  H.drawInk = Object.freeze({ can, TOOLS, SPACE, sheet, write, read, paint, play, tidy });
+  H.drawInk = Object.freeze({ can, TOOLS, SPACE, sheet, write, read, paint, play, tidy, LATER });
 })(window.Hall);
