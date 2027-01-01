@@ -57,8 +57,9 @@
       const l = signedIn && (world.lots || []).find(k => k.state === 'mine'); if (l) home = { village: v, lot: l.n }; return l ? home.lot : 0;
     }
     // Whose yard (x, z) is in, and where there: { n, u, d } (u to the right, d in from the gap), or null.
+    // A yard is as large as it is now (A YARD GROWS, js/hall-village-plan.js).
     function yardAt(x, z, more = 0) {
-      for (const l of V.LOTS) { const a = x - l.x, b = z - l.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw), u = a * c - b * s, d = -a * s - b * c; if (Math.abs(u) < V.YARD.w / 2 + more && d > -more && d < V.YARD.d + more) return { n: l.n, u, d }; }
+      for (const l of V.LOTS) { const a = x - l.x, b = z - l.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw), u = a * c - b * s, d = -a * s - b * c; if (Math.abs(u) < V.YARD.w / 2 + more && d > -more && d < (world.yardDeep ? world.yardDeep(l.n) : V.YARD.d) + more) return { n: l.n, u, d }; }
       return null;
     }
     const stateOf = n => ((lots.find(k => k.lot === n) || {}).state || '');

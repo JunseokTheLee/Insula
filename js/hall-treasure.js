@@ -106,8 +106,9 @@
       const keep = [...world.doors.map(d => ({ x: d.x, z: d.z, r: (d.reach || 0.9) + 1.1 })), ...world.seats.map(s => ({ x: s.x, z: s.z, r: 1.15 })), ...[world.gift, world.post, world.sign, world.letter].filter(Boolean).map(k => ({ x: k.x, z: k.z, r: 1.4 })),
         ...(G ? [...(V ? [] : G.PLOTS.map(q => ({ x: q.x, z: q.z, r: G.ROOM[q.size].block + 0.75 }))), ...(V ? [] : G.PADS.map(q => ({ x: q.x, z: q.z, r: 1.6 })))] : [])];
       // In the ateliers' village never on somebody's lot, nor between a house and the wall behind it. The same for a
-      // lot that is free: another visitor may see it taken already.
-      const lots = V ? V.LOTS.map(l => ({ x: l.x, z: l.z, c: Math.cos(l.yaw), s: Math.sin(l.yaw) })) : [], half = V && V.YARD.w / 2 + 0.6;
+      // lot that is free: another visitor may see it taken already. However large a yard is, and so far beside it that its fence does not matter
+      // (0.8, below): these places have to be the same for whoever shares the snack.
+      const lots = V ? V.LOTS.map(l => ({ x: l.x, z: l.z, c: Math.cos(l.yaw), s: Math.sin(l.yaw) })) : [], half = V && V.YARD.w / 2 + 0.9;
       const lotted = (x, z) => lots.some(l => { const a = x - l.x, b = z - l.z, u = a * l.c - b * l.s, d = -a * l.s - b * l.c; return Math.abs(u) < half && d > -0.6; });
       for (let x = -W; x <= W; x += step) for (let z = -D; z <= D; z += step) {
         const s = world.settle(x, z, 0.36); if (Math.hypot(s.x - x, s.z - z) > 0.02 || world.artAt(x, z) || lotted(x, z) || keep.some(k => Math.hypot(k.x - x, k.z - z) < k.r)) continue;
