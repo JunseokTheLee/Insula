@@ -339,6 +339,7 @@
     // ==================== walking up to it ====================
     let near = null, nearEasel = null, up = '';                  // near: { drawing, stand } the one I stand before
     const bs = {}; for (const [key, slot, picture, text, go] of [['draw', 'draw', 'palette', 'drawHere', () => open()], ['look', 'view', 'picture', 'drawLook', () => { if (near) look(near.drawing); }]]) { const b = bs[key] = button({ cls: 'h-btn', icon: picture, text: tr(text) }, h.sure(go)); b.dataset.slot = slot; b.hidden = true; h.row.append(b); }
+    for (const [name, value] of [['--face', 'var(--h-pink)'], ['--lip', 'var(--h-pink-lip)'], ['order', '-1']]) bs.draw.style.setProperty(name, value);       // (what one has come to the easel for stands first)
     function sense() {
       nearEasel = den && den.mine ? guard(() => R().easelNear && R().easelNear(m.x, m.z)) || null : null; const n = (here || den) && list.length ? guard(() => R().near && R().near(m.x, m.z, m.yaw)) : null;
       near = n && n.drawing && list.some(d => d.id === n.drawing.id) ? n : null;
