@@ -163,6 +163,7 @@
   // Of these the newest from somebody has taken the place of the one before:
   // the database keeps one of them for each person (hall_visit, atelier_letter_leave).
   function oneEach(row) {
+    if (row.type === 'monster') return 'monster';         // (the next one takes its place: monster_look)
     return row.type === 'hall_visit' || row.type === 'atelier_letter' ? `${row.type}:${row.actor_id}` : '';
   }
 
@@ -172,6 +173,8 @@
     // The hall shows what has been given, on a card, as soon as it is open;
     // and a visitor is met there.
     if (row.type === 'present' || row.type === 'hall_visit') return `/${CURRENT_LANG}/hall`;
+    // To the village, while it is there.
+    if (row.type === 'monster') return `/${CURRENT_LANG}/hall?monster`;
     // The card with the letters of invitation, from which one goes there.
     if (row.type === 'atelier_letter') return `/${CURRENT_LANG}/hall?letters`;
     if (row.type === 'follow' || row.type === 'new_member') return row.actor_id ? profileUrl(row.actor_id) : '#';
@@ -346,9 +349,24 @@
     return a;
   }
 
+  // The blot that eats colours has come to the village (monster_look, updates/0140). There
+  // is no actor. preview is 'village:when it is over', in seconds since 1970: after that
+  // it says so. Looks like an announcement as well.
+  function monsterEl(row) {
+    const m = /^\d+:(\d+)$/.exec(row.preview || ''), over = !m || m[1] * 1000 <= Date.now();
+    const a = announcementEl({ ...row, title: tr('notifMonster'), preview: tr(over ? 'notifMonsterOver' : 'notifMonsterHere') });
+    const mark = a.querySelector('.notif-announce-mark'), sticker = document.createElement('span');
+    mark.textContent = '';
+    mark.classList.add('notif-cheer-mark');
+    sticker.className = 'hi hi-monster';
+    mark.appendChild(sticker);
+    return a;
+  }
+
   function rowEl(row, actor, titles) {
     if (row.type === 'announcement') return announcementEl(row);
     if (row.type === 'deploy') return deployEl(row);
+    if (row.type === 'monster') return monsterEl(row);
     if (row.type === 'art_cheer') return cheerEl(row, titles);
     const name = nameOfActor(actor) || tr('anonymous');
     const a = document.createElement('a');

@@ -325,6 +325,8 @@ const T = {
   notifNewArtwork: 'uploaded a new artwork',
   notifNewMember: 'joined Weavo',
   notifDeploy: 'Deployed',
+  // The same words are in supabase/functions/push/index.ts (TEXT, monster).
+  notifMonster: 'The Greedy Blot', notifMonsterHere: 'It has come to the atelier village. Come now and help drive it off with water pistols!', notifMonsterOver: 'It has been to the atelier village. Shall we see how the village is doing?',
   notifNewArtist: 'joined Weavo as an artist',
   // The same words are in supabase/functions/push/index.ts (CHEER).
   notifCheer: 'Cheers',
@@ -769,6 +771,8 @@ const T = {
   adminRecentGuest: 'Guest', adminRecentIos: 'iPhone', adminRecentAndroid: 'Android', adminRecentPc: 'Computer', adminRecentAppIos: 'iPhone app', adminRecentAppAndroid: 'Android app', adminRecentOther: 'Other',
   adminRecentToday: 'Today {time}', adminRecentMoment: 'under 1 min', adminRecentMinutes: '{m} min', adminRecentHours: '{h} h {m} min', adminRecentHoursOnly: '{h} h',
   adminRecentHall: 'Hall', adminRecentSite: 'Other page', adminRecentStill: 'No activity', adminRecentQuietShow: 'Show guests without activity', adminRecentQuietHide: 'Leave out guests without activity',
+  // [admin: the monster of the village, js/admin-monster.js]
+  adminMonsterCame: 'Times it came', adminMonsterWon: 'Times driven off', adminMonsterFighters: 'Members fighting, on average', adminMonsterMessages: 'Messages this month', adminMonsterTimes: '{n}', adminMonsterPeople: '{n}', adminMonsterPeriod: 'Last 30 days', adminMonsterHere: 'It is in the village right now', adminMonsterNone: 'None is over yet', adminMonsterWonShare: '{n}% · got away: {lost}', adminMonsterMembers: 'Members with at least one hit: {n}', adminMonsterShare: '{n}% of the limit of {most}', adminMonsterFruits: 'Picture fruits given: {n}', adminMonsterGrey: 'Grey villages right now: {n}', adminMonsterMuted: 'Members who switched the notification off: {n}',
   adminStepsStep: 'Step', adminStepsPhone: 'Phone', adminStepsPc: 'Computer', adminStepsDid: 'What they did', adminStepsStayed: 'How long they stayed', adminStepsOfTip: '{n}% of those who got to “{step}”', adminStepsFailed: 'The numbers could not be loaded. Please press again in a moment.', adminStepsFew: 'There are too few visits yet to say where most of them stop.',
   adminStepsSay: 'Most visits are lost after “{from}”: {n} of {of} ({part}%) did not get to “{to}”.',
   adminStep_open: 'Opened the hall', adminStep_ready: 'Doors open', adminStep_touch: 'Touched the screen', adminStep_walk: 'First step', adminStep_colour: 'First picture’s colours', adminStep_stay30: 'Stayed 30 s', adminStep_stay60: 'Stayed 60 s', adminStep_auto: 'Saw the character walk by itself', adminStep_story: 'Saw the story card', adminStep_storyEnd: 'Read the story to its end',

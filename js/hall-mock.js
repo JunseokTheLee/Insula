@@ -475,7 +475,7 @@
     const P = H.monsterPlan, W = H.waterPlan, KEY = 'weavo.mock.monster', ALL = 2 ** P.STAINS.length - 1, DAY = 864e5; settings.monsterEnabled = !params.has('nomonster'); if (!P.on(settings)) { settings.monsterEnabled = false; return; }
     const want = params.get('monster'), rules = P.rules(settings), fixed = params.get('need') == null ? null : Math.max(1, Number(params.get('need')) || 1), helpers = Math.min(30, Math.max(0, Number(params.get('fighters')) || 0)), asked = [];
     let st = { events: [], due: null, muted: [] }, raw = null, begun = false, losing = params.has('monsterlost') ? Number(params.get('monsterlost')) || Infinity : 0;
-    const now = () => Date.now(), list = e => Object.values(e.who), load = () => { try { const l = localStorage.getItem(KEY); if (l && l !== raw) { raw = l; st = JSON.parse(l); } } catch (e) { /* this tab alone then */ } }, save = () => { try { raw = JSON.stringify(st); localStorage.setItem(KEY, raw); } catch (e) { /* the same */ } };
+    const now = () => Date.now(), list = e => Object.values(e.who), load = () => { if (want === null) return; /* without &monster what is left of an earlier try counts for nothing */ try { const l = localStorage.getItem(KEY); if (l && l !== raw) { raw = l; st = JSON.parse(l); } } catch (e) { /* this tab alone then */ } }, save = () => { if (want === null) return; try { raw = JSON.stringify(st); localStorage.setItem(KEY, raw); } catch (e) { /* the same */ } };
     const end = e => e.came + e.total * 1000, state = e => (e.state !== 'here' ? e.state : now() >= end(e) ? 'lost' : 'here'), over = e => e.ended || end(e);
     const room = /^village-(\d+)$/.exec(params.get('room') || ''), village = room ? Number(room[1]) : 1;
     function bring(age = 0, more = {}) { const e = { id: crypto.randomUUID(), village, seed: 1 + Math.floor(Math.random() * 2147483646), came: now() - age * 1000, total: rules.total, gather: rules.gather, state: 'here', ended: 0, need: fixed || P.need(1, rules.strength), hits: 0, who: {}, left: ALL, cleaned: 0, ...more }; st.events = [...st.events.slice(-5), e]; return e; }
@@ -489,7 +489,7 @@
       else { const e = bring(want === 'coming' ? 10 : /^\d+$/.test(want) ? Number(want) : rules.gather + 1.2); for (let i = 0; i < helpers; i++) e.who[`bot-${i}`] = { hits: 1, paid: now() }; e.hits = helpers; if (!fixed) e.need = P.need(Math.max(1, helpers), rules.strength); }
       save();
     }
-    const fighters = e => list(e).filter(p => p.hits > 0).length, json = e => ({ id: e.id, village: e.village, seed: e.seed, age: Math.round(((state(e) === 'here' ? now() : over(e)) - e.came) / 10) / 100, need: e.need, hits: Math.min(e.hits, e.need), fighters: fighters(e), state: state(e), total: e.total, gather: e.gather });
+    const fighters = e => list(e).filter(p => p.hits > 0).length, json = (e, id) => ({ id: e.id, village: e.village, seed: e.seed, age: Math.round(((state(e) === 'here' ? now() : over(e)) - e.came) / 10) / 100, need: e.need, hits: Math.min(e.hits, e.need), fighters: fighters(e), state: state(e), total: e.total, gather: e.gather, mine: (e.who[id] || {}).hits || 0 });
     const here = () => st.events.find(e => state(e) === 'here') || null, last = () => [...st.events].sort((a, b) => over(b) - over(a)).find(e => state(e) !== 'here') || null;
     // The village that is grey (v: that one), till the hours are up, all is washed off or the next one is driven off.
     function grey(v = null) {
@@ -503,13 +503,13 @@
       monster_look(id, { p_village: v }) {
         let e = here(); if (!e && id && st.due && now() >= st.due) { st.due = null; e = bring(); } const l = e ? null : last(), ended = l && now() - over(l) < 12e4 ? l : null, g = grey(v), won = st.events.filter(o => state(o) === 'won' && (v == null || o.village === v)).sort((a, b) => over(b) - over(a))[0], bow = won ? P.BOW - (now() - over(won)) / 1000 : 0;
         const next = e ? Math.min((end(e) - now()) / 1000, now() < e.came + e.gather * 1000 ? 30 : 15) : st.due ? (st.due > now() ? Math.max(0.5, Math.min(300, (st.due - now()) / 1000)) : 20) : g && v != null ? 60 : null;
-        return { ok: true, reason: null, event: e ? json(e) : ended ? json(ended) : null, grey: greyJson(g), bow: bow > 0 ? { village: won.village, left: Math.ceil(bow) } : null, next, quiet: params.has('quiet'), muted: st.muted.includes(id) };
+        return { ok: true, reason: null, event: e ? json(e, id) : ended ? json(ended, id) : null, grey: greyJson(g), bow: bow > 0 ? { village: won.village, left: Math.ceil(bow) } : null, next, quiet: params.has('quiet'), muted: st.muted.includes(id), owed: id && settings.gardenFruitEnabled ? (st.events.filter(o => state(o) === 'won' && now() < over(o) + DAY && o.who[id] && o.who[id].hits >= P.LEAST && o.who[id].fruits == null).sort((a, b) => over(b) - over(a))[0] || {}).id || null : null };
       },
       monster_tell(id, { p_event: i, p_hits: n }) {
-        if (!id) return fail('signin'); const e = st.events.find(o => o.id === i), from = e && e.came + e.gather * 1000; if (!e || now() > over(e) + 10e3 && state(e) !== 'here') return e ? { ok: true, reason: null, event: json(e) } : fail('late'); if (now() < from) return { ok: true, reason: null, event: json(e) };
+        if (!id) return fail('signin'); const e = st.events.find(o => o.id === i), from = e && e.came + e.gather * 1000; if (!e || now() > over(e) + 10e3 && state(e) !== 'here') return e ? { ok: true, reason: null, event: json(e, id) } : fail('late'); if (now() < from) return { ok: true, reason: null, event: json(e, id) };
         const gap = W.GAP * 1000, p = e.who[id] || { hits: 0, paid: from - 2 * gap }, t = Math.min(now(), state(e) === 'here' ? Infinity : over(e)), tank = rules.tank + 6 + rules.shots * Math.ceil((t - e.came) / 1000 / rules.soak);
         const more = Math.max(0, Math.min(Number.isInteger(n) ? n : 0, tank) - p.hits), can = Math.min(more, Math.floor((t - p.paid) / gap)); if (can > 0) { p.hits += can; p.paid = Math.max(p.paid + can * gap, t - 2 * gap); e.who[id] = p; if (state(e) === 'here') { e.hits += can; if (!fixed) e.need = P.need(fighters(e), rules.strength); if (e.hits >= e.need) { e.state = 'won'; e.ended = now(); } } }
-        return { ok: true, reason: null, event: json(e) };
+        return { ok: true, reason: null, event: json(e, id) };
       },
       monster_result(id, { p_event: i }) {
         if (!id) return fail('signin'); const e = st.events.find(o => o.id === i); if (!e || now() > over(e) + DAY) return fail('late'); const p = e.who[id], won = state(e) === 'won', few = won && !(p && p.hits >= P.LEAST), off = won && !few && !settings.gardenFruitEnabled;

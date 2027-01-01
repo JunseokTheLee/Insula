@@ -38,11 +38,12 @@
 -- down (monster_settle: when it was over, the notifications that go) is done by the next member who asks.
 --
 -- WHAT THE FUNCTIONS ANSWER
---   monster_look(village | null)   → { ok, reason, event, grey, bow, next, quiet, muted }       guests, too: they change nothing
---      event   { id, village, seed, age, need, hits, fighters, state: 'here' | 'won' | 'lost', total, gather } or null;
---              for two minutes after it is over as well (age stands still then)
+--   monster_look(village | null)   → { ok, reason, event, grey, bow, next, quiet, muted, owed }       guests, too: they change nothing
+--      event   { id, village, seed, age, need, hits, fighters, state: 'here' | 'won' | 'lost', total, gather, mine } or null;
+--              for two minutes after it is over as well (age stands still then). mine: how many of the hits are those of whoever asks
 --      grey    { id, village, left, stains: [bool × 20] } · bow { village, left }: of that village, without one the newest there is
 --      next    seconds, or null
+--      owed    an appearance of the last day that has been driven off, for which I have not been given anything yet (I had gone before): ask monster_result. Or null
 --   monster_tell(event, hits)      → { ok, reason, event }        hits: all of mine so far
 --   monster_result(event)          → { ok, reason, state, fighters, fruits, have }
 --   monster_wash(event, stain)     → { ok, reason, grey }         'soon': the same member has just washed another one
@@ -55,7 +56,7 @@
 -- GAP (0.42 s, js/hall-water-plan.js) since it can be hit and since this member's last word, two more at most (a shot is in the air, a clock is a little
 -- off), and no more in all than a pistol holds and the easels can have filled since. Less than
 -- before, or no number, is nothing. So somebody who cheats is as good as the quickest honest player, and what it brings is monsterFruits once.
--- Nobody is told who has hit how often: the functions only say how many fighters and how many hits in all.
+-- Nobody is told who has hit how often: the functions only say how many fighters and how many hits in all, and me how many are mine.
 --
 -- LOCKS   Everything that changes an appearance takes the one lock 'monster' first, so they stand in line; then my row of
 -- monster_players, then my purse (fruit_change). Whoever holds a purse elsewhere (garden_pick, cat_fruits …) only reads appearances, and a reader
@@ -303,7 +304,8 @@ as $fn$
     'id', e.id, 'village', e.village, 'seed', e.seed,
     'age', round(extract(epoch from coalesce(public.monster_over(e), now()) - e.came_at)::numeric, 2),
     'need', e.need, 'hits', least(e.hits, e.need), 'fighters', e.fighters, 'state', public.monster_state(e),
-    'total', e.total, 'gather', e.gather);
+    'total', e.total, 'gather', e.gather,
+    'mine', coalesce((select p.hits from public.monster_players p where p.event_id = e.id and p.user_id = auth.uid()), 0));
 $fn$;
 revoke execute on function public.monster_json(public.monster_events) from public, anon, authenticated;
 
@@ -509,7 +511,11 @@ begin
   return jsonb_build_object(
     'ok', true, 'reason', null, 'event', case when v_event.id is not null then public.monster_json(v_event) end,
     'grey', v_grey, 'bow', v_bow, 'next', case when v_next is not null then round(greatest(0.5, v_next), 2) end, 'quiet', public.monster_quiet(),
-    'muted', v_uid is not null and exists (select 1 from public.monster_muted m where m.user_id = v_uid));
+    'muted', v_uid is not null and exists (select 1 from public.monster_muted m where m.user_id = v_uid),
+    'owed', case when v_member and public.garden_fruit_on() then (
+      select e.id from public.monster_players p join public.monster_events e on e.id = p.event_id
+       where p.user_id = v_uid and p.hits >= 10 and p.fruits is null and e.state = 'won' and e.ended_at > now() - interval '1 day'
+       order by e.ended_at desc limit 1) end);
 end;
 $fn$;
 revoke execute on function public.monster_look(integer) from public;

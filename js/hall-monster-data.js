@@ -7,11 +7,12 @@
 // asked once, and then ready is false and everything says 'off'.
 //
 //   ready            bool: 0140 is there and switched on
-//   look(village?)   { ok, event, grey, bow, next, quiet, muted, reason }      a member's may bring it out, a guest's only reads. village: whose grey and rainbow; without it, wherever there is some
-//        event       an Appearance { id, village, seed, age, need, hits, fighters, state, total, gather } or null. total, gather: in seconds, as they were when it came: use them instead of
+//   look(village?)   { ok, event, grey, bow, next, quiet, muted, owed, reason }      a member's may bring it out, a guest's only reads. village: whose grey and rainbow; without it, wherever there is some
+//        event       an Appearance { id, village, seed, age, need, hits, fighters, state, total, gather, mine } or null. mine: how many of the hits are mine, as far as the database knows. total, gather: in seconds, as they were when it came: use them instead of
 //                    those of the site options, somebody's page may still hold the old ones. It is still there for two minutes after it is over (state 'won' | 'lost'; age then stands still)
 //        grey        { id, village, left, stains: [bool × 20] } or null · bow { village, left } or null: seconds
 //        next        seconds until it is worth asking again, null: no need. Ask then whatever it was for. While one is here: soon, for it may be driven off at any moment
+//        owed        the id of one I have helped to drive off within the last day without having been given its fruits (I had gone, or the answer was lost): ask its result. Or null
 //        reason      with ok false: 'off' | 'failed' (next says when to try once more)
 //   tell(id, mine)   { ok, event, reason }      mine: the total of my hits. One at a time; of those that wait only the newest goes out. ok false: 'off' | 'signin' | 'late' (there is no such one) | 'failed'
 //   result(id)       { ok, state, fighters, fruits, have, reason }      state 'here': not over yet. reason 'few': I have hit too seldom · 'off': there are no picture fruits just now · 'late': too long ago.
@@ -66,19 +67,19 @@
   // took: how long the answer was on its way, there and back: it is older by half of that.
   function appearance(e, took = 0) {
     if (!e || !known(e.id) || !STATES.includes(e.state)) return null; const total = number(e.total, 60, 3600, P.rules(settings).total), age = number(e.age, 0, 7200, 0);
-    return { id: e.id, village: whole(e.village, 1, 99, 1), seed: whole(e.seed, 1, 4294967295, 1), age: e.state === 'here' ? Math.min(total, age + Math.min(took, 4) / 2) : age, need: whole(e.need, 1, 1e6, P.need(1)), hits: whole(e.hits, 0, 1e6, 0), fighters: whole(e.fighters, 0, 1e4, 0), state: e.state, total, gather: number(e.gather, 0, total, P.rules(settings).gather) };
+    return { id: e.id, village: whole(e.village, 1, 99, 1), seed: whole(e.seed, 1, 4294967295, 1), age: e.state === 'here' ? Math.min(total, age + Math.min(took, 4) / 2) : age, need: whole(e.need, 1, 1e6, P.need(1)), hits: whole(e.hits, 0, 1e6, 0), fighters: whole(e.fighters, 0, 1e4, 0), state: e.state, total, gather: number(e.gather, 0, total, P.rules(settings).gather), mine: whole(e.mine, 0, 9999, 0) };
   }
   const greyOf = g => (g && known(g.id) && Number(g.left) > 0 && Array.isArray(g.stains) ? { id: g.id, village: whole(g.village, 1, 99, 1), left: number(g.left, 0, 1e6, 0), stains: Array.from({ length: STAINS }, (_, i) => g.stains[i] === true) } : null);
   const bowOf = b => (b && Number(b.left) > 0 ? { village: whole(b.village, 1, 99, 1), left: number(b.left, 0, 1e6, 0) } : null);
   function seen(d, took) {
     quiet = d.quiet === true; muted = d.muted === true;
-    return { event: appearance(d.event, took), grey: greyOf(d.grey), bow: bowOf(d.bow), next: d.next == null ? null : Math.max(0.5, number(d.next, 0, 864e3, RETRY)), quiet, muted };
+    return { event: appearance(d.event, took), grey: greyOf(d.grey), bow: bowOf(d.bow), next: d.next == null ? null : Math.max(0.5, number(d.next, 0, 864e3, RETRY)), quiet, muted, owed: known(d.owed) ? d.owed : null };
   }
 
   // ---------- what can be asked ----------
   async function look(village = null) {
     const r = await ask('monster_look', { p_village: Number.isInteger(village) && village > 0 && village < 100 ? village : null }, seen, { guest: true });
-    return r.ok ? r : { ...r, event: null, grey: null, bow: null, next: r.reason === 'failed' ? RETRY : null, quiet, muted };
+    return r.ok ? r : { ...r, event: null, grey: null, bow: null, next: r.reason === 'failed' ? RETRY : null, quiet, muted, owed: null };
   }
   // One at a time. Whoever asks while one is on its way waits for it, and then goes along with everybody else who waits.
   let going = null, queue = null;

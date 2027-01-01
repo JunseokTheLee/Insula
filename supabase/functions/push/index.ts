@@ -124,6 +124,13 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: () => "새 회원",
       body: (a, p) => (p === "artist" ? `${a}님이 작가로 가입했어요` : `${a}님이 새로 가입했어요`),
     },
+    // To every member: the blot that eats colours has come to the village
+    // (monster_look). preview is 'village:when it is over', see lifeOf. The same
+    // words in the bell: notifMonster… (js/i18n/{ko,en}.js).
+    monster: {
+      title: () => "먹보\u00a0얼룩",
+      body: () => "아뜰리에 마을에 나타났어요. 지금 오면 함께 물총으로 물리칠 수 있어요!",
+    },
   },
   en: {
     submission_like: {
@@ -173,6 +180,10 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     new_member: {
       title: () => "New member",
       body: (a, p) => (p === "artist" ? `${a} joined Weavo as an artist` : `${a} joined Weavo`),
+    },
+    monster: {
+      title: () => "The Greedy Blot",
+      body: () => "It has come to the atelier village. Come now and help drive it off with water pistols!",
     },
   },
 };
@@ -339,7 +350,9 @@ function messageFor(claim: Claim, lang: string) {
   const body = cheer ? cheer.body : text ? text.body(actor, claim.preview || "") : "";
   // A present is found in the hall, on the card that opens there; a visitor is
   // met there. So are letters of invitation, on a card of their own.
-  const url = claim.type === "atelier_letter" ? `${SITE_URL}/${l}/hall?letters`
+  // …and the blot: ?monster leads to the village it is in.
+  const url = claim.type === "monster" ? `${SITE_URL}/${l}/hall?monster`
+    : claim.type === "atelier_letter" ? `${SITE_URL}/${l}/hall?letters`
     : claim.type === "present" || claim.type === "hall_visit" ? `${SITE_URL}/${l}/hall` : claim.submission_id
     ? `${SITE_URL}/${l}/artworks/${claim.submission_id}`
     : (claim.actor ? `${SITE_URL}/${l}/artists/${encodeURIComponent(claim.actor)}` : `${SITE_URL}/${l}/`);
@@ -350,6 +363,18 @@ function messageFor(claim: Claim, lang: string) {
   const about = claim.type === "hall_visit" ? claim.preview || claim.actor : claim.submission_id ?? claim.actor;
   const tag = `${claim.type}:${about ?? ""}`;
   return { title, body, url, tag };
+}
+
+// How long a push is still worth showing, in seconds. A day-old "someone liked
+// your artwork" is; that the blot has come is worth nothing once it has gone
+// again, and its preview says when that is, in seconds since 1970. 0: too late,
+// send nothing.
+const DAY = 60 * 60 * 24;
+function lifeOf(claim: Claim) {
+  if (claim.type !== "monster") return DAY;
+  const until = Number(/^\d+:(\d+)$/.exec(claim.preview || "")?.[1] ?? 0);
+  const left = Math.floor(until - Date.now() / 1000);
+  return left < 20 ? 0 : Math.min(left, 60 * 60);
 }
 
 async function rpc(name: string, args: Record<string, unknown>) {
@@ -462,11 +487,14 @@ async function fcmAccessToken(sa: ServiceAccount) {
 // be numbers. The Android channel and icon are the app's own defaults — not
 // set here.
 //
-// `replaces` is for a visit to the hall only: the same key again takes the
+// `life`, in seconds, is for the blot only (lifeOf): a phone that is off or
+// without a network till then is not told any more, and one that sleeps is woken.
+//
+// `replaces` is for a visit to the hall and the blot only: the same key again takes the
 // place of the last one on the phone instead of lying under it (the app reads
 // neither field; APNs takes at most 64 bytes, which "hall_visit:" and a user id
 // are well within).
-async function sendFcm(token: string, msg: ReturnType<typeof messageFor>, unread: number, sa: ServiceAccount, replaces: string | null = null) {
+async function sendFcm(token: string, msg: ReturnType<typeof messageFor>, unread: number, sa: ServiceAccount, replaces: string | null = null, life: number | null = null) {
   const bearer = await fcmAccessToken(sa);
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: "POST",
@@ -476,8 +504,16 @@ async function sendFcm(token: string, msg: ReturnType<typeof messageFor>, unread
         token,
         notification: { title: msg.title, body: msg.body },
         data: { url: msg.url, badge: String(unread) },
-        apns: { ...(replaces && { headers: { "apns-collapse-id": replaces } }), payload: { aps: { badge: unread } } },
-        android: { notification: { notification_count: unread, ...(replaces && { tag: replaces }) } },
+        apns: {
+          ...((replaces || life) && {
+            headers: {
+              ...(replaces && { "apns-collapse-id": replaces }),
+              ...(life && { "apns-expiration": String(Math.floor(Date.now() / 1000) + life) }),
+            },
+          }),
+          payload: { aps: { badge: unread } },
+        },
+        android: { ...(life && { ttl: `${life}s`, priority: "HIGH" }), notification: { notification_count: unread, ...(replaces && { tag: replaces }) } },
       },
     }),
   });
@@ -506,6 +542,9 @@ Deno.serve(async (req) => {
   catch (e) { console.error("claim_push error:", e); return new Response("claim failed", { status: 500 }); }
   if (!claim) return new Response(JSON.stringify({ sent: 0, reason: "nothing-to-send" }), { status: 200 });
 
+  const life = lifeOf(claim);
+  if (!life) return new Response(JSON.stringify({ sent: 0, reason: "too-late" }), { status: 200 });
+
   claim.second = await secondTitle(claim);
   const unread = Number(claim.unread ?? 0);
   let webSent = 0, appSent = 0, dropped = 0;
@@ -518,7 +557,7 @@ Deno.serve(async (req) => {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
           JSON.stringify(msg),
-          { TTL: 60 * 60 * 24 },   // a day-old "someone liked your artwork" is still worth showing
+          { TTL: life, ...(claim.type === "monster" && { urgency: "high" as const }) },
         );
         webSent++;
       } catch (e) {
@@ -540,7 +579,8 @@ Deno.serve(async (req) => {
     for (const t of claim.tokens ?? []) {
       try {
         const msg = messageFor(claim, t.lang);
-        const res = await sendFcm(t.token, msg, unread, serviceAccount, claim.type === "hall_visit" && claim.preview ? msg.tag : null);
+        const res = await sendFcm(t.token, msg, unread, serviceAccount,
+          claim.type === "monster" || (claim.type === "hall_visit" && claim.preview) ? msg.tag : null, claim.type === "monster" ? life : null);
         if (res.ok) { appSent++; continue; }
         if (res.gone) {
           try { await rpc("drop_push_token", { p_token: t.token }); dropped++; }
