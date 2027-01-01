@@ -14,7 +14,7 @@
 // Worked out from the time and the number of the zone alone (now(zone, ms, rules)), the same for everybody, without a message and without asking the database. In each zone there are `most` LANES; in every TURN seconds
 // each of them has one that comes (CHANCE of them do), some seconds into it, stays STAY seconds and sinks into the grass again. So there are none, two or three at a time.
 //   An appearance  { id: 'lane:turn', zone, lane, turn, kind: 'slow' | 'bouncy' | 'gold', seed, from, till }      from, till: ms since 1970
-//   kindOf(zone, lane, turn, gold)     THE SAME SUM IS IN updates/0144_tiny_blots.sql: the database says by it what one is worth. Whole numbers only
+//   kindOf(zone, lane, turn, gold)     THE SAME SUM IS IN updates/0145_tiny_blots.sql: the database says by it what one is worth. Whole numbers only
 // WHERE IT GOES (js/hall-blot-game.js) follows from its seed and its age as long as nobody here has anything to do with it. Once I come near with a pistol it is mine alone: it runs from me, on my screen only.
 //
 // ==================== the paint ====================
@@ -43,14 +43,14 @@
 //        ui.play(on)               the controls: my tank, the large button, a way to stop (js/hall-monster-ui.js and css/hall-water.css, as in washing) · ui.update({ shots, tank, colors, aim: bool, soak: 0…1, way: where the nearest one is from where the camera looks, 0 ahead, π / 2 right, null: in sight or none, cat }) every frame, cheap
 //        ui.filled(work, added, shots) · ui.caught({ kind, fruits: n | null, reason: null | 'daily' | 'lost' | 'guest' })      one short line with the fruit's sticker, gone by itself; 'daily' said once a visit, kindly, after that only that it is glad
 //        ui.hint() -> text | null · ui.keep { top } | null · ui.isOpen · ui.close()
-//   js/hall-blot-data.js, updates/0144_tiny_blots.sql, the mock, the site options and their card on the admin pages, the flow of fruits  (C)
+//   js/hall-blot-data.js, updates/0145_tiny_blots.sql, the mock, the site options and their card on the admin pages, the flow of fruits  (C)
 //        Hall.blotData.has(settings) · .catch1({ zone, lane, turn }) -> { ok, fruits, have, reason: null | 'daily' | 'soon' | 'gone' | 'off' | 'signin' | 'lost' | 'error' }      never rejects; asked again after a lost answer it says the same and gives nothing twice
 //        THE DATABASE  table blot_catches (user, zone, lane, turn, kind, fruits, at; one row for each of them; all rights revoked; a member's rows older than two days go with their next catch); blot_catch(p_zone, p_lane, p_turn), security definer, for members who have finished signing up
 //             the zone is one there is, the lane < blotsMost, the turn is the one of now or the one before (by the database's clock, turnAt below); no two within GAP seconds ('soon'); worth by kindOf; no more than blotsDaily in 24 hours: what is left of it, then 0 and 'daily'.
 //             fruit_change(user, n, 'blot'); fruit_flow_kind as in 0140 and 'blot' -> 'blot', with its words on the admin page. It switches blotsEnabled on unless an admin has already said something
 //   js/hall-blots.js  (main session)  Hall.blots.create(h): joins all of it; js/hall.js, CLAUDE.md, DevLog
 //
-// SITE OPTIONS   blotsEnabled (false until 0144) · blotsMost lanes in a zone, 0 … 5 (3) · blotsGold per cent that are golden, 0 … 50 (5) · blotsDaily fruits in 24 hours, 0 … 100 (10)
+// SITE OPTIONS   blotsEnabled (false until 0145) · blotsMost lanes in a zone, 0 … 5 (3) · blotsGold per cent that are golden, 0 … 50 (5) · blotsDaily fruits in 24 hours, 0 … 100 (10)
 // TRYING IT OUT  ?mock&garden&room=garden (or village): &blots=slow | bouncy | gold   one of them is right before me, and stays · &noblots · &blotfull today's fruits have all been given · &blotlost the first answer does not arrive · &guest · window.__hall.blots
 "use strict";
 (function (H) {
@@ -65,7 +65,7 @@
     bouncy: Object.freeze({ need: 3, fruits: 2, size: 0.27, rest: [0.5, 1.3], leap: 1.5, high: 0.75, air: 0.62, flee: 3.6 }),
     gold: Object.freeze({ need: 3, fruits: 3, size: 0.31, rest: [0.35, 0.9], leap: 1.6, high: 0.5, air: 0.5, flee: 4.2 }),
   });
-  // Also in the database, updates/0144: whole numbers only. 0 … 99: below gold it is golden, below gold + 30 bouncy, else slow.
+  // Also in the database, updates/0145: whole numbers only. 0 … 99: below gold it is golden, below gold + 30 bouncy, else slow.
   const lot = (zone, lane, turn) => (((turn % 1000003) * 7919 + lane * 104729 + zone * 1299709) % 9973) % 100;
   const kindOf = (zone, lane, turn, gold) => { const n = lot(zone, lane, turn); return n < gold ? 'gold' : n < gold + 30 ? 'bouncy' : 'slow'; };
   const turnAt = (lane, ms) => Math.floor((ms / 1000 - lane * SHIFT) / TURN);
