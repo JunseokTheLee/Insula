@@ -157,7 +157,9 @@
     }
 
     // ---------- is somebody in ----------
-    const idOf = l => H.atelierPlan.roomId(l.person.id), off = n => { const k = V.at(V.LOTS[n - 1], 0, V.HOUSE.d), m = actors.me; return Math.hypot(k.x - m.x, k.z - m.z); };
+    // How far in the house of lot n stands: with the size of its yard (js/hall-village-plan.js, A YARD GROWS).
+    const houseIn = n => V.HOUSE.d + (world.yardDeep ? world.yardDeep(n) - V.YARD.d : 0);
+    const idOf = l => H.atelierPlan.roomId(l.person.id), off = n => { const k = V.at(V.LOTS[n - 1], 0, houseIn(n)), m = actors.me; return Math.hypot(k.x - m.x, k.z - m.z); };
     const close4 = () => (lots || []).filter(l => l.person && l.state !== 'shut').map(l => ({ l, d: off(l.lot) })).filter(k => k.d < CLOSE).sort((a, b) => a.d - b.d).slice(0, MOST).map(k => idOf(k.l));
     function light() { if (world.setInside && lots) world.setInside(V.LOTS.map(q => { const l = lots.find(k => k.lot === q.n); return !!l && !!l.person && inside.get(idOf(l)) > 0; }), false); }
 
@@ -260,7 +262,7 @@
       setTimeout(() => { if (it !== turn || mine !== null || h.anyOpen() || !h.ready()) return; try { localStorage.setItem(TOLD, '1'); } catch (e) { return; } say(tr('lotTell'), 7); }, 1400);
     }
     function hint() {
-      if (!here) return null; if (gift && gift.hint()) return gift.hint(); const m = actors.me, shut = (lots || []).find(l => { if (l.state !== 'shut') return false; const k = V.at(V.LOTS[l.lot - 1], 0, V.HOUSE.d - V.HOUSE.deep / 2); return Math.hypot(k.x - m.x, k.z - m.z) < 1.2; });
+      if (!here) return null; if (gift && gift.hint()) return gift.hint(); const m = actors.me, shut = (lots || []).find(l => { if (l.state !== 'shut') return false; const k = V.at(V.LOTS[l.lot - 1], 0, houseIn(l.lot) - V.HOUSE.deep / 2); return Math.hypot(k.x - m.x, k.z - m.z) < 1.2; });
       if (shut) return tr('lotShut'); if (lots && choosing() && lots.some(l => l.state === 'free')) return tr(up ? 'lotHintHere' : 'lotHintChoose'); const g = h.garden(); if (mine && mine.village === here && (g.holding || (g.paint && g.paint.full))) return null;
       return vacant() ? tr('lotEmpty') : lots && !lots.some(l => l.state === 'open' || l.state === 'shut') ? tr('lotHintMine') : tr('lotHint');        // (mine is the only house)
     }
@@ -269,7 +271,7 @@
       if (!here || (hit.kind !== 'lot' && hit.kind !== 'home')) return false; if (h.held()) return true;
       const i = hit.kind === 'home' ? hit.home.i + 1 : typeof hit.lot === 'object' && hit.lot ? hit.lot.n || hit.lot.lot : hit.lot, l = (lots || []).find(k => k.lot === i), m = actors.me; if (!(i >= 1 && i <= V.PER)) return true;
       if (l && l.state !== 'free') {                          // nobody opens: up to the door, and nothing about why
-        const to = before1(i, V.HOUSE.d - V.HOUSE.deep / 2 - 0.62); h.walk(to, () => { if (!h.anyOpen()) say(tr(l.state === 'shut' ? 'lotShut' : 'hallHintStart'), 4); }); world.turnTo(to.yaw); return true;
+        const to = before1(i, houseIn(i) - V.HOUSE.deep / 2 - 0.62); h.walk(to, () => { if (!h.anyOpen()) say(tr(l.state === 'shut' ? 'lotShut' : 'hallHintStart'), 4); }); world.turnTo(to.yaw); return true;
       }
       if (l && choosing() && up === i && !m.walking) { settle(i); return true; }
       const to = before1(i); h.walk(to, () => { if (h.anyOpen() || (l && choosing())) return; if (l) say(tr('laneEmpty'), 4); else if (failed) { say(tr('laneFailed'), 5); read(); } }); world.turnTo(to.yaw); return true;

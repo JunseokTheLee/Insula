@@ -23,8 +23,10 @@
 //   covered(yard, planted)       [k] the places for plants (0…5, Hall.village.SPOTS) where nothing can be planted because of the things
 //   know(key, seats)             where the seats of a thing are, from its model: [{ x, z, yaw }]. Until then they are taken to be
 //                                in a row along its front
+//   clear(things, size)          [Thing] those that do not stand in the house, behind it or on the way to its door, as it is in a yard of that size (below, legacy)
 // planted: [k] the places where something grows. yard: { things, size } or null. size: how far back it reaches (js/hall-yard-plan.js, IT GROWS); none: 0, as
-// it was before there were any. Behind the house the same holds as before it: inside the fence, and every seat can be walked to from the gap.
+// it was before there were any. The house is always right before the back of the fence (Hall.village.houseAt): a larger yard is larger before it. Nothing stands behind
+// it, where nobody would see it, so that nothing is ever in its way when it goes further back.
 //
 // Fast enough for every frame of a drag: fits() about a quarter of a millisecond, spot() mostly the same and some ms at the worst.
 "use strict";
@@ -33,11 +35,11 @@
   const { GRID, FINE } = P, { YARD, HOUSE, SPOTS } = V, SOFT = 0.02, A = YARD.w / 2, PI = Math.PI, WAY = Y.WAY / 2;
   const EDGE = 0.14;                                 // from the line of the fence, which is as thick as a hand
   // The house: its walls with the flowers before the windows, and its roof, below which something low may stand.
-  const WALLS = { u0: -0.88, u1: 0.88, d0: HOUSE.d - 0.8, d1: HOUSE.d + 0.58, y0: 0, y1: 1.3 }, ROOF = { u0: -1.03, u1: 1.03, d0: HOUSE.d - 0.78, d1: HOUSE.d + 0.76, y0: 1.3, y1: 9 };
+  const houses = V.SIZES.map((_, i) => { const at = V.houseAt(i); return { at, walls: { u0: -0.88, u1: 0.88, d0: at - 0.8, d1: 99, y0: 0, y1: 1.3 }, roof: { u0: -1.03, u1: 1.03, d0: at - 0.78, d1: 99, y0: 1.3, y1: 9 } }; }), houseOf = yard => houses[(yard && yard.size) || 0] || houses[0];
   const BED = { flower: 0.3, bush: 0.6, tree: 0.42 };                 // how much room what grows on a spot needs
   const TRUNK = { flower: 0, bush: 0.25, tree: 0.19 };                // …and how far one walks round it (SMALL in js/hall-garden-land.js)
   const itemOf = key => window.atelierItem(key), round = v => Math.round(v * 1000) / 1000 + 0, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), thingsOf = yard => (yard && yard.things) || [], deepOf = yard => V.deep((yard && yard.size) || 0);
-  H.yardPlace = { GRID, FINE, fits, spot, first, move, riders, lift, boxOf, blocks, seats, covered, know };
+  H.yardPlace = { GRID, FINE, fits, spot, first, move, riders, lift, boxOf, blocks, seats, covered, know, clear };
 
   // The atelier's sums speak of x and z, with +z toward whoever looks: that is the street.
   const there = t => ({ key: t.key, x: t.u, z: -t.d, yaw: t.yaw }), here = t => ({ key: t.key, u: round(t.x), d: round(-t.z), yaw: t.yaw });
@@ -74,7 +76,7 @@
     const all = thingsOf(yard), list = known(yard), own = i < all.length ? riders(yard, i) : [], out = [];
     all.forEach((o, n) => { const it = itemOf(o.key); if (n === i || own.includes(n) || !it) return; const y = P.lift(list, n); out.push({ o, it, y, b: up(o, y) }); });
     const grows = (planted || []).filter(k => SPOTS[k]), solid = out.filter(k => !k.it.flat && !k.y);
-    return { list: out, own: own.map(n => all[n]), was: all[i], grows, solid, seats: solid.flatMap(k => seatsOf(k.o)), ground: null, deep: deepOf(yard) };
+    return { list: out, own: own.map(n => all[n]), was: all[i], grows, solid, seats: solid.flatMap(k => seatsOf(k.o)), ground: null, deep: deepOf(yard), house: houseOf(yard) };
   }
   // How high a small thing stands at t: on the table under its middle, or on the ground. -1: it would stick out over the edge.
   function height(t, it, b, all) {
@@ -84,10 +86,10 @@
   function good(t, all) {
     const it = itemOf(t.key); if (!it || !Y.may(t.key)) return false; const b = boxOf(t), y = height(t, it, b, all); if (y < 0) return false; b.y0 = y; b.y1 = y + b.h;
     const inside = k => k.u0 > -A + EDGE - 0.001 && k.u1 < A - EDGE + 0.001 && k.d0 > EDGE - 0.001 && k.d1 < all.deep - EDGE + 0.001; if (!inside(b)) return false;
-    if (it.flat) return !flatly(b, WALLS) && !all.list.some(k => k.it.flat && flatly(b, k.b)) && !all.grows.some(k => onSpot(b, k));
+    if (it.flat) return !flatly(b, all.house.walls) && !all.list.some(k => k.it.flat && flatly(b, k.b)) && !all.grows.some(k => onSpot(b, k));
     const mine = [b]; if (all.own.length) for (const n of P.move([there(all.was), ...all.own.map(there)], 0, there(t)).slice(1)) { const q = up(here(n), it.top); if (!inside(q)) return false; mine.push(q); }
-    if (!y && b.u0 < WAY - SOFT && b.u1 > SOFT - WAY && b.d0 < HOUSE.d) return false;
-    if (mine.some(k => meet(k, WALLS) || meet(k, ROOF)) || (!y && all.grows.some(k => onSpot(b, k)))) return false;
+    if (!y && b.u0 < WAY - SOFT && b.u1 > SOFT - WAY && b.d0 < all.house.at) return false;
+    if (mine.some(k => meet(k, all.house.walls) || meet(k, all.house.roof)) || (!y && all.grows.some(k => onSpot(b, k)))) return false;
     if (all.list.some(k => !k.it.flat && !(y && k.it.top === y && !k.y) && mine.some(q => meet(q, k.b)))) return false;
     return y > 0 || all.loose || walkable(all, b, seatsOf(t));
   }
@@ -107,7 +109,7 @@
     let bare = bares.get(all.deep);
     if (!bare) {
       bares.set(all.deep, bare = new Uint8Array(NU * ND)); const rail = 0.06 + BODY; for (let i = 0; i < NU; i++) for (let j = 0; j < ND; j++) { const u = Math.abs(uOf(i)), d = j * STEP; if (u > A - rail || d > all.deep - rail || (d < rail && u > 0.2)) bare[cell(i, j)] = 1; }
-      shut(bare, -0.34, 0.34, HOUSE.d, HOUSE.d, 0.59 + BODY); shut(bare, 0, 0, HOUSE.d - HOUSE.r + 0.06, HOUSE.d - HOUSE.r + 0.06, 0.86);      // (the house as in lotOf, js/hall-garden-land.js; and not in at its door on the way past it)
+      const at = all.house.at; shut(bare, -0.34, 0.34, at, at, 0.59 + BODY); shut(bare, 0, 0, at - HOUSE.r + 0.06, at - HOUSE.r + 0.06, 0.86);      // (the house as in lotOf, js/hall-garden-land.js; and not in at its door on the way past it)
     }
     const on = bare.slice(); for (const k of all.solid) shut(on, k.b.u0, k.b.u1, k.b.d0, k.b.d1, BODY); for (const k of all.grows) trunk(on, k); return on;
   }
@@ -169,18 +171,25 @@
   }
 
   // Something new, where somebody with taste might put it: beside the house or before it, its front toward the street, on the
-  // side where less stands, and not on earth where something could still grow. Behind the house only once there is no such place left before it and beside it.
+  // side where less stands, and not on earth where something could still grow.
   function first(yard, key, planted, loose = false) {
-    const it = itemOf(key), n = thingsOf(yard).length; if (!it || !Y.may(key)) return null; const all = { ...others(yard, n, planted), loose }; let best = null, least = Infinity, back = null, lost = Infinity; const deep = deepOf(yard);
+    const it = itemOf(key), n = thingsOf(yard).length; if (!it || !Y.may(key)) return null; const all = { ...others(yard, n, planted), loose }; let best = null, least = Infinity; const deep = deepOf(yard), on = all.house.at - HOUSE.d;
     const offer = (t, cost) => { if (t && cost < least && good(t, all)) { best = t; least = cost; } };
     if (it.small) for (const k of all.list) if (k.it.top) for (const e of [0, -0.25, 0.25, -0.375, 0.375]) { const c = k.o.yaw % 2; offer({ key, u: round(k.o.u + (c ? 0 : e)), d: round(k.o.d + (c ? e : 0)), yaw: k.o.yaw }, Math.abs(e)); }
     if (best) return best;
     const load = all.list.reduce((s, k) => s + (k.it.flat ? 0 : Math.sign(k.o.u) * k.b.w * k.b.l), 0), light = load > 0 ? -1 : 1, free = SPOTS.map((_, k) => k).filter(k => !all.grows.includes(k)), g = it.small ? FINE * 2 : GRID;
     for (const yaw of [0, 1, 3]) for (let d = 0; d <= deep; d += g) for (let u = -Math.ceil(A / g) * g; u <= A; u += g) {
       const t = snap({ key, yaw }, u, d, deep); if (!t) break; const b = boxOf(t), into = yaw === 1 ? t.u > 0 : yaw === 3 ? t.u < 0 : false;      // (turned, it looks to the middle)
-      if (b.d1 > HOUSE.d + 0.95) { const cost = b.d0 * 0.3 + Math.abs(Math.abs(t.u) - 1.5) * 0.3 + (yaw ? 0.25 : 0) + (into ? 3 : 0); if (b.d0 > HOUSE.d && cost < lost && good(t, all)) { back = t; lost = cost; } continue; }
-      offer(t, free.filter(k => onSpot(b, k)).length * 0.9 + Math.abs(t.d - (it.h > 1.3 ? 3.7 : 3.1)) * 0.3 + (Math.sign(t.u) === light ? 0 : 0.35) + (yaw ? 0.25 : 0) + (into ? 3 : 0) + (it.flat && b.u0 < WAY && b.u1 > -WAY ? 1 : 0) + Math.abs(Math.abs(t.u) - 1.6) * 0.2);
+      offer(t, free.filter(k => onSpot(b, k)).length * 0.9 + Math.abs(t.d - (it.h > 1.3 ? 3.7 : 3.1) - on) * 0.3 + (Math.sign(t.u) === light ? 0 : 0.35) + (yaw ? 0.25 : 0) + (into ? 3 : 0) + (it.flat && b.u0 < WAY && b.u1 > -WAY ? 1 : 0) + Math.abs(Math.abs(t.u) - 1.6) * 0.2);
     }
-    return back && (!best || free.some(k => onSpot(boxOf(best), k))) ? back : best;
+    return best;
+  }
+
+  // Legacy: for some hours on 2027-01-01 a yard grew behind a house that stayed where it was. Whatever was put there then, or is where the house is now, is not
+  // drawn, and is back in the box as soon as its owner says "done". Nothing that may be put up today is ever left out.
+  function clear(things, size) {
+    const h = houses[size]; if (!size || !h) return things; const list = things.map(there), air = 0.05, over = (b, q) => b.u1 > q.u0 + air && b.u0 < q.u1 - air && b.d1 > q.d0 + air;
+    const gone = new Set(); things.forEach((t, i) => { const it = itemOf(t.key); if (!it || P.lift(list, i)) return; const b = boxOf(t); if (over(b, h.walls) || (!it.flat && b.u1 > air - WAY && b.u0 < WAY - air)) { gone.add(i); for (const n of P.riders(list, i)) gone.add(n); } });
+    return gone.size ? things.filter((_, i) => !gone.has(i)) : things;
   }
 })(window.Hall);

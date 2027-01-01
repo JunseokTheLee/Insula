@@ -794,6 +794,8 @@
     }
     // Nobody opened: dark at once, and so it stays while I am there.
     function shutHome(id) { const i = p && p.homes ? inside.findIndex(o => o && o.id === id) : -1; lodgers = lodgers.map(o => (o && o.id === id ? null : o)); if (i < 0) return; inside = inside.slice(); inside[i] = null; shut = i; due = true; lodge(); tell(); }
+    // Its house stands further in now, and its door with it: the same object, for whoever has it.
+    function rehang(k) { const d = k.r - 0.06; if (k.door) Object.assign(k.door, { x: k.x + Math.sin(k.yaw) * d, z: k.z + Math.cos(k.yaw) * d, in: { x: k.x, z: k.z }, aside: { x: k.x, z: k.z } }); }
     function lodge() {
       if (!p || !p.homes) return;
       for (const k of p.homes) {
@@ -852,7 +854,7 @@
       for (const k of p.lots) {
         const y = yardOf(k), look = y ? JSON.stringify(y.house) : '', things = y && y.things.length ? JSON.stringify(y.things) : '', size = y ? y.size || 0 : 0; if (k.look === look && k.things === things && (k.size || 0) === size) continue;
         try {
-          if ((k.size || 0) !== size) { const homes = p.land && p.land.homes; if (k.resize) k.resize(size); k.size = size; if (homes && homes.size) homes.size(k.i, size, soft); other = true; }
+          if ((k.size || 0) !== size) { const homes = p.land && p.land.homes; if (k.resize) k.resize(size); k.size = size; rehang(k.home); if (homes && homes.size) homes.size(k.i, size, soft); other = true; }
           if (k.look !== look && (look || k.look)) { const homes = p.land && p.land.homes; if (homes && homes.style) homes.style(k.i, (y || H.yard.clean(null)).house, soft); }
           if (k.things !== things && (things || k.things)) { scenery().set(k.i, y, now); k.solid = y ? H.yardScene.solid(k.i, y) : null; other = true; }
         } catch (e) { console.error('hall yard error:', e); k.solid = null; }
@@ -945,7 +947,7 @@
       const arch = (back && world.doors.filter(d => d.side && !d.stand && off(d) < 3).sort((a, b) => off(a) - off(b))[0]) || null, door = arch || world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
       // Out of a house of the garden's lane, or back from where its sign has led: before the same one, even if nobody is at home any more.
       // Out of any of the gallery's rooms: before its house, also for who has begun in there.
-      const near = p.gallery && H.drawPlan.galleryOf(from) ? p.gallery : back && [...world.homes, world.sign, p.gallery].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (world.post && world.post.id === from && world.post.stand) || (door && door.stand);
+      const off1 = k => Math.min(off(k), k.first ? off(k.first) : Infinity), near = p.gallery && H.drawPlan.galleryOf(from) ? p.gallery : back && [...world.homes, world.sign, p.gallery].filter(k => k && off1(k) < 1.3).sort((a, b) => off1(a) - off1(b))[0], stand = (near && near.stand) || (world.post && world.post.id === from && world.post.stand) || (door && door.stand);
       const again = to && (!art || artAt(to.x, to.z) === art) ? { ...settle(to.x, to.z), yaw: to.yaw } : null;
       if (again) world.spawn = again;
       else if (art) world.spawn = { ...art.stand };
@@ -1790,8 +1792,8 @@
     const ASLANT = 0.82, BAR = 58; let fits = null;
     function yardDist({ part, side }, deep) {
       const w0 = stage.clientWidth, h0 = stage.clientHeight, id = [w0, h0, part, side, camera.fov, deep].join(); if (fits && fits.id === id) return fits.d;
-      const v = Math.tan(camera.fov * Math.PI / 360), h = v * w0 / Math.max(1, h0) * (1 - side), tall = Math.max(0.2, 1 - part - BAR / h0), s = Math.sin(ASLANT), c = Math.cos(ASLANT), { YARD, HOUSE } = V, half = deep * 0.5, at = []; let d = 4;
-      for (const u of [-YARD.w / 2, YARD.w / 2]) at.push([u, 0.4, 0], [u, 0.4, deep]); at.push([-0.9, HOUSE.tall, HOUSE.d], [0.9, HOUSE.tall, HOUSE.d]);
+      const v = Math.tan(camera.fov * Math.PI / 360), h = v * w0 / Math.max(1, h0) * (1 - side), tall = Math.max(0.2, 1 - part - BAR / h0), s = Math.sin(ASLANT), c = Math.cos(ASLANT), { YARD, HOUSE } = V, house = deep - YARD.d + HOUSE.d, half = deep * 0.5, at = []; let d = 4;
+      for (const u of [-YARD.w / 2, YARD.w / 2]) at.push([u, 0.4, 0], [u, 0.4, deep]); at.push([-0.9, HOUSE.tall, house], [0.9, HOUSE.tall, house]);
       for (; d < 30; d += 0.2) if (at.every(([u, y, z]) => { const a = y - 0.35 - d * s, b = half - z - d * c, deep = -a * s - b * c; return deep > 0.5 && Math.abs(u) < 0.96 * h * deep && Math.abs(a * c - b * s) < 0.95 * tall * v * deep; })) break;
       fits = { id, d }; return d;
     }
@@ -1869,7 +1871,7 @@
     // While I arrange my yard: what of it is behind my house, and whether that hides it from up there.
     function behindHouse(c) {
       const homes = p.land.homes; if (!homes || !homes.behind) return; const i = rig.look && deepOf(rig.look.i) > V.YARD.d ? rig.look.i : -1, y = i < 0 ? null : yardOf(p.lots[i]), held = H.yardScene && H.yardScene.inHand, out = [];
-      if (i >= 0) { for (const t of (y && y.things) || []) if (t.d > V.HOUSE.d) { const w = H.yardPlace.boxOf(t).w * 0.35; for (const u of [-w, 0, w]) out.push(V.at(V.LOTS[i], t.u + u, t.d)); } if (held) out.push({ x: held.position.x, z: held.position.z }); }
+      if (i >= 0) { for (const t of (y && y.things) || []) if (t.d > V.houseAt(p.lots[i].size || 0)) { const w = H.yardPlace.boxOf(t).w * 0.35; for (const u of [-w, 0, w]) out.push(V.at(V.LOTS[i], t.u + u, t.d)); } if (held) out.push({ x: held.position.x, z: held.position.z }); }
       homes.behind(i, c, out);
     }
     // Leaves out the walls the camera is behind, and the free walls between it and the doll.

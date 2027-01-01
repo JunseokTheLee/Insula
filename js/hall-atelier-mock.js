@@ -116,7 +116,7 @@
       const keys = [...big.map((_, i) => big[(i + shift) % big.length].key).slice(0, Math.ceil(count * share)).sort((a, b) => of(b).w * of(b).d - of(a).w * of(a).d), ...SHARED.map((_, i) => SHARED[(i + shift) % SHARED.length])].filter(k => of(k));
       const sit = [...big.filter(i => i.seats).map(i => i.key), 'chair_wood', 'stool_mushroom'].filter(k => of(k)), from = Math.floor(q() * sit.length), wanted = count > 3 ? 2 : 1; let sat = 0;
       const order = [...sit.map((_, i) => sit[(i + from) % sit.length]), ...keys, ...(size ? H.yard.OUT.filter(k => of(k) && !keys.includes(k) && !sit.includes(k)) : [])];
-      const over = (a, b, air) => Math.abs(a.u - b.u) < (a.a + b.a) / 2 + air && Math.abs(a.d - b.d) < (a.b + b.b) / 2 + air, house = { u: 0, d: V.HOUSE.d, a: V.HOUSE.w, b: V.HOUSE.deep }, way = { u: 0, d: (V.HOUSE.d - V.HOUSE.deep / 2) / 2, a: H.yard.WAY, b: V.HOUSE.d - V.HOUSE.deep / 2 };
+      const over = (a, b, air) => Math.abs(a.u - b.u) < (a.a + b.a) / 2 + air && Math.abs(a.d - b.d) < (a.b + b.b) / 2 + air, at1 = V.houseAt(size), house = { u: 0, d: at1, a: V.HOUSE.w, b: V.HOUSE.deep }, way = { u: 0, d: (at1 - V.HOUSE.deep / 2) / 2, a: H.yard.WAY, b: at1 - V.HOUSE.deep / 2 };
       for (const [turn, key] of order.entries()) {
         if (things.length >= count) break; const i = of(key), first = turn < sit.length; if (first ? sat >= wanted : things.some(t => t.key === key)) continue;
         for (let n = 0; n < (size ? 70 : 160); n++) {

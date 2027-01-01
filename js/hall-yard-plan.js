@@ -15,7 +15,7 @@
 // THE YARD IS LARGER NOW. Hall.village.YARD { w: 4.8, d: 4.9 } (was 4.2 × 3.05): the fence goes round the house, so that there is
 // ground on both sides of it. No lot, house or spot has moved: what has been planted stays where it is. Between two yards there are 0.89 m left.
 //
-// IT GROWS (2027-01-01, by the user's wish). The more KINDS of things its owner has put up, the further the yard reaches back behind the house: size 0…3, Hall.village.SIZES
+// IT GROWS (2027-01-01, by the user's wish). The more KINDS of things its owner has put up, the further the yard reaches back, and its house with it (Hall.village.houseAt): size 0…3, Hall.village.SIZES
 // { d, kinds, most }. The same thing twice is one kind, as in the atelier; fence, steps and gate do not count, nor does what is only being tried out. It never shrinks: what has been reached
 // stays, also when everything is put away. THE DATABASE ALONE DECIDES (yard_save): while one arranges, and has as many kinds as the next size takes, what stands is saved at once; the answer's size makes the
 // yard larger before one's eyes. So nothing can be put on ground that is not there yet, and nothing is lost when the line is down.
@@ -114,7 +114,7 @@
     const s = yard && typeof yard === 'object' ? yard : {}, h = s.house && typeof s.house === 'object' ? s.house : {}, Y = V ? V.YARD : { w: 4.8 }, big = size(s.size), deep = SIZES[big].d, num = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), things = [];
     for (const t of Array.isArray(s.things) ? s.things.slice(0, SIZES[big].most) : []) { const u = t && num(t.u, -Y.w / 2, Y.w / 2), d = t && num(t.d, 0, deep); if (t && typeof t.key === 'string' && may(t.key) && u != null && d != null) things.push({ key: t.key, u, d, yaw: ((t.yaw | 0) % 4 + 4) % 4 }); }
     const paint = part => (colour(part, h[part]) == null ? null : h[part]), piece = kind => (typeof h[kind] === 'string' && kindOf(h[kind]) === kind ? h[kind] : null), gate = WAYS.some(r => r[0] === h.gate) ? h.gate : piece('gate');
-    return { things, house: { roof: paint('roof'), wall: paint('wall'), door: paint('door'), fence: piece('fence'), steps: piece('steps'), gate }, size: big };
+    return { things: big && H.yardPlace && H.yardPlace.clear ? H.yardPlace.clear(things, big) : things, house: { roof: paint('roof'), wall: paint('wall'), door: paint('door'), fence: piece('fence'), steps: piece('steps'), gate }, size: big };
   }
   H.yard = Object.freeze({ MOST, kinds, sizeFor, mostOf, next, WAY, OUT, COLOURS, NEW, WAYS, may, colour, clean });
 })(window.Hall = window.Hall || {});
