@@ -63,7 +63,7 @@
     // along the street on the sea's side, looking back over the green
     [-10.4, -3.6, 0.27, L], [-4.6, -4.95, 0, S], [4.6, -4.95, 0, S], [10.4, -3.6, -0.27, L],
     // where one comes in from the garden
-    [14.7, 0.3, PI / 2, S],
+    [16.7, 0.3, PI / 2, S],
     // by the sea
     [-2.4, -10.75, PI * 0.75, S], [2.4, -10.75, -PI * 0.75, S], [-3.65, -13.1, PI, L], [3.75, -13.1, PI, L],
   ].map(([x, z, yaw, size], i) => Object.freeze({ n: i + 1, x, z, yaw, size })));

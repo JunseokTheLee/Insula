@@ -98,22 +98,31 @@
     const mineOf = id => id === myId(), stateOf = id => (mineOf(id) ? ours() : other(id));
     const owns = key => { const i = of(key); return Math.max(owned.get(key) || 0, i && i.price === 0 ? 1 : 0); };
     // ---- the yards ----
-    // Whose → { things, house }; 'me' is mine. What has been made of one is made up when somebody first looks at it.
+    // Whose → { things, house, size }; 'me' is mine. What has been made of one is made up when somebody first looks at it.
     const yards = new Map(), YARD = params.get('yard') || '', SHARED = ['chair_wood', 'plant_lemon', 'lamp_paper', 'table_side', 'stool_mushroom', 'plant_tulips', 'bear', 'candles', 'brush_jar', 'plant_cactus', 'lamp_moon', 'yarn_basket', 'blocks', 'radio'];
     // So many things that stand well: one or two to sit on, for which there is no room later on, then the larger ones first, each with
-    // its back to the fence if it can.
-    function lay(count, seed, planted) {
+    // its back to the fence if it can. size: how far back the yard reaches (js/hall-yard-plan.js, IT GROWS).
+    // (reaches: js/hall-yard-place.js knows of larger yards. While it does not, what is further back is only looked at here.)
+    const GROWS = !params.has('nogrow') && !!H.yard.sizeFor, LARGE = params.get('yardsize'), KINDS = /^\d+$/.test(params.get('kinds') || '') ? Math.min(H.yard.MOST, Number(params.get('kinds'))) : -1;
+    const sized = i => (!GROWS || LARGE === null ? null : LARGE === 'mix' ? i % H.village.SIZES.length : Math.min(H.village.SIZES.length - 1, Math.max(0, Number(LARGE) || 0)));
+    let reaches = null; const reach = () => (reaches === null ? (reaches = !!H.yardPlace && !!H.yardPlace.fits && H.yardPlace.fits({ things: [], house: {}, size: 3 }, 0, { key: 'pinwheel', u: 1, d: 8, yaw: 0 }, [])) : reaches);
+    function lay(count, seed, planted, size = 0) {
+      let best = []; for (const [turn, share] of (size ? [0.6, 0.3, 0.1, 0.3, 0.1, 0, 0] : [0.6]).entries()) { const l = lay1(count, seed + turn * 977, planted, size, share); if (l.length > best.length) best = l; if (best.length >= count) break; }        // (fewer large ones, if so many have no room)
+      return best;
+    }
+    function lay1(count, seed, planted, size, share) {
+      const deep = GROWS ? H.village.deep(size) : H.village.YARD.d;
       const q = H.util.rng(seed), V = H.village, big = forYard.filter(i => i.kind === 'yard').sort((a, b) => b.w * b.d - a.w * a.d), things = [], taken = [], shift = Math.floor(q() * big.length);
-      const keys = [...big.map((_, i) => big[(i + shift) % big.length].key).slice(0, Math.ceil(count * 0.6)).sort((a, b) => of(b).w * of(b).d - of(a).w * of(a).d), ...SHARED.map((_, i) => SHARED[(i + shift) % SHARED.length])].filter(k => of(k));
+      const keys = [...big.map((_, i) => big[(i + shift) % big.length].key).slice(0, Math.ceil(count * share)).sort((a, b) => of(b).w * of(b).d - of(a).w * of(a).d), ...SHARED.map((_, i) => SHARED[(i + shift) % SHARED.length])].filter(k => of(k));
       const sit = [...big.filter(i => i.seats).map(i => i.key), 'chair_wood', 'stool_mushroom'].filter(k => of(k)), from = Math.floor(q() * sit.length), wanted = count > 3 ? 2 : 1; let sat = 0;
-      const order = [...sit.map((_, i) => sit[(i + from) % sit.length]), ...keys];
+      const order = [...sit.map((_, i) => sit[(i + from) % sit.length]), ...keys, ...(size ? H.yard.OUT.filter(k => of(k) && !keys.includes(k) && !sit.includes(k)) : [])];
       const over = (a, b, air) => Math.abs(a.u - b.u) < (a.a + b.a) / 2 + air && Math.abs(a.d - b.d) < (a.b + b.b) / 2 + air, house = { u: 0, d: V.HOUSE.d, a: V.HOUSE.w, b: V.HOUSE.deep }, way = { u: 0, d: (V.HOUSE.d - V.HOUSE.deep / 2) / 2, a: H.yard.WAY, b: V.HOUSE.d - V.HOUSE.deep / 2 };
       for (const [turn, key] of order.entries()) {
         if (things.length >= count) break; const i = of(key), first = turn < sit.length; if (first ? sat >= wanted : things.some(t => t.key === key)) continue;
-        for (let n = 0; n < 160; n++) {
-          const yaw = Math.floor(q() * 4), a = yaw % 2 ? i.d : i.w, b = yaw % 2 ? i.w : i.d, side = q() < 0.5 ? -1 : 1, u = Math.round((q() < 0.6 ? side * (V.YARD.w / 2 - a / 2 - 0.14) : (q() - 0.5) * (V.YARD.w - a - 0.28)) * 100) / 100, d = Math.round((0.14 + b / 2 + q() * (V.YARD.d - b - 0.28)) * 100) / 100, box = { u, d, a, b };
+        for (let n = 0; n < (size ? 70 : 160); n++) {
+          const yaw = Math.floor(q() * 4), a = yaw % 2 ? i.d : i.w, b = yaw % 2 ? i.w : i.d, side = q() < 0.5 ? -1 : 1, u = Math.round((q() < 0.6 ? side * (V.YARD.w / 2 - a / 2 - 0.14) : (q() - 0.5) * (V.YARD.w - a - 0.28)) * 100) / 100, d = Math.round((0.14 + b / 2 + q() * (deep - b - 0.28)) * 100) / 100, box = { u, d, a, b };
           if (over(box, house, 0.08) || (!i.flat && over(box, way, 0.02)) || taken.some(t => over(box, t, 0.06)) || planted.some(k => Math.abs(V.SPOTS[k][1] - u) < a / 2 + 0.42 && Math.abs(V.SPOTS[k][2] - d) < b / 2 + 0.42)) continue;
-          const t = { key, u, d, yaw }; if (H.yardPlace && H.yardPlace.fits && !H.yardPlace.fits({ things: [...things, t], house: {} }, things.length, t, planted)) continue;
+          const t = { key, u, d, yaw }; if (H.yardPlace && H.yardPlace.fits && (d + b / 2 < V.YARD.d - 0.14 || reach()) && !H.yardPlace.fits({ things: [...things, t], house: {}, size }, things.length, t, planted)) continue;
           things.push(t); taken.push(box); if (first) sat++; break;
         }
       }
@@ -121,20 +130,21 @@
     }
     // The way into a yard: `n` picks one. Asked for in the address it is the same everywhere (&gate=…), or another one each time.
     const WAY = params.get('gate'), ways = H.mockGates ? [...H.yard.WAYS.map(w => w[0]), ...forYard.filter(i => i.kind === 'gate').map(i => i.key)] : [], wayOf = (n, some) => { const k = !ways.length || WAY === '0' ? null : WAY === 'all' ? ways[yards.size % ways.length] : WAY ? ways.find(w => w === WAY || w === 'gate_' + WAY) : some ? ways[n % ways.length] : null; return k ? { gate: k } : {}; };
-    // H.mockYardOf(whose, the spots where something grows, what another tab says of it) → { things, house } | null
+    // H.mockYardOf(whose, the spots where something grows, what another tab says of it) → { things, house, size } | null. size: what was asked for (&yardsize), else
+    // what the kinds of things in it are worth, as the database has filled it in; not there at all with &nogrow
     H.mockYardOf = (id, planted, told) => {
       if (told !== undefined) { yards.set(id, told); return told; }
       if (!yards.has(id)) {
         const n = H.util.hash(String(id) + 'yard'), mine = id === 'me', full = YARD === 'full', C = H.yard.COLOURS, one = (l, k) => l[(n >>> k) % l.length], kind = k => one(forYard.filter(i => i.kind === k), 5).key, spots = planted || (H.mockLot() || { planted: [] }).planted;
-        const does = full || (mine ? YARD === 'mine' : YARD !== 'mine' && n % 2 === 0);
-        const y = !does ? null : { things: lay(full ? H.yard.MOST : mine ? 8 : 2 + n % 6, n, spots), house: { roof: one(C.roof, 0)[0], wall: one(C.wall, 3)[0], door: one(C.door, 6)[0], ...((full || n % 3) && { fence: kind('fence') }), ...((full || n % 5) && { steps: kind('steps') }), ...wayOf(n >>> 7, full || mine || n % 2) } } , way = y ? {} : wayOf(0, false), all1 = y || (way.gate ? { things: [], house: way } : null);
+        const some = mine && KINDS >= 0, does = some ? KINDS > 0 : full || (mine ? YARD === 'mine' : YARD !== 'mine' && n % 2 === 0), want = sized(yards.size), big = some && GROWS ? Math.max(want || 0, H.yard.sizeFor(KINDS)) : want || 0;
+        const y = !does ? null : { things: lay(some ? KINDS : full ? (GROWS ? H.yard.mostOf(big) : 12) : mine ? 8 : 2 + n % 6, n, spots, big), house: { roof: one(C.roof, 0)[0], wall: one(C.wall, 3)[0], door: one(C.door, 6)[0], ...((full || n % 3) && { fence: kind('fence') }), ...((full || n % 5) && { steps: kind('steps') }), ...wayOf(n >>> 7, full || mine || n % 2) } } , way = y ? {} : wayOf(0, false), bare = y || (way.gate || big ? { things: [], house: way } : null), all1 = bare && GROWS ? { ...bare, size: want === null || some ? Math.max(big, H.yard.sizeFor(H.yard.kinds(bare.things))) : want } : bare;
         yards.set(id, all1); if (mine && all1) { for (const t of all1.things) own1(t.key); for (const k of ['fence', 'steps', 'gate']) if (all1.house[k]) own1(all1.house[k]); }
       }
       return yards.get(id);
     };
     const own1 = key => { const i = of(key); if (i && (i.price || i.made)) owned.set(key, (owned.get(key) || 0) + 1); };
     // Somebody has changed theirs: another one than before.
-    H.mockYardNew = (id, planted) => { const q = Math.floor(Math.random() * 1e9), C = H.yard.COLOURS, one = l => l[q % l.length], y = { things: lay(3 + q % 8, q, planted), house: { roof: one(C.roof)[0], wall: one(C.wall)[0], door: one(C.door)[0], fence: one(forYard.filter(i => i.kind === 'fence')).key, ...wayOf(q >>> 4, true) } }; yards.set(id, y); return y; };
+    H.mockYardNew = (id, planted) => { const q = Math.floor(Math.random() * 1e9), C = H.yard.COLOURS, one = l => l[q % l.length], size = GROWS ? (H.mockYardOf(id, planted) || {}).size || 0 : 0, things = lay(3 + q % 8, q, planted, size), y = { things, ...(GROWS && { size: Math.max(size, H.yard.sizeFor(H.yard.kinds(things))) }), house: { roof: one(C.roof)[0], wall: one(C.wall)[0], door: one(C.door)[0], fence: one(forYard.filter(i => i.kind === 'fence')).key, ...wayOf(q >>> 4, true) } }; yards.set(id, y); return y; };
     // ---- what has been given to the village (js/hall-commons-plan.js, the rules of updates/0110_village_gifts.sql) ----
     // village → Map(place → { key, lot }); whose it is, is who lives on that lot. One of them is made up when somebody first looks at it.
     const presents = new Map(), GIFTS = params.get('gifts'), here1 = () => (H.mockGifts && myId() && H.mockLot ? H.mockLot() : null);
@@ -228,17 +238,21 @@
         paid.set(ticket, key); handed++; gifted.set(key, Math.max(0, (gifted.get(key) || 0) - 1)); if (owned.get(key) > 1) owned.set(key, owned.get(key) - 1); else owned.delete(key); return say1(true, null);
       },
       yard_me: () => {
-        member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null; return at ? { ok: true, yard: H.mockYardOf('me'), village: at.village, lot: at.lot, reason: null, ...(H.mockGates && { gates: true }), ...(H.mockGifts && { gifts: Object.fromEntries(mineThere().map(([, g]) => [g.key, inVillage(g.key)])) }) } : { ok: false, yard: null, village: null, lot: null, reason: H.mockYards ? 'none' : 'off' };
+        member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null; return at ? { ok: true, yard: H.mockYardOf('me'), village: at.village, lot: at.lot, reason: null, ...(GROWS && { grows: true }), ...(H.mockGates && { gates: true }), ...(H.mockGifts && { gifts: Object.fromEntries(mineThere().map(([, g]) => [g.key, inVillage(g.key)])) }) } : { ok: false, yard: null, village: null, lot: null, reason: H.mockYards ? 'none' : 'off' };
       },
       yard_save: ({ p_things: things, p_house: house }) => {
         member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null, no = reason => ({ ok: false, yard: at ? H.mockYardOf('me') : null, reason }); if (!H.mockYards) return no('off'); if (!at) return no('none');
         if (!Array.isArray(things) || things.length > H.yard.MOST) return no('place'); H.mockYardOf('me');
         const up = ours().things, used = new Map(); for (const t of things) used.set(t.key, (used.get(t.key) || 0) + 1);
         for (const [key, n] of used) if (!H.yard.may(key) || n > owns(key) - up.filter(t => t.key === key).length - inVillage(key)) return no('missing');
-        const h = { ...house }, was = H.mockYardOf('me'); if (!H.mockGates) delete h.gate; else if (!h.gate) h.gate = (was && was.house.gate) || null;
-        const next = H.yard.clean({ things, house: h }), free = k => k === 'none' || k === 'arch'; for (const k of ['fence', 'steps', 'gate']) if (h[k] && ((!owns(h[k]) && !(k === 'gate' && free(h[k]))) || next.house[k] !== h[k])) return no('missing');
+        // (As updates/0143_yard_size.sql: a page that knows of no such size does not see all that is there, and may not write over it.)
+        const was = H.mockYardOf('me'), size = GROWS ? Math.max((was && was.size) || 0, H.yard.sizeFor(H.yard.kinds(things))) : 0, knows = GROWS ? Math.max(0, Number(house && house.size) || 0) : 0;
+        if (GROWS && (things.length > H.yard.mostOf(size) || things.some(t => t.d > H.village.deep(size)) || (was && (was.things.length > H.yard.mostOf(knows) || was.things.some(t => t.d > H.village.deep(knows)))))) return no('place');
+        if (!GROWS && things.length > 12) return no('place');
+        const h = { ...house }; if (!H.mockGates) delete h.gate; else if (!h.gate) h.gate = (was && was.house.gate) || null;
+        const next = H.yard.clean({ things, house: h, size }), free = k => k === 'none' || k === 'arch'; for (const k of ['fence', 'steps', 'gate']) if (h[k] && ((!owns(h[k]) && !(k === 'gate' && free(h[k]))) || next.house[k] !== h[k])) return no('missing');
         if (next.things.length !== things.length || ['roof', 'wall', 'door'].some(k => h[k] && next.house[k] !== h[k])) return no('place');
-        const y = { things: next.things, house: Object.fromEntries(Object.entries(next.house).filter(([, k]) => k)) }; yards.set('me', y.things.length || Object.keys(y.house).length ? y : null); if (H.mockYardTold) H.mockYardTold(yards.get('me')); return { ok: true, yard: yards.get('me'), reason: null };
+        const y = { things: next.things, house: Object.fromEntries(Object.entries(next.house).filter(([, k]) => k)), ...(GROWS && { size }) }; yards.set('me', y.things.length || Object.keys(y.house).length || size ? y : null); if (H.mockYardTold) H.mockYardTold(yards.get('me')); return { ok: true, yard: yards.get('me'), reason: null };
       },
       village_gift: ({ p_village: v, p_spot: n, p_key: key }) => {
         const at = here1(), no = reason => ({ ok: false, gifts: H.mockGifts ? H.mockGiftRows(v) : [], reason }); if (!myId()) return no('signin'); if (!H.mockGifts) return no('off'); if (!at || at.village !== v) return no('home'); if (!H.commons.fits(key, n)) return no('place');

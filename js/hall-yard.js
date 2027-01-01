@@ -25,6 +25,12 @@
 // THE WAY IN is there to be chosen once the database has said so (Hall.yardData.gates). As long as nobody has chosen, the arch that only I see is
 // shown as the chosen one, and "done" makes it so: from then on everybody sees it.
 //
+// IT GROWS (js/hall-yard-plan.js). As soon as what stands here is as many KINDS of mine as the next size takes, it is saved by itself, while one goes on arranging (ripe,
+// growing): nobody waits for it. Only the answer makes the yard larger; without one it stays as it is, and "done" asks again. Nobody has asked for that saving: "cancel"
+// puts back what stood there before it (work.base), and the yard keeps its size. What is traded meanwhile cannot be taken back: from there on that is the base.
+// Made larger on another device meanwhile, it has things in it that are not known here, and nothing is saved over them: then what stands there now is shown instead
+// (theirs), and what has just been put up here is in the box again.
+//
 // A thing that stands in the atelier or on the village's common ground cannot stand here as well: it is in the tray all the same and says where it is.
 //
 // TRIED OUT. While things are bought at the shop only (js/hall-shops-plan.js, 5) what is not mine can stand here all the same until "done",
@@ -33,12 +39,12 @@
 (function (H) {
   H.yardLife = { create };
   const SLIP = { mouse: 4, other: 8 }, AIR = 0.1, FALL = 0.2, NEAR = 26, Q = Math.PI / 2, GRID = 0.25;      // as in js/hall-atelier-shop.js
-  const KEPT = 'weavo.yard.draft', TOLD = 'weavo.yard.told', PARTS = ['roof', 'wall', 'door'], FRONT = ['fence', 'steps'], GATE = 'gate', BUILT = [...FRONT, GATE];
+  const KEPT = 'weavo.yard.draft', TOLD = 'weavo.yard.told', GREW = 'weavo.yard.grows', PARTS = ['roof', 'wall', 'door'], FRONT = ['fence', 'steps'], GATE = 'gate', BUILT = [...FRONT, GATE];
 
   function create(h) {
     const { make, icon, button } = H.ui, { THREE, stage, mount, world, actors, sound, settings, say } = h, V = H.village, Y = H.yard, P = H.yardPlace, D = H.yardData, M = H.atelierThings;
     const { clamp, ease } = H.util, itemOf = window.atelierItem, named = window.atelierItemName, play = (name, gain) => sound.play(name, gain), reduced = !!h.reduced;
-    const ours = !!(V && Y && P && D && M && D.hasYards && D.hasYards(settings)), on = () => ours && !!world.yard && h.village().on;
+    const ours = !!(V && Y && Y.mostOf && P && D && M && D.hasYards && D.hasYards(settings)), on = () => ours && !!world.yard && h.village().on;
     let room = null, turn = 0, busy = false, told = false, work = null, held = null, press = null, owned = new Map(), up = new Map(), given = new Map(), fruits = null, planted = [], lot = null;
     let shown = 0, eye = null, screen = false, can = false;           // up: key → how many of it stand in my atelier; given: on the village's common ground; shown 0…1: how far the picture has moved over for the tray
 
@@ -49,8 +55,11 @@
       if (!on() || work || busy || h.garden().pouring || h.garden().carrying) return false;       // (the watering can is no reason: with a full one it is in my hand by itself as soon as I come here)
       const q = mine(); if (!q) return false;
       const k = inside(q, actors.me.x, actors.me.z), more = go.hidden ? 0 : 0.25;
-      return Math.abs(k.u) < V.YARD.w / 2 + more && k.d > -0.15 - more && k.d < V.YARD.d + more;
+      return Math.abs(k.u) < V.YARD.w / 2 + more && k.d > -0.15 - more && k.d < deep() + more;
     }
+    // How far back mine reaches, as far as anybody has said.
+    const deep = () => V.deep(work ? work.size : sizeNow());
+    function sizeNow() { const v = h.village(), k = v.mine, l = k && (v.lots || []).find(q => q.lot === k.lot); return (l && l.yard && l.yard.size) || 0; }
     const go = button({ cls: 'h-btn', icon: 'yard', text: tr('yardFit') }, h.sure(() => { start(); })); go.id = 'hallYard'; go.dataset.slot = 'fit'; go.hidden = true; if (ours && h.row) h.row.append(go);
     function offer(may) {
       const is = !!may && wants(); h.hide(go, !is); if (!is) return 0;
@@ -77,8 +86,9 @@
     const sign = w => JSON.stringify([w.things.map(t => [t.key, t.u, t.d, t.yaw]), [...PARTS, ...BUILT].map(k => w.house[k] || null)]);
     const ways = () => !!(D.gates && D.gates()), free = key => (Y.WAYS || []).some(w => w[0] === key), mineStill = key => free(key) || !!owned.get(key);
     // What is sent: what is shown as chosen is.
-    const meant = w => ({ things: w.things, house: ways() && !w.house.gate ? { ...w.house, gate: 'arch' } : w.house });
-    const draft = (things = work.things) => ({ things, house: work.house }), changed = () => !!work && sign(work) !== work.was;
+    const meant = w => ({ things: w.things, house: ways() && !w.house.gate ? { ...w.house, gate: 'arch' } : w.house, size: w.size });
+    // (loose: what has been sent may have arrived although no answer has; growing: it is on its way)
+    const draft = (things = work.things) => ({ things, house: work.house, size: work.size }), changed = () => !!work && (!!work.growing || work.loose || sign(work) !== work.was);
     const paint = things => { if (world.yard) world.yard.show(draft(things)); };
     const riders = i => (P.riders ? P.riders(draft(), i) : []), moved = (i, t) => (P.move ? P.move(draft(), i, t) : work.things.map((o, n) => (n === i ? t : o)));
     const lift = (i, things = work.things) => P.lift(draft(things), i);
@@ -92,11 +102,11 @@
     // The draft without them, and that is what is sent: what stood on one of them comes down beside it.
     function real(w) {
       if (!tries()) return w; let things = w.things; const house = { ...w.house }; for (const k of BUILT) if (house[k] && !mineStill(house[k])) house[k] = w.own[k] || null;
-      for (;;) { const i = things.findLastIndex((_, n) => beyond(things, n)); if (i < 0) return { things, house }; things = without(things, i, house); }
+      for (;;) { const i = things.findLastIndex((_, n) => beyond(things, n)); if (i < 0) return { things, house, size: w.size }; things = without(things, i, house); }
     }
     function without(things, i, house = work.house) {
-      const kids = (P.riders ? P.riders({ things, house }, i) : []).map(n => things[n]); let list = things.filter((_, n) => n !== i);
-      for (const k of kids) { const n = list.indexOf(k), to = P.spot({ things: list, house }, n, k, planted); list = to ? list.map((t, j) => (j === n ? to : t)) : list.filter(t => t !== k); }
+      const kids = (P.riders ? P.riders({ things, house, size: work.size }, i) : []).map(n => things[n]); let list = things.filter((_, n) => n !== i);
+      for (const k of kids) { const n = list.indexOf(k), to = P.spot({ things: list, house, size: work.size }, n, k, planted); list = to ? list.map((t, j) => (j === n ? to : t)) : list.filter(t => t !== k); }
       return list;
     }
     function mayTry(key) { const i = itemOf(key); if (!work || !tries() || !i || !(i.price > 0) || i.made) return false; return BUILT.includes(i.kind) ? !owned.get(key) && (i.kind !== GATE || ways()) : Y.may(key) && (up.get(key) || 0) + (given.get(key) || 0) + placed(key) < H.atelierPlan.SAME; }
@@ -114,8 +124,8 @@
     function begin(yard) {
       const s = Y.clean(yard), k = h.village().mine, m = actors.me; lot = V.LOTS[k.lot - 1]; can = !!h.garden().holding; if (h.garden().putDown) h.garden().putDown();
       planted = (h.garden().plants || []).map(p => p.plot - V.PLOT0 - (k.lot - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
-      work = { things: s.things, house: s.house, was: sign(s), kept: s, sel: -1, tab: 'things', saving: false, by: me.id, own: { ...s.house } };         // own: the last fence, steps and way in of mine that were chosen
-      const old = recall(); if (old) Object.assign(work, old); say(old ? tr('atelierResumed') : hint(), 4);
+      work = { things: s.things, house: s.house, size: s.size, was: sign(s), kept: s, base: s, growing: null, loose: false, auto: false, due: true, alone: false, sel: -1, tab: 'things', saving: false, by: me.id, own: { ...s.house } };         // own: the last fence, steps and way in of mine that were chosen
+      const old = recall(); if (old) Object.assign(work, old); if (old || !howItGrows()) say(old ? tr('atelierResumed') : hint(), 4);
       actors.stop(); if (m.seat) actors.stand(); stage.classList.add('arranging'); hud.el.inert = false; hud.el.classList.add('on'); quiet(false); measure(); select(-1); fill(); tell(); paint(); h.hide(go, true); aside(true); play('pop'); hud.kinds[0].focus({ preventScroll: true });
       screen = true; h.pushScreen(() => { screen = false; if (work) finish(); });
       // My doll waits in the gap of the fence, where nothing can be put, and looks on.
@@ -139,42 +149,75 @@
       if (screen) { screen = false; h.popScreen(); }
       if (again && h.garden().takeUp) h.garden().takeUp();            // the can I had to put away for it
     }
-    const refresh = () => h.village().repaint();
+    const refresh = (w = null) => { if (w && w.auto) saved(w.kept); else h.village().repaint(); };       // (what has been saved by itself is known to nobody yet)
     async function send(w) { try { return await D.save(w); } catch (e) { console.error('hall yard save error:', e); return { ok: false, reason: 'error' }; } }
     // Kept with the lots I know, and told to whoever is here.
     function saved(yard) { h.village().mineYard(Y.clean(yard)); }
+    const elsewhere = (w, r) => !r.ok && r.reason === 'place' && !!r.yard && (r.yard.size || 0) > w.size;
+    function theirs(w, r) {
+      if (!elsewhere(w, r)) return false; const y = Y.clean(r.yard); settle(); select(-1); saved(y); forget();
+      // (the database has just said that all of it is mine: what has been got over there is not known here yet)
+      const n = new Map(); for (const t of y.things) n.set(t.key, (n.get(t.key) || 0) + 1); for (const k of BUILT) if (y.house[k]) n.set(y.house[k], 1); for (const [k, v] of n) owned.set(k, Math.max(owned.get(k) || 0, v + (BUILT.includes((itemOf(k) || {}).kind) ? 0 : (up.get(k) || 0) + (given.get(k) || 0))));
+      Object.assign(w, { things: y.things, house: y.house, own: { ...y.house }, size: y.size, was: sign(y), kept: y, base: y, auto: false, loose: false, due: false, anew: (w.anew || 0) + 1 });
+      paint(); fill(); look(); tell(false); toast(tr('yardElsewhere')); return true;
+    }
+    // What was to be saved on the way out has not been: then it is as it was saved last.
+    const lost = w => { if (w.auto) saved(w.kept); else h.village().mineYard(null); };
+    const larger = (w, yard) => { const was = w.size; w.size = Math.max(was, (yard && yard.size) || 0); return w.size > was; };       // (it never shrinks)
     // Saved in the middle of it, for something to be traded that has just been put away. "Cancel" takes back what comes after.
     async function keepNow() {
-      const w = work, by = me.id; if (!w || w.saving) return false; const sent = meant(w); w.saving = true; const r = await send(sent); w.saving = false;
-      if (by !== me.id || !r.ok) return false; const y = Y.clean(r.yard || sent); saved(y); if (work !== w) return true;
-      w.kept = y; w.was = sign(w); forget(); paint(); return true;
+      const w = work, by = me.id; if (!w || w.saving) return false; const left1 = real(w), sent = meant(left1); w.saving = true; const r = await send(sent); w.saving = false;
+      if (by !== me.id) return false; if (!r.ok) { if (work === w) theirs(w, r); return false; } const y = Y.clean(r.yard || sent); saved(y); if (work !== w) return true;
+      w.kept = w.base = y; w.was = sign(left1); w.auto = w.loose = false; forget(); if (larger(w, y)) grown(); else paint(); return true;
     }
+    // So many kinds of mine stand here now that the yard becomes larger: saved on the side, and nobody is kept from going on.
+    const own1 = w => w.things.filter((_, i) => !beyond(w.things, i)), grows = () => !!(Y.next && D.grows && D.grows()), ahead = w => (grows() ? Y.next({ things: own1(w), size: w.size }) : null);
+    // (alone: it has been refused for another reason. Then it is not tried again by itself: "done" says what is the matter.)
+    function ripe() {
+      const w = work; if (!w || !w.due || w.alone || w.growing || w.saving || held || press || sheetOpen()) return; w.due = false; const to = ahead(w); if (!to || to.left > 0) return;
+      const sent = real(w), by = me.id; if (Y.sizeFor(Y.kinds(sent.things)) <= w.size) return; w.growing = grow(w, sent, by).finally(() => { w.growing = null; if (work === w) tell(false); }); tell(false);
+    }
+    async function grow(w, sent, by) {
+      const r = await send(sent); if (by !== me.id) return; if (!r.ok && !r.yard) w.loose = true; if (work !== w) return;       // (ended meanwhile: whatever has ended it has sent what it is to be)
+      if (r.ok) { const y = Y.clean(r.yard || sent); w.kept = y; w.was = sign(sent); w.auto = true; w.loose = false; keep(); }
+      else if (r.yard) { if (w.saving || theirs(w, r)) return; w.alone = true; }       // (saving: what is sent after it is refused as well, and sees to it)
+      if (larger(w, r.yard)) grown();
+    }
+    // It reaches further back now. Nothing is taken out of anybody's hand for it.
+    function grown() { paint(held ? work.things.filter((_, n) => !held.group.includes(n)) : work.things); look(); tell(); play('gift', 0.7); say(tr('yardGrown'), 6); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); }
+    // Once in this browser: what makes it grow, and what does not.
+    function howItGrows() { if (!ahead(work)) return false; try { if (localStorage.getItem(GREW)) return false; localStorage.setItem(GREW, '1'); } catch (e) { if (howItGrows.said) return false; } howItGrows.said = true; say(tr('yardGrowTell'), 10); return true; }
     // Ended from outside. What has been done is saved on the way out; should that fail, the draft is still there next time.
     function finish() {
-      settle(); if (work.by !== me.id) { end(); return; } if (!changed()) { forget(); end(); refresh(); return; }       // (signed in as somebody else meanwhile: this is not their yard)
-      const left1 = real(work), w = meant(left1), it = turn, by = me.id, had = trial(work), same = !!had && sign(left1) === work.was; if (same) forget(); else keep(); end(); if (had) T.keep(had, say); if (same) { refresh(); return; } busy = true; h.village().mineYard(w, true);
+      settle(); if (work.by !== me.id) { end(); return; } if (!changed()) { const w0 = work; forget(); end(); refresh(w0); return; }       // (signed in as somebody else meanwhile: this is not their yard)
+      const w1 = work, left1 = real(work), w = meant(left1), it = turn, by = me.id, had = trial(work), same = !!had && !work.growing && !work.loose && sign(left1) === work.was; if (same) forget(); else keep(); end(); if (had) T.keep(had, say); if (same) { refresh(w1); return; } busy = true; h.village().mineYard(w, true);
       send(w).then(r => {
         if (it === turn) busy = false; if (by !== me.id) return;
-        if (r.ok) { forget(); saved(r.yard || w); } else { h.village().mineYard(null); toast(tr('yardLost')); }
+        if (r.ok) { forget(); saved(r.yard || w); if (it === turn && r.yard && r.yard.size > w.size) say(tr('yardGrown'), 6); } else if (elsewhere(w, r)) { forget(); saved(r.yard); toast(tr('yardElsewhere')); } else { lost(w1); toast(tr('yardLost')); }
       });
     }
-    function cancel() { if (!work || work.saving) return; forget(); end(); refresh(); play('pop', 0.7); }
+    function cancel() {
+      if (!work || work.saving) return; const w = work, it = turn, by = me.id, back = (w.auto || w.growing || w.loose) && by === w.by ? { ...w.base, size: w.size } : null; forget(); end(); play('pop', 0.7); if (!back) { refresh(); return; }
+      // What has been saved by itself meanwhile is taken back as well.
+      busy = true; h.village().mineYard(back, true); send(back).then(r => { if (it === turn) busy = false; if (by !== me.id) return; if (r.ok || elsewhere(back, r)) saved(r.yard || back); else lost(w); });
+    }
     async function done() {
-      if (!work || work.saving) return; settle(); if (!changed() && (!ways() || work.house.gate)) { forget(); end(); refresh(); play('pop'); return; }
-      const w = work, by = me.id, left1 = real(w), sent = meant(left1), had = trial(w), tell2 = ms => { if (had && had.size) setTimeout(() => T.keep(had, say), ms); };
-      if (had && sign(left1) === w.was && (!ways() || left1.house.gate)) { forget(); end(); refresh(); play('pop'); tell2(0); return; }
+      if (!work || work.saving) return; settle(); const w = work; if (!changed() && (!ways() || w.house.gate)) { forget(); end(); refresh(w); play('pop'); if (w.auto) say(tr('yardSaved'), 5); return; }
+      const by = me.id, left1 = real(w), sent = meant(left1), had = trial(w), tell2 = ms => { if (had && had.size) setTimeout(() => T.keep(had, say), ms); };
+      if (had && !w.growing && !w.loose && sign(left1) === w.was && (!ways() || left1.house.gate)) { forget(); end(); refresh(w); play('pop'); tell2(0); return; }
       select(-1); w.saving = true; quiet(true); const r = await send(sent); w.saving = false;
       if (by !== me.id) return; if (r.ok) { forget(); tell2(160); }
       if (work !== w) { if (r.ok) saved(r.yard || sent); return; }
       quiet(false);
-      if (r.ok) { end(); play('gift', 0.6); saved(r.yard || sent); say(tr('yardSaved'), 5); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); return; }
+      if (r.ok) { const more = !!r.yard && r.yard.size > w.size; end(); play('gift', 0.6); saved(r.yard || sent); say(tr(more ? 'yardGrown' : 'yardSaved'), more ? 6 : 5); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); return; }
+      if (theirs(w, r)) return; if (r.yard && larger(w, r.yard)) { paint(); look(); tell(false); }
       toast(tr(r.reason === 'missing' ? 'atelierArrangeMissing' : 'atelierArrangeFailed')); if (r.reason === 'missing') recount();
     }
     // Something here is not mine as far as the database knows, or has been put up in the atelier meanwhile, on another device.
     async function recount() {
-      const w = work, had = trial(w); let r = null; try { [r] = await Promise.all([H.atelierData.mine(), D.mine(true)]); } catch (e) { console.error('hall yard error:', e); }
+      const w = work, had = trial(w); let r = null, q = null; try { [r, q] = await Promise.all([H.atelierData.mine(), D.mine(true)]); } catch (e) { console.error('hall yard error:', e); }
       if (!r || !r.ok || work !== w) return;
-      learn(r); settle(); w.things = keepOwn(w.things, had); for (const k of BUILT) if (w.house[k] && !mineStill(w.house[k]) && !(had && had.has(w.house[k]))) w.house = { ...w.house, [k]: null };
+      learn(r); settle(); if (q && q.ok && larger(w, q.yard)) look(); w.things = keepOwn(w.things, had); for (const k of BUILT) if (w.house[k] && !mineStill(w.house[k]) && !(had && had.has(w.house[k]))) w.house = { ...w.house, [k]: null };
       select(-1); paint(); fill(); tell();
     }
     // A page that is thrown away in the middle of it finds the draft again.
@@ -183,16 +226,16 @@
     function forget() { session(s => s.removeItem(KEPT)); }
     function recall() {
       const d = session(s => JSON.parse(s.getItem(KEPT) || 'null')); if (!d || d.me !== (me.id || '') || d.was !== work.was) return null;
-      const had = tries() ? new Map(Array.isArray(d.tried) ? d.tried : []) : null, c = Y.clean(d), mine1 = keepOwn(c.things, had), house = { ...c.house }, own = { ...work.own };
+      const had = tries() ? new Map(Array.isArray(d.tried) ? d.tried : []) : null, c = Y.clean({ ...d, size: work.size }), mine1 = keepOwn(c.things, had), house = { ...c.house }, own = { ...work.own };
       for (const k of BUILT) if (house[k] && !mineStill(house[k])) { if (!(had && had.has(house[k]))) house[k] = null; } else own[k] = house[k];
       // (something may have been planted since)
-      return { things: mine1.filter((t, i) => P.fits({ things: mine1, house }, i, t, planted)), house, own };
+      return { things: mine1.filter((t, i) => P.fits({ things: mine1, house, size: work.size }, i, t, planted)), house, own };
     }
     if (ours) { addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (press) letGo(); keep(); } }); }
 
     // ==================== the tray and the buttons ====================
     const hud = (() => {
-      const el = make('section', 'hallas hallyd'), top = make('div', 'hallas-top'), pill = make('div', 'hallas-pill'), count = make('strong'), tray = make('div', 'hallas-tray'), tabs = make('div', 'hallas-tabs'), list = make('div', 'hallas-list'), tools = make('div', 'hallas-tools'), name = make('span', 'hallas-name'), live = make('p', 'hallu-sr');
+      const el = make('section', 'hallas hallyd'), top = make('div', 'hallas-top'), pill = make('div', 'hallas-pill'), count = make('strong'), more = make('span'), tray = make('div', 'hallas-tray'), tabs = make('div', 'hallas-tabs'), list = make('div', 'hallas-list'), tools = make('div', 'hallas-tools'), name = make('span', 'hallas-name'), live = make('p', 'hallu-sr');
       el.inert = true; el.setAttribute('aria-label', tr('yardFit')); pill.setAttribute('role', 'status'); live.setAttribute('role', 'status'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('atelierTray')); tools.setAttribute('role', 'group');
       const no = button({ cls: 'h-btn small', text: tr('atelierArrangeCancel') }, cancel), yes = button({ cls: 'h-btn main small', icon: 'check', text: tr('atelierArrangeDone') }, done);
       const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway()), swap = button({ cls: 'h-btn small', icon: 'fruit', text: tr('atelierSell') }, () => sellThis());
@@ -200,8 +243,8 @@
         const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); reveal(BUILT); say(hint(), 3); });
         b.dataset.tab = id; return b;
       });
-      pill.append(count); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away, swap); tray.append(tabs, list); el.append(top, tools, tray, live); if (ours) mount.append(el);
-      return { el, top, count, tray, list, tools, name, round, away, swap, kinds, live, done: yes, word: yes.lastElementChild };
+      pill.append(count, more); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away, swap); tray.append(tabs, list); el.append(top, tools, tray, live); if (ours) mount.append(el);
+      return { el, top, count, more, tray, list, tools, name, round, away, swap, kinds, live, done: yes, word: yes.lastElementChild };
     })();
     let size = { w: 0, h: 0, side: false, room: 0, top: 0 };
     function measure() { const w = stage.clientWidth, t = hud.tray, tall = stage.clientHeight, side = w > tall; size = { w, h: tall, side, room: side ? t.offsetWidth : t.offsetHeight, top: hud.top.offsetHeight + hud.top.offsetTop }; }
@@ -244,8 +287,8 @@
     function dealing(at = -1) {
       const none = { things: [], house: {} }, built = key => BUILT.find(k => work.house[k] === key), take = key => {
         const w = work, k = w && built(key); if (!w || w.saving) return null; const { things: had, house } = w, i = had[at] && had[at].key === key ? at : had.findLastIndex(t => t.key === key);
-        if (k) dress({ [k]: null }); else if (i >= 0) putAway(i); else return null;
-        return () => { if (work !== w) return; w.things = had; w.house = house; paint(); fill(); tell(); };
+        if (k) dress({ [k]: null }); else if (i >= 0) putAway(i); else return null; const { anew } = w;
+        return () => { if (work !== w || w.anew !== anew) return; w.things = had; w.house = house; paint(); fill(); tell(); };
       };
       return { sell: true, used: k => used(work || none, true).get(k), saved: k => used(work ? work.kept : none, true).get(k), save: keepNow, placed: k => (work ? placed(k) + Number(!!built(k)) : 0), take, standing: tr('yardSellPlaced') };
     }
@@ -289,7 +332,11 @@
     function dress(more) { settle(); work.house = { ...work.house, ...more }; for (const k of BUILT) if (k in more && (!more[k] || mineStill(more[k]))) work.own = { ...work.own, [k]: more[k] }; paint(); play('pop'); fill(); reveal(Object.keys(more)); }
     // What has been chosen is to be seen in the tray.
     function reveal(kinds) { if (work.tab !== 'front' && work.tab !== GATE) return; kinds = kinds.filter(k => (k === GATE) === (work.tab === GATE)); const key = kinds.map(k => work.house[k]).find(Boolean), b = key && hud.list.querySelector(`[data-key="${key}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-    function tell() { if (work) hud.count.textContent = tr('yardCount', { n: work.things.length, most: Y.MOST }); hud.el.classList.toggle('full', !!work && work.things.length >= Y.MOST); }
+    // due: something is different, and it may be enough for a larger yard.
+    function tell(due = true) {
+      const w = work, most = w ? Y.mostOf(w.size) : 0, to = w && ahead(w); if (w) { if (due) w.due = true; hud.count.textContent = tr('yardCount', { n: w.things.length, most }); }
+      hud.more.textContent = !to ? '' : to.left ? tr(to.left === 1 ? 'yardGrowOne' : 'yardGrowMore', { n: to.left }) : w.growing ? '' : tr('yardGrowReady'); hud.el.classList.toggle('full', !!w && w.things.length >= most);
+    }
     function select(i) {
       if (!work) return; work.sel = i; const t = work.things[i]; if (world.yard.airy) world.yard.airy(!!t); hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
       hud.tools.classList.toggle('tried', !!t && beyond(work.things, i)); if (t) { hud.swap.hidden = !canGet() || beyond(work.things, i) || !itemOf(t.key).price || !mayGo(t.key); hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); showPad(t, itemOf(t.key), lift(i)); } else hidePad();
@@ -299,10 +346,12 @@
     // ==================== putting up, turning, putting away ====================
     // It would stand at t if nothing grew there (got: where it stands instead): a plant can be moved into a pot meanwhile.
     const growing = (i, t, got) => { if (settings.gardenPots !== true || !planted.length) return false; const q = P.spot(draft(), i, t, []); return !!q && (!got || Math.hypot(q.u - got.u, q.d - got.d) > 0.3); };
+    // It would stand there if one could still walk past: behind the house nobody is to sit who cannot get there.
+    const barred = (i, t, got) => { const q = P.spot(draft(), i, t, planted, true); return !!q && Math.hypot(q.u - t.u, q.d - t.d) < 0.5 && (!got || Math.hypot(q.u - got.u, q.d - got.d) > 0.6); };
     function put(key, trying = false) {
       if (!work || work.saving) return; settle(); const it = itemOf(key); if (!it || (left(key) < 1 && !(trying && mayTry(key)))) return;
-      if (work.things.length >= Y.MOST) { say(tr('yardMost', { n: Y.MOST }), 6); return; }
-      const t = P.first(draft(), key, planted); if (!t) { say(settings.gardenPots === true && planted.length && P.first(draft(), key, []) ? tr('yardPlantHere') : tr('atelierNoRoomFor', { name: named(key) }), 6); return; }
+      if (work.things.length >= Y.mostOf(work.size)) { say(tr('yardMost', { n: Y.mostOf(work.size) }), 6); return; }
+      const t = P.first(draft(), key, planted); if (!t) { say(P.first(draft(), key, planted, true) ? tr('yardNoWay') : settings.gardenPots === true && planted.length && P.first(draft(), key, []) ? tr('yardPlantHere') : tr('atelierNoRoomFor', { name: named(key) }), 6); return; }
       work.things = [...work.things, t]; const i = work.things.length - 1; hold(i); held.from = { x: held.at.x, y: held.at.y + 0.55, z: held.at.z }; if (held.root) held.root.position.y += 0.55; fill(); tell(); fly(i, t); play('sit', 0.8);
     }
     function turnIt() {
@@ -346,7 +395,7 @@
     const flat = t => { const i = itemOf(t.key); return !!i && (!!i.flat || i.kind === 'rug'); };
     const downTo = (r, y) => { const k = (y - r.o[1]) / r.v[1]; return r.v[1] < -0.02 && k > 0 ? { u: r.o[0] + r.v[0] * k, d: r.o[2] + r.v[2] * k } : null; };
     function follow(e) {
-      const q = downTo(aim(e.clientX, e.clientY), press.grip.h); if (q) held.want = { ...held.thing, u: clamp(q.u - press.grip.u, -V.YARD.w / 2, V.YARD.w / 2), d: clamp(q.d - press.grip.d, 0, V.YARD.d) };
+      const q = downTo(aim(e.clientX, e.clientY), press.grip.h); if (q) held.want = { ...held.thing, u: clamp(q.u - press.grip.u, -V.YARD.w / 2, V.YARD.w / 2), d: clamp(q.d - press.grip.d, 0, deep()) };
       const b = hud.tray.getBoundingClientRect(), over = e.clientX > b.left && e.clientY > b.top && e.clientX < b.right && e.clientY < b.bottom; press.away = over; hud.el.classList.toggle('over', over);
     }
 
@@ -398,7 +447,7 @@
     function drop(still = false) {
       const p = press; press = null; hud.el.classList.remove('moving', 'over'); if (!held || held.goal) return;
       const i = held.i; if (p && p.away && !still) { unhold(); paint(); putAway(i); return; }
-      const to = held.want ? P.spot(draft(), i, held.want, planted) : held.thing; if (held.want && !still) { if (growing(i, held.want, to)) say(tr('yardPlantHere'), 6); else if (!to) say(tr('atelierNoRoom'), 4); }
+      const to = held.want ? P.spot(draft(), i, held.want, planted) : held.thing; if (held.want && !still) { if (growing(i, held.want, to)) say(tr('yardPlantHere'), 6); else if (barred(i, held.want, to)) say(tr('yardNoWay'), 6); else if (!to) say(tr('atelierNoRoom'), 4); }
       if (still) { work.things = moved(i, to || held.thing); unhold(); paint(); return; }
       fly(i, to || held.thing); tell(); play('sit', 0.7);
     }
@@ -417,8 +466,8 @@
     function nudge(dx, dy) {
       settle(); const i = work.sel, t = work.things[i], it = itemOf(t.key), f = world.camera.getWorldDirection(new THREE.Vector3()), n = Math.hypot(f.x, f.z) || 1, x = (-f.z * dx - f.x * dy) / n, z = (f.x * dx - f.z * dy) / n;
       const c = Math.cos(lot.yaw), s = Math.sin(lot.yaw), a = c * x - s * z, b = -s * x - c * z, vu = Math.abs(a) >= Math.abs(b) ? Math.sign(a) : 0, vd = vu ? 0 : Math.sign(b), g = it.small ? GRID / 2 : GRID; let to = null;
-      for (let k = 1; k * g < 6 && !to; k++) {
-        const w = { ...t, u: t.u + vu * k * g, d: t.d + vd * k * g }; if (Math.abs(w.u) > V.YARD.w / 2 + g || w.d < -g || w.d > V.YARD.d + g) break;
+      for (let k = 1; k * g < deep() + 1 && !to; k++) {
+        const w = { ...t, u: t.u + vu * k * g, d: t.d + vd * k * g }; if (Math.abs(w.u) > V.YARD.w / 2 + g || w.d < -g || w.d > deep() + g) break;
         const q = P.spot(draft(), i, w, planted); if (q && (vu ? Math.sign(q.u - t.u) === vu && Math.abs(q.d - t.d) < g * 1.1 : Math.sign(q.d - t.d) === vd && Math.abs(q.u - t.u) < g * 1.1)) to = q;
       }
       if (!to) { play('pop', 0.3); return; }
@@ -449,7 +498,7 @@
 
     // ==================== every frame ====================
     function update(dt) {
-      if (T && work) marks();
+      if (T && work) marks(); if (work && work.due) ripe();
       if (!room || (!work && !shown)) return; const to = work ? 1 : 0; shown = reduced || Math.abs(shown - to) < 0.004 ? to : ease(shown, to, 0.32, dt);
       // The yard moves over into the part of the screen the tray leaves free; brought nearer, what one is busy with stays in the middle.
       if (shown) {
@@ -460,7 +509,7 @@
       } else { eye = null; world.camera.clearViewOffset(); }
       if (!held) return; const at = held.root.position;
       if (held.goal) { held.time += dt; const k = clamp(held.time / FALL, 0, 1), e = 1 - (1 - k) ** 3, f = held.from, g = held.goal; at.set(f.x + (g.x - f.x) * e, f.y + (g.y - f.y) * k * k, f.z + (g.z - f.z) * e); if (k >= 1) settle(); return; }
-      if (!held.want) return; const t = held.want; if (held.seen !== t) { held.seen = t; held.spot = P.spot(draft(), held.i, t, planted); }
+      if (!held.want) return; const t = held.want; if (held.seen !== t && performance.now() > (held.rest || 0)) { const t0 = performance.now(); held.seen = t; held.spot = P.spot(draft(), held.i, t, planted); const ms = performance.now() - t0; held.rest = ms > 10 ? t0 + ms * 4 : 0; }      // (in a full yard on a slow phone it takes longer: then less often)
       const free = held.spot, y = free ? heightOf(free) : 0, q = spotOf(t, y);
       at.set(ease(at.x, q.x, 0.05, dt), ease(at.y, q.y + AIR, 0.08, dt), ease(at.z, q.z, 0.05, dt)); if (free && !(press && press.away)) showPad(free, itemOf(free.key), y); else pad.visible = false;
     }

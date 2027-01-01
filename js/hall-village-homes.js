@@ -31,6 +31,10 @@
 //   homes.inside([bool × 10], mine)      somebody is in there now; mine: in my own
 //   homes.style(i, house, soft)      i from 0; house: { roof, wall, door, fence, steps, gate }, the keys of Hall.yard.COLOURS, NEW and WAYS, null (or no
 //                                such key) each = as it has always been; null = all of them. soft: it is seen to change. The same once more costs nothing
+//   homes.size(i, size, soft)        how large yard i is, 0…3 (A YARD GROWS, js/hall-village-plan.js): its fence and its ground reach back as far as that. soft: the back of the
+//                                fence draws back, the sides come out from behind it. Before anybody has said anything, and where nobody lives: 0
+//   homes.behind(i, eye, spots)      yard i is being arranged, seen from eye: its house is half there, no more, for as long as one of these places ([{ x, z }], in the room) is
+//                                behind it, and gives way to nothing else. i -1: none is. To be said again every frame
 //   homes.update(eye, me, dt) · homes.busy · homes.dispose()
 //                                (while a free lot may be chosen its seedling moves with dt; busy is not on for that)
 //   homes.lit(k, tint)      k 0…1: evening comes, the lights are lit; tint: [r, g, b], what the picture is multiplied with afterwards (Hall.sky's
@@ -173,8 +177,8 @@
     const g = new THREE.ShapeGeometry(p, 5), at = g.attributes.position, uv = g.attributes.uv; for (let n = 0; n < at.count; n++) { const u = at.getX(n), d = at.getY(n); uv.setXY(n, u, d); at.setXYZ(n, u, 0.012, OUT - d); } s.words.push([g, GROUND]);
   }
   // The fence, out of the gap, all round the yard and the house and back; and what one steps on.
-  const ROUND = [[GAP, 0], [A, 0], [A, YARD.d], [-A, YARD.d], [-A, 0], [-GAP, 0]];
-  const fence = (THREE, s, i, key) => (FENCES[key] || KINDS[i % KINDS.length].fence)(THREE, s, ROUND, rng(701 + i * 13));
+  const round = deep => [[GAP, 0], [A, 0], [A, deep], [-A, deep], [-A, 0], [-GAP, 0]], REAR = 0.24;       // REAR: so far before its middle the back of a fence begins
+  const fence = (THREE, s, i, key, deep) => (FENCES[key] || KINDS[i % KINDS.length].fence)(THREE, s, round(deep), rng(701 + i * 13));
   function steps(THREE, s, i, key) {
     const r = rng(389 + i * 13); if (STEPS[key]) { STEPS[key](THREE, s, 0.02, OUT - F - 0.46, r); return; }
     [0.28, 0.82, 1.36, 1.9, 2.44].forEach((d, n) => { const w = 0.2 + r() * 0.05; s.cyl((n % 2 ? 0.09 : -0.09) + (r() - 0.5) * 0.05, 0.022, OUT - d, w * 0.95, w, 0.03, [SAND, 0xe8d2ae, 0xf4e3c6][n % 3], { seg: 9, ry: r() * 6, scale: [1.12, 1, 0.92] }); });
@@ -381,11 +385,15 @@
   // building: the same, house by house, a generator that returns homes in the end (js/hall-garden-land.js, for photos).
   function build(all) { for (const steps = building(all); ;) { const k = steps.next(); if (k.done) return k.value; } }
   function* building({ THREE, tools: T, root, village, reduced }) {
-    const lots = LOTS.slice(0, N), places = lots.map((lot, i) => (village && village.homes && village.homes[i]) || V.home(lot)), FADE = 0.28, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
+    const lots = LOTS.slice(0, N), places = lots.map((lot, i) => (village && village.homes && village.homes[i]) || V.home(lot)), FADE = 0.28, GROW = 1.1, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
     // a: the house has given way · its light · somebody is in · its plate is blank.   b: it is there · it is free · it may be chosen · it is at rest
     const a = four(), b = four(), mine = { value: new THREE.Vector4(0, 0, 0, 1) }, up = { value: new THREE.Vector2() }, air = { value: new THREE.Vector2(-1, 0) }, lit = { value: 0 }, veil = { value: new THREE.Vector3(1, 1, 1) }, my = { value: new THREE.Vector3(0, -50, 0) }, time = { value: 0 };
     // paint: the PAINTS of each lot, one after the other; front: how much of its fence, of its stones and of its way in is there; up: of the arch that only I see, and of the sprout
     const chosen = lots.map(() => ({})), paint = { value: lots.flatMap((_, i) => paints(i).map(c => new THREE.Vector3(...new THREE.Color(c).toArray()))) }, front = { value: lots.map(() => new THREE.Vector3(1, 1, 1)) };
+    // lot: where its gap is, and sine and cosine of its turn; deep: how much further back than at first its ground reaches, how far that is, and how far back the
+    // fence has been made, as long as that is further than it is to be seen (0: it is all there). ground: { now, made, to, from, t } in metres
+    const lot = { value: lots.map(l => new THREE.Vector4(l.x, l.z, Math.sin(l.yaw), Math.cos(l.yaw))) }, deep = { value: lots.map(() => new THREE.Vector3(0, YARD.d, 0)) }, ground = lots.map(() => ({ now: YARD.d, made: YARD.d, to: YARD.d, from: YARD.d, t: 1 }));
+    const reaches = i => { const k = ground[i]; deep.value[i].set(k.now === YARD.d ? 0 : k.now - YARD.d, k.now, k.made > k.now ? k.made : 0); };
     const C = new THREE.Color(), sheaf = () => ({ pos: [], col: [], part: [], index: [] }), all = sheaf();
     // part: which lot, what it is, and where on the sheet (or in the yard) it is; below -8: nowhere, but which of its PAINTS it has: then
     // its colour is only the light on it
@@ -409,7 +417,7 @@
     // ---- the fences, the stones and the ways in ---- edge: what they are made of; stretch: how many corners and how many triangles' ends each lot has room for
     const stands = lots.map(() => ({ fence: null, steps: null, gate: null })), edge = T.own(new THREE.BufferGeometry()), LISTS = [['position', 'pos', 3], ['color', 'col', 3], ['part', 'part', 4]]; let stretch = [0, 0];
     function made(i) {
-      const s = H.sculpt(THREE), t = H.sculpt(THREE), o = H.sculpt(THREE), plain = H.sculpt(THREE), to = sheaf(), way = GATES[stands[i].gate]; fence(THREE, s, i, stands[i].fence); steps(THREE, t, i, stands[i].steps); lay(to, s, FENCE, i, places[i], 1); lay(to, t, STEP, i, places[i], 1); if (way) { way(THREE, o, plain, OUT, HOUSED); lay(to, o, GATE, i, places[i], 1); lay(to, plain, GATE, i, places[i]); } return to;
+      const s = H.sculpt(THREE), t = H.sculpt(THREE), o = H.sculpt(THREE), plain = H.sculpt(THREE), to = sheaf(), way = GATES[stands[i].gate]; fence(THREE, s, i, stands[i].fence, ground[i].made); steps(THREE, t, i, stands[i].steps); lay(to, s, FENCE, i, places[i], 1); lay(to, t, STEP, i, places[i], 1); if (way) { way(THREE, o, plain, OUT, HOUSED); lay(to, o, GATE, i, places[i], 1); lay(to, plain, GATE, i, places[i]); } return to;
     }
     function put(i, to) {
       const [V0, N0] = stretch; for (const [name, list, n] of LISTS) { const q = edge.attributes[name]; q.array.set(to[list], i * V0 * n); q.addUpdateRange(i * V0 * n, to[list].length); q.needsUpdate = true; }
@@ -432,18 +440,23 @@
     const canvas = H.util.canvas(SHEET.w, SHEET.h), g = canvas.getContext('2d'), map = T.own(T.texture(canvas)); let gone = false; map.addEventListener('dispose', () => { gone = true; });
     const num = x => x.toFixed(3);
     const material = T.ownMat('village homes', new THREE.ShaderMaterial({
-      uniforms: { a, b, paint, front, mine, up, air, lit, veil, my, time, map: { value: map } }, vertexColors: true,
-      vertexShader: `attribute vec4 part; uniform vec4 a[${lots.length}]; uniform vec4 b[${lots.length}]; uniform vec3 paint[${lots.length * PAINTS}]; uniform vec3 front[${lots.length}]; uniform vec4 mine; uniform vec2 up; uniform vec2 air; uniform float time; uniform float lit; uniform vec3 veil;
-        varying float shine; varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone;
+      uniforms: { a, b, paint, front, lot, deep, mine, up, air, lit, veil, my, time, map: { value: map } }, vertexColors: true,
+      vertexShader: `attribute vec4 part; uniform vec4 a[${lots.length}]; uniform vec4 b[${lots.length}]; uniform vec3 paint[${lots.length * PAINTS}]; uniform vec3 front[${lots.length}]; uniform vec4 lot[${lots.length}]; uniform vec3 deep[${lots.length}]; uniform vec4 mine; uniform vec2 up; uniform vec2 air; uniform float time; uniform float lit; uniform vec3 veil;
+        varying float shine; varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone; varying float past; flat varying float far;
         void main() {
+          past = -1.; far = 0.;
           int i = int(part.x + .5); vec4 s = a[i], k = b[i]; float kind = part.y; vec3 p = position; tint = color; float no = 1. - k.x; int own = part.z < -8. ? int(part.w + .5) : 0; if (own > 0) tint = min(vec3(1.), color * paint[i * PAINTS + own - 1]);
           if (kind < .5) gone = max(s.x, no);
           else if (kind < 1.5) { gone = max(s.x, no); tint = mix(vec3(.8, .6, .4), mix(color * vec3(.94, .89, 1.), color * vec3(1., 1.13, 1.18), s.z), s.y); }
           else if (kind < 2.5) gone = max(max(s.x, no), 1. - s.z);
           else if (kind < 3.5) gone = max(max(s.x, no), 1. - k.w);
           else if (kind < 4.5) { gone = 1. - (kind > 4.2 ? up.y : up.x); p = vec3(p.x * mine.w + p.z * mine.z + mine.x, p.y, p.z * mine.w - p.x * mine.z + mine.y); }
-          else if (kind < 5.5) gone = max(max(no, 1. - (kind > 5.2 ? front[i].z : front[i].x)), kind > 5.2 && p.y > 1.7 && abs(part.x - air.x) < .5 ? air.y : 0.);
-          else if (kind < 6.5) gone = no;
+          else if (kind < 5.5) {
+            gone = max(max(no, 1. - (kind > 5.2 ? front[i].z : front[i].x)), kind > 5.2 && p.y > 1.7 && abs(part.x - air.x) < .5 ? air.y : 0.);
+            // A fence on its way back: its rear wall is nearer than where it has been made, and of its sides there is what is before that.
+            if (kind < 5.2 && deep[i].z > 0.) { float d = -dot(lot[i].zw, p.xz - lot[i].xy), on = step(deep[i].z - ${num(REAR)}, d) * (deep[i].z - deep[i].y); p.xz += lot[i].zw * on; past = d - on - deep[i].y - ${num(REAR)}; }
+          }
+          else if (kind < 6.5) { gone = no; far = deep[i].y; if (part.w > 1.) p.xz -= lot[i].zw * deep[i].x; }
           else if (kind < 7.5) gone = 1. - k.y;
           else if (kind > 9.5) gone = max(no, 1. - front[i].y);
           else { gone = 1. - k.z; float beat = sin(time * 2.6 + part.x * 1.7); if (kind < 8.5) { p.y *= 1. + .07 * beat; tint *= 1. + .1 * beat; } else gone = max(gone, .5 + .5 * sin(time * 3.1 + position.y * 23. + part.x)); }
@@ -455,10 +468,10 @@
             else if (kind < 2.5) shine = on;
             else if (own == 6) { shine = on; tint = mix(tint, ${glsl(THREE, HEART)}, shine); }
           }
-          at = vec4(part.zw, step(-8., part.z), kind < .5 ? s.w : 0.); vec4 eye = modelViewMatrix * vec4(p, 1.);
+          at = vec4(part.zw, step(-8., part.z), kind < .5 ? s.w : 0.); if (far > 0. && part.w > 1.) at.y += deep[i].x; vec4 eye = modelViewMatrix * vec4(p, 1.);
           spot = vec4((modelMatrix * vec4(p, 1.)).xyz, kind); if (kind < 5.5 || (kind > 6.5 && kind < 9.5)) gone = max(gone, 1. - smoothstep(1.2, 1.9, -eye.z)); gl_Position = projectionMatrix * eye;
         }`.replaceAll('PAINTS', PAINTS),
-      fragmentShader: `uniform sampler2D map; uniform vec3 my; uniform vec3 veil; varying float shine; varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone;
+      fragmentShader: `uniform sampler2D map; uniform vec3 my; uniform vec3 veil; varying float shine; varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone; varying float past; flat varying float far;
         float two(vec2 q) { q = floor(q); return fract(q.x * .5 + q.y * q.y * .75); }
         float dots(vec2 q) { q = mod(floor(q), 4.); return two(q * .5) * .25 + two(q) + .03125; }
         float wave(vec2 q) { return sin(q.x * 3.1 + sin(q.y * 2.3) * 1.3) * sin(q.y * 2.7 + sin(q.x * 1.9) * 1.7); }
@@ -466,11 +479,11 @@
           float off = gone, kind = spot.w; vec3 c = tint;
           // Of the fence and the way in: what stands before my doll.
           if (kind > 3.5 && kind < 5.5 && spot.y > .06) { vec3 way = my - cameraPosition, to = spot.xyz - cameraPosition; float t = dot(to, way) / max(dot(way, way), .01); if (t > .02 && t < .96) off = max(off, 1. - smoothstep(.62, .88, length(to - way * t) / t)); }
-          if (dots(gl_FragCoord.xy) < off) discard;
+          if (past > 0. || dots(gl_FragCoord.xy) < off) discard;
           // The ground of a yard: grass all over. Where something can be planted is shown while one plants (land.showPlots): soil lying there all the time spoilt it for furniture.
           if (kind > 5.5 && kind < 6.5) {
             float w = wave(at.xy * 1.4 + spot.xz), fine = wave(at.xy * 9. + spot.zx); c = mix(vec3(.54, .72, .26), vec3(.62, .79, .33), smoothstep(-.1, .25, w)); c = mix(vec3(.80, .70, .42), c, max(smoothstep(.3, .62, abs(at.x) + w * .1), smoothstep(${num(OUT - F)}, ${num(OUT)}, at.y))); c *= 1. + .035 * fine;
-            vec2 off2 = max(abs(at.xy - vec2(0., ${num(OUT)})) - vec2(${num(HW)}, ${num(HD)}), 0.); c *= mix(.8, 1., smoothstep(.0, .3, min(${num(A)} - abs(at.x), ${num(YARD.d)} - at.y))) * mix(.74, 1., smoothstep(-.05, .5, length(off2)));
+            vec2 off2 = max(abs(at.xy - vec2(0., ${num(OUT)})) - vec2(${num(HW)}, ${num(HD)}), 0.); c *= mix(.8, 1., smoothstep(.0, .3, min(${num(A)} - abs(at.x), far - at.y))) * mix(.74, 1., smoothstep(-.05, .5, length(off2)));
           } else if (at.z > .5) c = mix(texture2D(map, at.xy).rgb, vec3(1., .955, .871), at.w);
           if (shine > 0. && kind > 1.5 && at.z > .5) c = mix(c, c * c, .75 * shine);
           gl_FragColor = vec4(c, 1.);
@@ -512,7 +525,7 @@
 
     const boxes = places.map(at => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: 0.95, z0: -0.68, z1: PLATE.z + 0.05, tall: HOUSE.tall }));
     const hides = (k, eye, me) => Math.hypot(me.x - k.at.x, me.z - k.at.z) < 12 && P.between(k.at, k, eye, me);      // (the camera is never that far from me)
-    let choosing = false, home = -1, airy = -1; const lives = i => state[i] === 'open' || state[i] === 'mine' || state[i] === 'shut';
+    let choosing = false, home = -1, airy = -1, laid = -1, half = false; const lives = i => state[i] === 'open' || state[i] === 'mine' || state[i] === 'shut';
     // What an owner has chosen: to[i] the colours it is to have. A fence, stones or a way in that are to be others go first: stale() says which.
     const to = lots.map(() => null), stale = (i, part) => stands[i][part] !== (chosen[i][part] || null), known = { fence: FENCES, steps: STEPS, gate: GATES };
     function dye(i, k) { let still = true; to[i].forEach((c, n) => { const v = paint.value[i * PAINTS + n]; if (k >= 1) v.set(c.r, c.g, c.b); else { v.x += (c.r - v.x) * k; v.y += (c.g - v.y) * k; v.z += (c.b - v.z) * k; if (Math.abs(c.r - v.x) + Math.abs(c.g - v.y) + Math.abs(c.b - v.z) > 0.006) still = false; else v.set(c.r, c.g, c.b); } }); if (still) to[i] = null; }
@@ -537,6 +550,11 @@
         const was = chosen[i]; if (Object.keys(h).every(part => (was[part] || null) === h[part])) return; chosen[i] = h; to[i] = paints(i, h).map(c => new THREE.Color(c));
         if (!soft || reduced || !begun) { dye(i, 1); if (begun && FRONT.some(part => stale(i, part))) rebuild(i); front.value[i].set(1, 1, 1); } homes.busy = true;
       },
+      size(i, n, soft) {
+        const k = ground[i]; if (!k) return; const to = V.deep(n); if (k.to === to) return; Object.assign(k, { to, from: k.now, t: 0 }); homes.busy = true;
+        if (!soft || reduced || !begun) { k.t = 1; k.now = to; if (k.made !== to) { k.made = to; if (edges.visible) fresh(i); } } else if (to > k.made) { k.made = to; fresh(i); } reaches(i);
+      },
+      behind(i, eye, spots) { const on = !!boxes[i] && spots.some(q => P.between(boxes[i].at, boxes[i], eye, q)); if (i !== laid || on !== half) { laid = i; half = on; homes.busy = true; } },
       airy(i) { if (i === airy) return; airy = i; if (i >= 0) air.value.x = i; homes.busy = true; },
       inside(list, own) { state.forEach((k, i) => { inside[i] = !!(list && list[i]) || (k === 'mine' && !!own); }); relight(); homes.busy = true; },
       update(eye, me, dt) {
@@ -544,11 +562,12 @@
         const go = (s, k, to, over) => { const v = s[k]; if (v === to) return; s[k] = reduced || first ? to : clamp(v + (to > v ? dt : -dt) / over, Math.min(v, to), Math.max(v, to)); moving = true; };
         boxes.forEach((box, i) => {
           const s = a.value[i], k = b.value[i], here = lives(i), lit = here && state[i] !== 'shut';
-          go(s, 'x', here && me && hides(box, eye, me) ? 1 : 0, FADE); go(s, 'y', lit ? 1 : 0, 0.7); go(s, 'z', lit && inside[i] ? 1 : 0, 0.8);
+          go(s, 'x', here && i === laid ? (half ? 0.5 : 0) : here && me && hides(box, eye, me) ? 1 : 0, FADE); go(s, 'y', lit ? 1 : 0, 0.7); go(s, 'z', lit && inside[i] ? 1 : 0, 0.8);
           if (next[i] !== undefined && (s.w === 1 || k.x === 0)) { on[i] = next[i]; next[i] = undefined; plate(i); } go(s, 'w', next[i] !== undefined ? 1 : 0, 0.45);
           // (A new fence is put up when the old one is gone, all of it that has to go.)
           const f = front.value[i], old = FRONT.map(part => stale(i, part)); if (old.some(Boolean) && ['x', 'y', 'z'].every((k, n) => !old[n] || f[k] === 0)) { rebuild(i); moving = true; }
           ['x', 'y', 'z'].forEach((k, n) => go(f, k, stale(i, FRONT[n]) ? 0 : 1, FADE)); if (to[i]) { dye(i, 1 - Math.exp(-dt / 0.13)); moving = true; }
+          const e = ground[i]; if (e.t < 1) { e.t = Math.min(1, e.t + dt / GROW); e.now = e.t < 1 ? e.from + (e.to - e.from) * e.t * e.t * (3 - 2 * e.t) : e.to; if (e.t === 1 && e.made !== e.to) { e.made = e.to; fresh(i); } reaches(i); moving = true; }
           go(k, 'x', here ? 1 : 0, 0.9); go(k, 'y', state[i] === 'free' ? 1 : 0, 0.6); go(k, 'z', state[i] === 'free' && choosing ? 1 : 0, 0.6); go(k, 'w', state[i] === 'shut' ? 1 : 0, 0.7);
         });
         const i = state.indexOf('mine'); if (i >= 0 && i !== home) { home = i; const k = boxes[i]; mine.value.set(k.at.x, k.at.z, k.s, k.c); up.value.set(0, 0); }

@@ -122,7 +122,7 @@
   const R = 1.15, HOP = 5.3, REST = [3.4, 2.2], LEAP = 1.15, RAGE = 120;      // seconds of rest at first and in the last RAGE seconds · seconds in the air
   const STOPS = Object.freeze([[0, -9, 0], [0, -6.4, 0], [-2.2, -5.3, 0], [2.2, -5.3, 0], [-5.6, -2.3, 0], [5.6, -2.3, 0], [-7.8, -0.5, 0], [7.8, -0.5, 0], [-9.3, 1, 0], [9.3, 1, 0], [-11.5, 0.7, 0], [11.5, 0.7, 0], [-4.7, 3.4, 0], [4.7, 3.4, 0], [0, 4.5, 0], [0, 0.6, 0.62]].map(Object.freeze));
   const NEXT = STOPS.map((a, i) => STOPS.map((b, j) => j).filter(j => j !== i && Math.hypot(a[0] - STOPS[j][0], a[1] - STOPS[j][1]) <= HOP));
-  const SEA = Object.freeze({ x: 0, z: -24, r: 2.6 });                                  // the shadow in the water comes from here, and up to the shore (z: -G.D / 2)
+  const SHORE = V.site.D / 2, SEA = Object.freeze({ x: 0, z: -SHORE - 8, r: 2.6 });      // SHORE: how far from the middle the village ends at the sea (z: -SHORE); it is larger than the garden. The shadow in the water comes from SEA, and up to there
   // way(event, rules) -> [{ t, from, to, rest }]: hop k leaves STOPS[from] at age t, is at STOPS[to] at t + LEAP and rests there for `rest`. The first leaves the sea. The same list for everybody.
   function way(event, rules) {
     const r = H.util.rng((event.seed >>> 0) || 1), list = []; let t = rules.gather, at = 0, last = -1; list.push({ t, from: -1, to: 0, rest: REST[0] }); t += LEAP + REST[0];
@@ -135,7 +135,7 @@
   // at(list, age) -> { x, y, z, yaw, hop, k }: hop 0…1 in the air, null at rest; k: which leg. Before the first one: null (it is still in the sea).
   function at(list, age) {
     let k = -1; while (k + 1 < list.length && list[k + 1].t <= age) k++; if (k < 0) return null;
-    const leg = list[k], b = STOPS[leg.to], a = leg.from < 0 ? [0, -G.D / 2 - 1.5, -0.6] : STOPS[leg.from], q = Math.min(1, (age - leg.t) / LEAP), yaw = H.util.heading(a[0], a[1], b[0], b[1]); if (q >= 1) return { x: b[0], y: b[2], z: b[1], yaw, hop: null, k };
+    const leg = list[k], b = STOPS[leg.to], a = leg.from < 0 ? [0, -SHORE - 1.5, -0.6] : STOPS[leg.from], q = Math.min(1, (age - leg.t) / LEAP), yaw = H.util.heading(a[0], a[1], b[0], b[1]); if (q >= 1) return { x: b[0], y: b[2], z: b[1], yaw, hop: null, k };
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: a[0] + (b[0] - a[0]) * q, z: a[1] + (b[1] - a[1]) * q, y: a[2] + (b[2] - a[2]) * q + 4 * q * (1 - q) * (0.7 + 0.28 * d), yaw, hop: q, k };
   }
 
