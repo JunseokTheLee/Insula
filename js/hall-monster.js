@@ -57,7 +57,7 @@
       const before = same ? event.state : null; event = e;
       if (e.state !== 'here') { if (game && same && before === 'here' && mode !== 'wash') { game.sync(e, mine); end(e.state); } return; }
       if (!same) begin(); else if (game && mode !== 'wash') game.sync(e, mine);
-      ui.news({ kind: e.age < rules.gather ? 'come' : 'here', left: Math.max(0, rules.total - e.age), far: !here(), id: e.id });
+      ui.news({ kind: e.age < rules.gather ? 'come' : 'here', left: Math.max(0, (e.age < rules.gather ? rules.gather : rules.total) - e.age), far: !here(), id: e.id });
     }
 
     // ==================== it is there ====================
@@ -93,7 +93,7 @@
       catch (e) { failed(e); } finally { starting = false; h.uncover(); }
     }
     function arm(as) {
-      h.putAway(); mode = as; actors.brisk = true; fireOn = false; soak = 0; used = as === 'wash' ? [] : used;
+      h.putAway(); say('', 0); mode = as; actors.brisk = true; fireOn = false; soak = 0; used = as === 'wash' ? [] : used;
       if (as === 'wash') { turn++; game = H.monster.washing({ rules, stains: () => (grey && grey.stains) || [], rng: rng(), onHit: washed }); show.begin(game).catch(failed); }
       game.armed = true; show.arm(true); if (as === 'fight') look(); ui.play(as); ui.news(null); if (aide) aide.begin(calm(game)); h.folkBack();
     }
@@ -191,7 +191,7 @@
     async function mute(off) { const r = await D.mute(off); if (r.ok) { muted = r.muted; ui.muted(muted); } return r; }
     function enter(next) {
       room = next; const v = village(); if (v) { land.enter(v); show.enter(v); } place();
-      if (here() && game && alive()) { appear(); ui.news({ kind: game.phase === 'coming' ? 'come' : 'here', left: game.left, far: false, id: event.id }); } if (v && performance.now() - asked > 3000) ask(true);
+      if (here() && game && alive()) { appear(); const soon = game.phase === 'coming'; ui.news({ kind: soon ? 'come' : 'here', left: Math.max(0, (soon ? rules.gather : rules.total) - game.age), far: false, id: event.id }); } if (v && performance.now() - asked > 3000) ask(true);
     }
     function leave() { if (mode) { if (mode === 'fight') tell(); disarm(); } shown = false; ui.offer(null); if (village()) { show.leave(); land.leave(); if (line) line.leave(); } room = null; }
     function tap(hit, ev) {
