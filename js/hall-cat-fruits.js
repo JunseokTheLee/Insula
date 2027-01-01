@@ -59,7 +59,7 @@
     const way = (m, to) => { const r = world.route(m.x, m.z, to.x, to.z), end = r[r.length - 1]; return end && dist(end, to) < 0.4 ? dist(m, r[0]) + length(r) : Infinity; };
     // The nearest of mine in here that bears something, and where to stand before it.
     function nearest(m) {
-      const G = H.gardenPlan, l = garden().plants.filter(p => p.mine && (F.of(p.id) || { n: 0 }).n > 0).map(p => ({ p, q: G.plot(p.plot) })).filter(k => k.q).sort((a, b) => dist(a.q, me2) - dist(b.q, me2)).slice(0, 4);
+      const G = H.gardenPlan, l = garden().plants.filter(p => p.mine && (F.of(p.id) || { n: 0 }).n > 0).map(p => ({ p, q: (G.at ? G.at(p) : G.plot(p.plot)) })).filter(k => k.q).sort((a, b) => dist(a.q, me2) - dist(b.q, me2)).slice(0, 4);
       for (const { p, q } of l) {
         const r = Math.max(0.14, G.ROOM[q.size].block) + 0.32, by = heading(q.x, q.z, m.x, m.z);
         for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const f = forward(by + a), s = { x: q.x + f.x * r, z: q.z + f.z * r }; if (mates().stands(s.x, s.z) && way(m, s) < FAR) return { id: p.id, q, stand: s, size: q.size }; }

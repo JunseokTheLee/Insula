@@ -32,6 +32,11 @@
 .hallas-list .hallyd-get{--face:#fffaf0;}
 .hallyd-get .hallas-cost{position:absolute;right:3px;top:3px;padding:1px 8px 0 4px;font-size:calc(13.5px * var(--tx));} .hallyd-get .hallas-cost .hi{font-size:16px;}
 
+/* What grows here, as on its card; a stitched ring is a place where nothing does yet. */
+.hallas-list .hallyd-bed > :is(.hallg-svg,.hi){display:grid;place-items:center;flex:none;width:62px;height:62px;margin:0;font-size:46px;}
+.hallas-list .hallyd-bed > .hallg-svg > svg{width:58px;height:58px;}
+.hallas-list .hallyd-bed.free{--face:var(--h-oat);} .hallas-list .hallyd-bed.free > .hi{width:54px;height:54px;margin:4px;font-size:32px;border:2.5px dashed #b99c84;border-radius:50%;box-sizing:border-box;}
+
 /* The colours: eight dots each for the roof, the walls and the door. */
 .hallyd-paint{flex:none;align-self:center;display:grid;justify-items:center;gap:3px;padding:5px 10px 6px;border-radius:22px;background:var(--h-milk);box-shadow:0 3px 0 var(--h-lip);}
 .hallyd-paint strong{--font:var(--h-cute);font-weight:400;font-size:calc(15px * var(--tx));line-height:1.1;}

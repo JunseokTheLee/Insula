@@ -55,7 +55,7 @@
     }
     function look(p) {
       one = p; where = null; asks = false; refused = ''; fill(); el.focus({ preventScroll: true }); const it = ++turn;
-      places(p).catch(e => { console.error('garden places error:', e); return []; }).then(r => { if (it !== turn || one !== p) return; where = r; const held = body.contains(document.activeElement) && document.activeElement.dataset.key; fill(); if (held) focus(held); else el.focus({ preventScroll: true }); said.textContent = r.some(k => k.n) ? '' : tr('gardenPotNowhere'); });
+      places(p).catch(e => { console.error('garden places error:', e); return []; }).then(r => { if (it !== turn || one !== p) return; where = r; const held = body.contains(document.activeElement) && document.activeElement.dataset.key; fill(); if (held) focus(held); else el.focus({ preventScroll: true }); said.textContent = r.some(k => k.n) ? '' : r.map(k => k.why).filter(Boolean).join(' ') || tr('gardenPotNowhere'); });
     }
     function single(p) {
       title.textContent = words.what(p); const top = make('div', 'hallg-potone'), text = make('div');
@@ -67,7 +67,7 @@
           const b = button({ cls: `h-btn ${k.here ? 'main' : 'mint'}`, icon: k.here ? 'sprout' : 'walk', text: '' }, () => { if (busy) return; pop(); close(); onTake(p, k.zone); }); b.dataset.key = `z${k.zone}`;
           b.lastChild.append(k.here ? tr('gardenPotHereGo') : tr('gardenPotThere', { title: k.title }), make('small', '', tr(k.n === 1 ? 'gardenPotFreeOne' : 'gardenPotFree', { n: k.n }))); go.append(b);
         }
-        const none = where.filter(k => !k.n); if (none.length === where.length) go.append(note(tr('gardenPotNowhere'))); else for (const k of none) go.append(note(tr('gardenPotFull0', { title: k.title })));
+        const none = where.filter(k => !k.n); if (none.length === where.length && !none.some(k => k.why)) go.append(note(tr('gardenPotNowhere'))); else for (const k of none) go.append(note(k.why || tr('gardenPotFull0', { title: k.title })));       // (why: of my own yard, and what to do about it)
       }
       // Away with it.
       const end = make('div', `hallg-potend${asks ? ' asks' : ''}`); body.append(end);

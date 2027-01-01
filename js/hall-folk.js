@@ -232,7 +232,7 @@
     }
     // Whether anybody lives behind that gate, as far as I know: everybody in the village knows the same.
     const lived = (p, id) => { if (!p.lot || !room || room.id !== id) return true; const k = (world.lots || []).find(q => q.n === p.lot); return !k || (!!k.state && k.state !== 'free'); };
-    const plantAt = n => { const g = garden(); return (g && g.plants && g.plants.find(p => p.plot === n)) || null; };
+    const plantAt = n => { const g = garden(), p = (g && g.plants && g.plants.find(k => k.plot === n)) || null; return p && p.at && G.at && G.at(p) !== G.plot(n) ? null : p; };       // (not one its owner has moved away from there: everybody in this village knows that)
     function wishes(o, k, id) {
       const zone = zoneOf(id), mid = skyAt(cellFrom(o, k) + 34).kind, usual = USUAL[o.key], may = d => { const x = doingOf.get(d); return !x.skies || x.skies.includes(mid); }, out = [];
       if (forced && (!doingOf.get(forced).who || doingOf.get(forced).who === o.key)) out.push(forced);

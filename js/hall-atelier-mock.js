@@ -104,6 +104,11 @@
     // its back to the fence if it can. size: how far back the yard reaches (js/hall-yard-plan.js, IT GROWS).
     // (reaches: js/hall-yard-place.js knows of larger yards. While it does not, what is further back is only looked at here.)
     const GROWS = !params.has('nogrow') && !!H.yard.sizeFor, EACH = !params.has('bykinds'), LARGE = params.get('yardsize'), KINDS = /^\d+$/.test(params.get('kinds') || '') ? Math.min(H.yard.MOST, Number(params.get('kinds'))) : -1;
+    // Its places for plants moved about (the rules of updates/0148_yard_replant.sql): &respot everybody's, &respot=mine only mine; &noreplant as before 0148.
+    const BEDS = !params.has('noreplant') && !!H.village.mayGrow, RESPOT = params.get('respot'), stray = (y, n, planted) => {
+      const q = H.util.rng(n + 5); let now = y; if (H.yardPlace && H.yardPlace.bed) for (const k of [5, 4, 0, 1, 2, 3]) { const to = H.yardPlace.bed(now, k, (q() - 0.5) * 4.4, q() * H.village.deep(y.size || 0), planted); if (to) now = { ...now, spots: H.yardPlace.bedTo(now, k, to) }; } return now;
+    };
+    H.mockBed = (id, k) => { const y = BEDS && H.mockYards ? H.mockYardOf(id) : null; return (y && y.spots && y.spots[k]) || null; };
     const sized = i => (!GROWS || LARGE === null ? null : LARGE === 'mix' ? i % H.village.SIZES.length : Math.min(H.village.SIZES.length - 1, Math.max(0, Number(LARGE) || 0)));
     let reaches = null; const reach = () => (reaches === null ? (reaches = !!H.yardPlace && !!H.yardPlace.fits && H.yardPlace.fits({ things: [], house: {}, size: 3 }, 0, { key: 'pinwheel', u: 1, d: 8, yaw: 0 }, [])) : reaches);
     function lay(count, seed, planted, size = 0) {
@@ -138,7 +143,7 @@
         const n = H.util.hash(String(id) + 'yard'), mine = id === 'me', full = YARD === 'full', C = H.yard.COLOURS, one = (l, k) => l[(n >>> k) % l.length], kind = k => one(forYard.filter(i => i.kind === k), 5).key, spots = planted || (H.mockLot() || { planted: [] }).planted;
         const some = mine && KINDS >= 0, does = some ? KINDS > 0 : full || (mine ? YARD === 'mine' : YARD !== 'mine' && n % 2 === 0), want = sized(yards.size), big = some && GROWS ? Math.max(want || 0, H.yard.sizeFor(KINDS)) : want || 0;
         const y = !does ? null : { things: lay(some ? KINDS : full ? (GROWS ? H.yard.mostOf(big) : 12) : mine ? 8 : 2 + n % 6, n, spots, big), house: { roof: one(C.roof, 0)[0], wall: one(C.wall, 3)[0], door: one(C.door, 6)[0], ...((full || n % 3) && { fence: kind('fence') }), ...((full || n % 5) && { steps: kind('steps') }), ...wayOf(n >>> 7, full || mine || n % 2) } } , way = y ? {} : wayOf(0, false), bare = y || (way.gate || big ? { things: [], house: way } : null), all1 = bare && GROWS ? { ...bare, size: want === null || some ? Math.max(big, H.yard.sizeFor(H.yard.worth(bare.things, EACH))) : want } : bare;
-        yards.set(id, all1); if (mine && all1) { for (const t of all1.things) own1(t.key); for (const k of ['fence', 'steps', 'gate']) if (all1.house[k]) own1(all1.house[k]); }
+        yards.set(id, BEDS && RESPOT !== null && (RESPOT !== 'mine' || mine) ? stray(all1 || { things: [], house: {}, ...(GROWS && { size: 0 }) }, n, spots) : all1); if (mine && all1) { for (const t of all1.things) own1(t.key); for (const k of ['fence', 'steps', 'gate']) if (all1.house[k]) own1(all1.house[k]); }
       }
       return yards.get(id);
     };
@@ -238,7 +243,7 @@
         paid.set(ticket, key); handed++; gifted.set(key, Math.max(0, (gifted.get(key) || 0) - 1)); if (owned.get(key) > 1) owned.set(key, owned.get(key) - 1); else owned.delete(key); return say1(true, null);
       },
       yard_me: () => {
-        member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null; return at ? { ok: true, yard: H.mockYardOf('me'), village: at.village, lot: at.lot, reason: null, ...(GROWS && { grows: true, each: EACH }), ...(H.mockGates && { gates: true }), ...(H.mockGifts && { gifts: Object.fromEntries(mineThere().map(([, g]) => [g.key, inVillage(g.key)])) }) } : { ok: false, yard: null, village: null, lot: null, reason: H.mockYards ? 'none' : 'off' };
+        member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null; return at ? { ok: true, yard: H.mockYardOf('me'), village: at.village, lot: at.lot, reason: null, ...(GROWS && { grows: true, each: EACH }), ...(BEDS && { replants: true }), ...(H.mockGates && { gates: true }), ...(H.mockGifts && { gifts: Object.fromEntries(mineThere().map(([, g]) => [g.key, inVillage(g.key)])) }) } : { ok: false, yard: null, village: null, lot: null, reason: H.mockYards ? 'none' : 'off' };
       },
       yard_save: ({ p_things: things, p_house: house }) => {
         member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null, no = reason => ({ ok: false, yard: at ? H.mockYardOf('me') : null, reason }); if (!H.mockYards) return no('off'); if (!at) return no('none');
@@ -250,9 +255,11 @@
         if (GROWS && (things.length > H.yard.mostOf(size) || things.some(t => t.d > H.village.deep(size)) || (was && (was.things.length > H.yard.mostOf(knows) || was.things.some(t => t.d > H.village.deep(knows)))))) return no('place');
         if (!GROWS && things.length > 12) return no('place');
         const h = { ...house }; if (!H.mockGates) delete h.gate; else if (!h.gate) h.gate = (was && was.house.gate) || null;
-        const next = H.yard.clean({ things, house: h, size }), free = k => k === 'none' || k === 'arch'; for (const k of ['fence', 'steps', 'gate']) if (h[k] && ((!owns(h[k]) && !(k === 'gate' && free(h[k]))) || next.house[k] !== h[k])) return no('missing');
+        // Where its spots are: nothing said of them, and they stay; null, and they are where they always were.
+        const beds = !BEDS ? null : house && 'spots' in house ? house.spots : (was && was.spots) || null; if (beds && !H.village.cleanSpots(beds, size) && JSON.stringify(beds) !== JSON.stringify(H.village.SPOTS.map(s => s.slice(1)))) return no('place');
+        const spots = beds ? H.village.cleanSpots(beds, size) : null, next = H.yard.clean({ things, house: h, size }), free = k => k === 'none' || k === 'arch'; for (const k of ['fence', 'steps', 'gate']) if (h[k] && ((!owns(h[k]) && !(k === 'gate' && free(h[k]))) || next.house[k] !== h[k])) return no('missing');
         if (next.things.length !== things.length || ['roof', 'wall', 'door'].some(k => h[k] && next.house[k] !== h[k])) return no('place');
-        const y = { things: next.things, house: Object.fromEntries(Object.entries(next.house).filter(([, k]) => k)), ...(GROWS && { size }) }; yards.set('me', y.things.length || Object.keys(y.house).length || size ? y : null); if (H.mockYardTold) H.mockYardTold(yards.get('me')); return { ok: true, yard: yards.get('me'), reason: null };
+        const y = { things: next.things, house: Object.fromEntries(Object.entries(next.house).filter(([, k]) => k)), ...(GROWS && { size }), ...(spots && { spots }) }; yards.set('me', y.things.length || Object.keys(y.house).length || size || spots ? y : null); if (H.mockYardTold) H.mockYardTold(yards.get('me')); return { ok: true, yard: yards.get('me'), reason: null };
       },
       village_gift: ({ p_village: v, p_spot: n, p_key: key }) => {
         const at = here1(), no = reason => ({ ok: false, gifts: H.mockGifts ? H.mockGiftRows(v) : [], reason }); if (!myId()) return no('signin'); if (!H.mockGifts) return no('off'); if (!at || at.village !== v) return no('home'); if (!H.commons.fits(key, n)) return no('place');

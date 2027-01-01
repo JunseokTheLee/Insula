@@ -442,7 +442,7 @@
       return lots.map((k, i) => { if (!k.state || k.state === 'free') return null; const gate = V.at(V.LOTS[i], 0, 0), end = V.at(V.LOTS[i], 0, world.yardDeep ? world.yardDeep(i + 1) : V.YARD.d), near = Math.hypot(gate.x - at.x, gate.z - at.z), d = Math.hypot(end.x - at.x, end.z - at.z); return near < 3.2 && d > 1.8 && d > near - 0.5 ? Math.atan2(at.x - end.x, at.z - end.z) : null; }).filter(a => a !== null);
     }
     // What grows here, and how much of it stands behind me as the camera sees me from there. (The sea is that way: -z.)
-    function blooming() { const o = world.scene.children.find(k => k.userData.still && k.userData.still.kind === 'plants'), of = o && o.userData.still.of; try { return of && of.all ? of.all().map(k => H.gardenPlan.plot(k.plot)).filter(Boolean) : []; } catch (x) { return []; } }
+    function blooming() { const o = world.scene.children.find(k => k.userData.still && k.userData.still.kind === 'plants'), of = o && o.userData.still.of; try { return of && of.all ? of.all().map(k => (H.gardenPlan.at ? H.gardenPlan.at(k) : H.gardenPlan.plot(k.plot))).filter(Boolean) : []; } catch (x) { return []; } }
     function bloom(beds, at, az) { const n = beds.filter(p => { const x = p.x - at.x, z = p.z - at.z, d = Math.hypot(x, z); return d > 0.9 && d < 7 && Math.abs(turnTo(Math.atan2(-x, -z), az)) < 0.36; }).length; return Math.min(4, n) * 0.12; }
 
     // ---- the other cats ----

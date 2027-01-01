@@ -881,10 +881,12 @@
     // The places to plant that show themselves: whoever presses one means it, also through the box round a thing in front of it (pick).
     // By room: whoever leaves with the can in their hand leaves these behind.
     let rings = null; const RING = { flower: 0.37, bush: 0.68, tree: 0.8 }, RIM = 0.25;           // as drawn by js/hall-garden-land.js (SPOT), and a finger's breadth, or a sparkle's
+    // Where the spots of my own yard are now.
+    const spotsIn = k => { const y = k && V.placed && yardOf(k); return (y && y.spots) || null; };
     function showPlots(on, how = {}) {
       rings = null; if (!p || !p.land) return; if (!p.lots) { p.land.showPlots(on, how); return; }
-      const lot = (ownLot() || { n: 0 }).n, taken = new Set([...(how.taken || []), ...coveredPlots()]); p.land.showPlots(on, { ...how, taken, lot });
-      if (on) rings = { room: p, spots: V.PLOTS.filter(q => q.lot === lot && !taken.has(q.n) && (!how.flowerOnly || q.size === 'flower')) };
+      const k = ownLot(), lot = (k || { n: 0 }).n, spots = spotsIn(k), taken = new Set([...(how.taken || []), ...coveredPlots()]); p.land.showPlots(on, { ...how, taken, lot, spots });
+      if (on) rings = { room: p, spots: V.PLOTS.filter(q => q.lot === lot && !taken.has(q.n) && (!how.flowerOnly || q.size === 'flower')).map(q => (spots ? V.placed(q.n, spots) : q)) };
     }
     const onRing = (x, z) => !!rings && rings.room === p && rings.spots.some(q => Math.hypot(q.x - x, q.z - z) < RING[q.size] + RIM);
     // My own, while I arrange it.

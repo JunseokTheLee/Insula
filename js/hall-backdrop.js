@@ -39,7 +39,7 @@
 //             sea: [time, drift] · pan: which piece of the sea is in each window
 //   'garden'  z: zone · nx, bk: there is a gate to the next, back · art: the works on the easels · pad: [key, …] · xm: the tree of
 //             Christmas · ws: the little workshop · sh: the shops that stand there, and which day's things they show (js/hall-shops-plan.js, today) · st: in the garden only that of small things, the other being in the village · me: the tree with the door to my own · t: the land's time · w: the clock's · pc: the plants' clock ·
-//             pn: [[x, z, yaw, number], …] the mats of picnics (js/hall-picnic.js) · cl: clouds · pl: [[plot, kind, stage, max, seed, how many colours, [three colours a number], how often tended, [one posy a number]], …]
+//             pn: [[x, z, yaw, number], …] the mats of picnics (js/hall-picnic.js) · cl: clouds · pl: [[plot, kind, stage, max, seed, how many colours, [three colours a number], how often tended, [one posy a number], [u, d] where its spot has been moved to in its yard (left out if it has not)], …]
 //   'village' as the garden, and lot: [0, or [1: shut, roof, wall, door, fence, steps, [[key, u, d, yaw], …], the way in, how large the yard is (0 if left out)], …] ·
 //             gh: the little house of the gallery (js/hall-draw-room.js) · gf: [[spot, key], …] what has been given to the village (js/hall-commons-plan.js), and by whom is not told
 "use strict";
@@ -76,6 +76,7 @@
   }
 
   // ==================== what is there ====================
+  const at1 = k => (G.at ? G.at(k) : G.plot(k.plot));      // where a plant stands: js/hall-garden-plan.js
   const AROUND = { flower: [0.5, 0.3], bush: [1.1, 0.5], tree: [2.3, 1.6], big: [3.6, 2.4] };        // a plant as a ball: how large, how high above the ground
   const SURE = 4;                        // so many cats come before the plants and houses furthest away, the others only if there is room
   function note(world, camera, cats = []) {
@@ -120,9 +121,9 @@
       if (plants && plants.all) {
         place.pc = cm(plants.clock); if (ring) place.w = cm(ring.wall / 1000);
         for (const k of plants.all()) {
-          const q = G.plot(k.plot), [r, y] = AROUND[q && q.size] || [1, 0.5], d = q ? sees(q.x, y, q.z, r) : null; if (d === null) continue;
+          const q = at1(k), far = k.at && q !== G.plot(k.plot) ? [cm(q.u), cm(q.d)] : null, [r, y] = AROUND[q && q.size] || [1, 0.5], d = q ? sees(q.x, y, q.z, r) : null; if (d === null) continue;
           const all = k.colors || [], tended = ring ? k.tended || 0 : 0, posies = tended ? k.posies || [] : [];
-          more.push({ d, plant: lean => [k.plot, k.kind, k.stage, k.max, k.seed >>> 0, all.length, packed(lean ? all.slice(0, 6) : all, 3), tended, packed(posies.slice(0, lean ? 3 : 12).flatMap(c => c.split('.')), 2)] });
+          more.push({ d, plant: lean => [k.plot, k.kind, k.stage, k.max, k.seed >>> 0, all.length, packed(lean ? all.slice(0, 6) : all, 3), tended, packed(posies.slice(0, lean ? 3 : 12).flatMap(c => c.split('.')), 2), ...(far ? [far] : [])] });
         }
       }
       if (place.kind === 'garden') { const pads = still(world, 'pads'); Object.assign(place, { art: p.arts.map(it => (art(it.art) ? it.work.id : 0)), pad: pads ? pads.keys.slice() : [], xm: p.pots.some(k => k.kind === 'xmas'), ...(p.shop ? { ws: true } : {}), ...(p.trade ? { sh: p.trade.day, ...(p.shops.length < 2 ? { st: true } : {}) } : {}) }); return; }
@@ -181,7 +182,7 @@
         p.pl = list(raw.pl, 80).map(k => {
           const plot = int(k[0], 1, 999), q = G.plot(plot), kind = key(k[1]); if (!q || !!q.lot !== town || plots.has(plot) || !kind || !Object.hasOwn(G.KINDS, kind)) return null; plots.add(plot);
           const max = int(k[3], 1, 30), few = v => list(v, 12).map(c => int(c, 0, BITS ** 3 - 1)), colours = few(k[6]), posies = few(k[8]), tended = int(k[7], 0, 99999); if (!colours.length) return null;
-          return [plot, kind, int(k[2], 1, max), max, int(k[4], 0, 4294967295), int(k[5], 1, 14), colours, posies.length ? tended : 0, posies];
+          return [plot, kind, int(k[2], 1, max), max, int(k[4], 0, 4294967295), int(k[5], 1, 14), colours, posies.length ? tended : 0, posies, town && Array.isArray(k[9]) ? [num(k[9][0], -9, 9), num(k[9][1], 0, 12)] : null];
         }).filter(Boolean);
         if (!town) { p.art = p.art.slice(0, 2); p.pad = list(raw.pad, 9).filter(k => key(k) && (G.PADS || []).some(q => q.key === k)); p.xm = raw.xm === true && !!H.xmas; p.ws = raw.ws === true; p.sh = raw.sh == null ? 0 : int(raw.sh, 0, 1e6); p.st = raw.st === true; return p; }
         if (raw.gh === true) p.gh = true; if (raw.sh != null) p.sh = int(raw.sh, 0, 1e6); p.gf = H.commons ? H.commons.clean(list(raw.gf, 20).map(k => ({ spot: int(k[0], 1, 20), key: key(k[1]) }))) : [];
@@ -232,7 +233,7 @@
       if (p.gift === b) return 1.05; if (p.tree && here(p.tree)) return 5;
       const pot = p.pots.find(here); if (pot) return pot.tall > 0.4 ? pot.tall : 0.8;
       if ((p.stalls || []).some(k => k.floor === b) || p.arts.some(k => k.kind === 'easel' && here(k.wall))) return 1.7; const bench = p.benches.find(here); if (bench) return p.land ? 0.85 : bench.kind === 'ring' ? 1 : 0.5;
-      const q = p.land && b.r ? [...G.PLOTS, ...(H.village ? H.village.PLOTS : [])].find(here) : null; return q ? (q.size === 'bush' ? 1.1 : 4) : 0.8;
+      const grown = still(world, 'plants'), q = p.land && b.r ? [...G.PLOTS, ...(grown && grown.all ? grown.all().map(at1).filter(Boolean) : []), ...(H.village ? H.village.PLOTS : [])].find(here) : null; return q ? (q.size === 'bush' ? 1.1 : 4) : 0.8;
     }
     // The way from a to c, both { x, z }: where it goes into something and out of it, 0…1; null: it does not.
     function through(b, a, c, m) {
@@ -312,7 +313,7 @@
       const fences = world.photo.plan.land && world.photo.plan.land.homes; if (fences && fences.raising) for (const step of fences.raising()) { await rest(); if (over()) return false; }        // eslint-disable-line no-unused-vars
       if (at.pl) {
         const own = G.site ? G.site(at.z) : null; if (!plants || site !== own) { if (plants) plants.dispose(); site = own; plants = H.plants.create({ THREE, reduced: false, slow: false, site: own }); }
-        const grown = at.pl.map(([plot, kind, stage, max, seed, n, colours, tended, posies], i) => ({ id: i + 1, zone: at.z, plot, kind, stage, max, seed, colors: count(unpacked(colours, 3), n).map(c => '#' + c), tended, posies: posies.map(n => unpacked([n], 2).join('.')), mine: false, owner: null, count: 0 }));
+        const grown = at.pl.map(([plot, kind, stage, max, seed, n, colours, tended, posies, place1], i) => ({ id: i + 1, zone: at.z, plot, ...(place1 && { at: place1 }), kind, stage, max, seed, colors: count(unpacked(colours, 3), n).map(c => '#' + c), tended, posies: posies.map(n => unpacked([n], 2).join('.')), mine: false, owner: null, count: 0 }));
         add(plants.root); world.setPlants(grown); await rest(); if (over()) return false; plants.set(grown); plants.clock = at.pc;
         while (stage.tend(0.25) && !late()) { await wait(0); if (over()) return false; }
         if (H.gardenRing && (grown.some(k => k.tended) || (grown.length && settings.gardenTendEnabled === true))) { ring = H.gardenRing.create({ THREE, reduced: false, slow: false, land: () => (world.photo.plan && world.photo.plan.land) || null }); add(ring.root); ring.wall = at.w * 1000; ring.set(grown, plants.spots()); }
