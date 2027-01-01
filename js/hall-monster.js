@@ -23,7 +23,7 @@
   function create(h) {
     const { THREE, world, actors, sound, settings, reduced, say } = h, m = actors.me, rules = P.rules(settings), D = H.monsterData;
     let room = null, event = null, grey = null, bow = null, quiet = false, muted = false;              // what the database has said last
-    let game = null, mode = null, asked = 0, nextAt = 0, asking = false, told = 0, last = 0, turn = 0, fireOn = false, soak = 0, at = null, come = !!h.come, used = [], closing = false, bad = 0, works3 = null;
+    let game = null, mode = null, asked = 0, nextAt = 0, asking = false, told = 0, last = 0, turn = 0, fireOn = false, soak = 0, at = null, come = !!h.come, used = [], closing = false, owed = null, bad = 0, works3 = null;
     // mode: null | 'fight' | 'wash', what I have the pistol for · game: the fight as long as the thing is there, whether I am in it or not; or the little one of washing
     const show = H.monsterShow.create({ THREE, world, actors, settings, reduced }), land = H.monsterLand.create({ THREE, world, actors, settings, reduced, colorsOf: h.colorsOf });
     const ui = H.monsterUi.create({ stage: h.stage, mount: h.mount, row: h.row, hide: h.hide, sure: h.sure, sound, settings, reduced, rules,
@@ -47,6 +47,7 @@
       quiet = !!r.quiet; muted = !!r.muted; bow = r.bow || null; nextAt = r.next == null ? performance.now() + 1800000 : performance.now() + Math.max(1, r.next) * 1000; ui.muted(muted);
       const was = grey && grey.id; grey = r.grey || null; news(r.event || null); place();
       if (grey && !was && !alive()) ui.news({ kind: 'grey', left: grey.left, far: !greyHere() }); if (!grey && was && mode === 'wash') clean();
+      if (r.owed && r.owed !== owed && !closing) { owed = r.owed; D.result(owed).then(q => { if (q && q.ok && q.fruits > 0) { if (q.have != null) h.fruits(q.have); say(tr('monsterOwed', { n: q.fruits }), 8); } }).catch(() => {}); }        // (I had gone before it was over)
       if (come) { come = false; if (alive()) { if (!here()) toIt(); } else if (!grey) say(tr('monsterGone'), 7); else if (!greyHere()) toIt(); }
     }
     // An appearance, as it is just now.
