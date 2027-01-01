@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20270101-142303">
-<link rel="stylesheet" href="/css/kit.css?v=20270101-142303">
-<link rel="stylesheet" href="/css/base.css?v=20270101-142303">
-<link rel="stylesheet" href="/css/admin.css?v=20270101-142303">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20270101-143047">
+<link rel="stylesheet" href="/css/kit.css?v=20270101-143047">
+<link rel="stylesheet" href="/css/base.css?v=20270101-143047">
+<link rel="stylesheet" href="/css/admin.css?v=20270101-143047">
 </head>
 <body>
 
@@ -1245,6 +1245,55 @@
               </div>
               <p class="admin-help" id="adminWaterStats" role="status" hidden></p>
             </div>
+            <div data-group="games" class="admin-option-card" id="adminMonsterCard" hidden>
+              <h3><span class="hi hi-monster" aria-hidden="true"></span>The monster in the village</h3>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="monsterEnabled" disabled> <strong>The monster in the village</strong> &mdash; a blot that eats colours sometimes comes out of the sea into the ateliers&rsquo; village. The members drive it off together, with water pistols that hold the colours of artworks. Our Garden and the ateliers&rsquo; village have to be on, and database update <code>0140</code> has to be applied. <em>(default: off)</em></label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="monsterPush" disabled> <strong>Notification</strong> &mdash; all members are told when it comes. Each of them can switch this one off in the menu of the hall. <em>(default: on)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterPerDay"><strong>How often</strong> a day it comes: 2 at noon and in the evening, 1 in the evening only, 0 never. <em>(default: 2)</em></label>
+                <div class="admin-range"><input id="adminMonsterPerDay" type="number" min="0" max="2" step="1" data-setting="monsterPerDay" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterNoon">The hour (Korea, 0 to 23) from which it may come <strong>at noon</strong>. <em>(default: 12)</em></label>
+                <div class="admin-range"><input id="adminMonsterNoon" type="number" min="0" max="23" step="1" data-setting="monsterNoon" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterEvening">The hour (Korea, 0 to 23) from which it may come <strong>in the evening</strong>. <em>(default: 19)</em></label>
+                <div class="admin-range"><input id="adminMonsterEvening" type="number" min="0" max="23" step="1" data-setting="monsterEvening" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterSpan"><strong>How many hours</strong> each of these times is long: within them it comes at another minute every day, when a member is in the hall. 1 to 6. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminMonsterSpan" type="number" min="1" max="6" step="1" data-setting="monsterSpan" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterMinutes"><strong>Minutes</strong> it stays, the time to gather included: it has to be driven off within them. 5 to 20. <em>(default: 10)</em></label>
+                <div class="admin-range"><input id="adminMonsterMinutes" type="number" min="5" max="20" step="1" data-setting="monsterMinutes" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterGather">Minutes of these <strong>to gather</strong>, while it comes nearer in the sea. 1 to 5. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminMonsterGather" type="number" min="1" max="5" step="1" data-setting="monsterGather" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterStrength"><strong>Strength</strong> (per cent): how many hits it takes. With more members it takes more by itself. Lower it when it is too hard. 25 to 400. <em>(default: 100)</em></label>
+                <div class="admin-range"><input id="adminMonsterStrength" type="number" min="25" max="400" step="5" data-setting="monsterStrength" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterFruits"><strong>Picture fruits</strong> for everybody who helped to drive it off (ten hits or more). 0 to 30. <em>(default: 5)</em></label>
+                <div class="admin-range"><input id="adminMonsterFruits" type="number" min="0" max="30" step="1" data-setting="monsterFruits" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterGreyHours"><strong>Hours the village is grey</strong> when it was not driven off: meanwhile fruits in its yards cannot be picked, and what the village has in common looks broken. It ends earlier when all stains are washed off or the next one is driven off. 0: no penalty. 0 to 72. <em>(default: 24)</em></label>
+                <div class="admin-range"><input id="adminMonsterGreyHours" type="number" min="0" max="72" step="1" data-setting="monsterGreyHours" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterMonthly"><strong>Live messages</strong> (in ten thousands) it may use in a month: when they are used up the squirts of other members are not seen until the next month; the fight goes on. 0 to 300. <em>(default: 50)</em></label>
+                <div class="admin-range"><input id="adminMonsterMonthly" type="number" min="0" max="300" step="1" data-setting="monsterMonthly" disabled></div>
+              </div>
+            </div>
 
             <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-people" aria-hidden="true"></span>Network</h3>
@@ -1553,21 +1602,21 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20270101-142303"></script>
-<script src="/js/i18n/en.js?v=20270101-142303"></script>
-<script src="/js/common.js?v=20270101-142303"></script>
-<script src="/js/auth.js?v=20270101-142303"></script>
-<script src="/js/guest.js?v=20270101-142303"></script>
-<script src="/js/notifications.js?v=20270101-142303"></script>
-<script src="/js/push.js?v=20270101-142303"></script>
-<script src="/js/color-engine.js?v=20270101-142303"></script>
-<script src="/js/matching.js?v=20270101-142303"></script>
-<script src="/js/admin-fruits.js?v=20270101-142303"></script>
-<script src="/js/admin-db.js?v=20270101-142303"></script>
-<script src="/js/admin-cats.js?v=20270101-142303"></script>
-<script src="/js/admin-recent.js?v=20270101-142303"></script>
-<script src="/js/admin-steps.js?v=20270101-142303"></script>
-<script src="/js/admin-deploys.js?v=20270101-142303"></script>
-<script src="/js/admin.js?v=20270101-142303"></script>
+<script src="/js/supabase-client.js?v=20270101-143047"></script>
+<script src="/js/i18n/en.js?v=20270101-143047"></script>
+<script src="/js/common.js?v=20270101-143047"></script>
+<script src="/js/auth.js?v=20270101-143047"></script>
+<script src="/js/guest.js?v=20270101-143047"></script>
+<script src="/js/notifications.js?v=20270101-143047"></script>
+<script src="/js/push.js?v=20270101-143047"></script>
+<script src="/js/color-engine.js?v=20270101-143047"></script>
+<script src="/js/matching.js?v=20270101-143047"></script>
+<script src="/js/admin-fruits.js?v=20270101-143047"></script>
+<script src="/js/admin-db.js?v=20270101-143047"></script>
+<script src="/js/admin-cats.js?v=20270101-143047"></script>
+<script src="/js/admin-recent.js?v=20270101-143047"></script>
+<script src="/js/admin-steps.js?v=20270101-143047"></script>
+<script src="/js/admin-deploys.js?v=20270101-143047"></script>
+<script src="/js/admin.js?v=20270101-143047"></script>
 </body>
 </html>

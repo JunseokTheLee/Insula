@@ -11,7 +11,7 @@
 //        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
 //        onShop: to one of the shops by the sea, 'goods' | 'furniture' (js/hall-shops.js); null while there are none. On the second is written how much lies in the basket
 //        onShown: on => Promise<{ ok, on }>, whether I am on other people's photos (js/hall-photo-data.js, shown); null while nobody is
-//        onGuests: the same for whether guests see me, and I see them (js/hall-together.js, shown); null while there are none to see
+//        monster: a line of its own, ready made (js/hall-monster-ui.js), or null · onGuests: the same for whether guests see me, and I see them (js/hall-together.js, shown); null while there are none to see
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
 //        items: Map<key, qty> of what I have; ready: it could be read;
@@ -96,7 +96,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onStory = null, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null, onGuests = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onStory = null, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null, onGuests = null, monster = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -123,7 +123,7 @@
       if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false || (H.catData && H.catData.has(settings))) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       if (onPhotos) doing.append(button({ cls: 'h-btn hallp-photos', icon: 'camera', text: tr('photoBook') }, chosen(onPhotos)));
       if (onShown) doing.append(toggle('photoShown', 'people', onShown));
-      if (onGuests) doing.append(toggle('guestsShown', 'sprout', onGuests, tr('guestsShownNote')));
+      if (onGuests) doing.append(toggle('guestsShown', 'sprout', onGuests, tr('guestsShownNote'))); if (monster) doing.append(monster);
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
       if (onStory) doing.append(button({ cls: 'h-btn hallp-story', icon: 'heart', text: tr('hallStoryName') }, chosen(onStory)));       // what this place is, once more (js/hall-guide.js)
       side.append(doing); const mine = activity && activity(chosen); if (mine) side.append(mine); H.ui.sheet(el);

@@ -13,13 +13,13 @@
 //   wide mouth it swallows colours with: it is a monster, greedy and a little silly, not horrible: no teeth like knives, no blood. Each hit
 //   leaves a splat in the colours of that very picture ON it, and they stay: at the end it is colourful all over, hiccups, bursts into drops of
 //   colour and runs off into the sea as a tiny blot. (Dolls have neither mouth nor moods, as ever: the monster is no doll.)
-// NEVER   · a plant, a house, furniture, a gift, a cat or an artwork that is harmed, eaten or lost · a doll hurt, thrown out or sad: ink only slows it a
+// NEVER   · a plant, a house, furniture, a cat or an artwork that is harmed, anything at all that is lost (BROKEN things mend) · a doll hurt, thrown out or sad: ink only slows it a
 //     moment and leaves a grey splash on it · a ranking, a tally, who hit how often: only "5명이 함께 물리쳤어요" · a name, or who was not there · a word of
 //     blame when it got away · a fight that begins by itself: one takes a pistol by pressing a button, whoever does not is not aimed at · paint on the artworks ·
 //     a pistol in the hall or an atelier: it is put away outside the village
 //
 // ==================== an appearance ====================
-// { id: uuid, village: 1…, seed: int, age: seconds since it came, need: hits it takes, hits, fighters, state: 'here' | 'won' | 'lost' }, from the database.
+// { id: uuid, village: 1…, seed: int, age: seconds since it came, need: hits it takes, hits, fighters, state: 'here' | 'won' | 'lost', mine: hits of mine the database knows of }, from the database.
 // The DATABASE decides when: each day two times, chosen anew every day, one in the hours from monsterNoon on and one from monsterEvening on (monsterSpan hours each, Korea; monsterPerDay 1: the
 // evening only). From that minute till the end of those hours THE FIRST MEMBER IN THE HALL who asks brings it out. So it never comes while nobody is there. Every page in the hall asks when it opens and then
 // again at the moment the answer named (next): thus all of them know within seconds, without a message.
@@ -35,17 +35,19 @@
 // Lost: from that moment on, for monsterGreyHours (24), houses, grass, paths, plants, fences and gifts of THAT village have lost their colour: pale, soft, washed out, still light: not
 // dark, not frightening. Dolls, cats, the sky, the sea and the pictures on the easels keep theirs. STAINS (20) large blots of ink lie about. Meanwhile the FRUITS of plants in that village's yards cannot
 // be picked (nothing is lost: they wait). Everything else goes on as ever. It is over when · the hours are up · all stains are washed off: anybody with a pistol, WASH hits each; the easels stand there as long · the next monster is driven off.
-// With each stain that goes, colour comes back round it.
+// With each stain that goes, colour comes back round it. BROKEN   what the village has in common (gifts on the common ground, benches, jars) leans and is cracked meanwhile, each thing with the stain nearest to it: washed, it
+// hops back into its place, whole. It is only seen: nothing is gone, one walks as ever, the database knows nothing of it. Nobody's own house, yard things or plants are broken, they only lose their colour.
 // WON   Whoever has hit at least LEAST times is given monsterFruits; a rainbow stands over the village for BOW seconds.
 //
 // ==================== who makes what ====================
 //   js/hall-monster-game.js  (B)  Hall.monsterGame.create({ rules, land, rng, event }) -> game      THE FIGHT AS I SEE IT. Pure: no THREE, no DOM, no clock of its own, no Math.random; runs under node
 //        land: Hall.gardenLand.catLand(zone) { stands, way, clear } · rng: () => 0…1 · event: an appearance. Works like js/hall-water-game.js, whose `events` and `players` it imitates so that js/hall-water-show.js can draw the pistols and squirts
 //        game.update(dt, me)      me: { x, z, yaw, vx, vz, here } here: I am in that village. game.events: what happened in this step
-//        game.sync(event)         the database has answered: age (corrected softly, never jumping back more than it must), need, hits, fighters, state. Hits I have and have not told yet are added to what is shown
+//        game.due                 tell the database at once: need is reached, or the time is over
+//        game.sync(event, told)   told: the game.mine this answer already counts (without: event.mine). The database has answered: age (corrected softly, never jumping back more than it must), need, hits, fighters, state. Hits I have and have not told yet are added to what is shown
 //        game.armed = bool        I have a pistol (set by Hall.monster). Not armed: I see everything, am neither aimed at nor able to shoot
 //        game.phase 'coming' | 'here' | 'won' | 'lost' · game.age · game.left seconds till the end · game.stage 1 | 2 | 3 · game.done 0…1 of need · game.fighters
-//        game.monster { x, y, z, yaw, r, hop: 0…1 or null, squash: -1…1, mood: 'coming' | 'rest' | 'hop' | 'throw' | 'hiccup' | 'gone' }      y: how high its foot is
+//        game.monster { x, y, z, yaw, r, hop: 0…1 or null, squash: -1 flat (it lands) … 0 … 1 stretched upward (it leaps), mood ('throw' from half a second before the ink leaves it): 'coming' | 'rest' | 'hop' | 'throw' | 'hiccup' | 'gone' }      y: how high its foot is
 //        game.minions [{ id: 'm0'…'m2', x, y, z, r, on }]
 //        game.players [{ id, folk, x, z, yaw, vx, vz, here, shots, slow, colors, doing }]   me first as 'me', then the helpers by their key (waterPlan.WHO). Never through what cannot be walked through, never closer than they must
 //        game.aim() -> { id: 'monster' | 'm0'…, x, y, z } | null · game.fire() -> bool · game.wants(work, room) · game.fill(work, colors, room) -> shots added · game.give(n, colors) (the cat) · game.mult how fast I may go, 0…1
@@ -59,7 +61,7 @@
 //        three little ones and for the tiny one that runs off. At most 3 draw calls and 9,000 triangles for the big one, 1 for all small ones together. The splats as js/hall-water-paint.js does it: in the material, no mesh for each
 //   js/hall-monster-show.js  (A)  Hall.monsterShow.create({ THREE, world, actors, settings, reduced }) -> show      WHAT IS SEEN OF THE FIGHT
 //        show.enter(village) (0: elsewhere) · show.leave() · show.begin(game) -> Promise · show.update(dt, game | null) once a frame after actors.update · show.end(how: 'won' | 'lost' | null) -> Promise · show.arm(on) my pistol, and that helpers have theirs ·
-//        show.kick() · show.ring(id | null) · show.vivid(color) · show.busy · show.near { x, y, z } | null where the camera should leave room for it · show.hit(hit: { kind, … }) whether a tap on it meant the monster
+//        show.kick() · show.ring(id | null) · show.vivid(color) · show.busy · show.near { x, y, z } | null where the camera should leave room for it · show.hit(hit | null, event) whether a tap meant the monster (it is not in world.pick)
 //        The shadow in the sea, the bubbles, its coming, hops, shaking ground (small: with `reduced` not at all), ink in the air and on the ground, the burst, the tiny blot running to the sea; the pistols and squirts of me, the helpers and the others: those of js/hall-water-show.js
 //   js/hall-monster-land.js  (E)  Hall.monsterLand.create({ THREE, world, actors, settings, reduced }) -> land       WHAT THE PLACE IS LIKE
 //        land.enter(village) · land.leave() · land.update(dt) · land.busy
@@ -95,7 +97,7 @@
 //        garden_pick and cat_fruits leave the plants of a grey village alone: reason 'grey'
 //
 // ==================== trying it out ====================
-//   ?mock&village=3&room=village&monster           it has just landed · &monster=coming · &monster=590 so old, in seconds · &monster=grey (&stains=3 left) · &monster=won · &monster=soon it comes in ten seconds, wherever I am
+//   ?mock&garden&village=3&room=village&monster           it has just landed · &monster=coming · &monster=590 so old, in seconds · &monster=grey (&stains=3 left) · &monster=won · &monster=soon it comes in ten seconds, wherever I am
 //   &need=20 hits it takes · &fighters=N others who hit it, too · &monsterlost: answers do not arrive · &nomonster · &guest · window.__hall.monster
 //   Hall.monsterPlan.fake({ age, need, … }) -> an appearance, for trying a part by itself
 "use strict";
