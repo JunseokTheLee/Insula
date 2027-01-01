@@ -2087,7 +2087,7 @@
     // Through js/hall-backdrop.js. What is changed here the hall's own next frame puts right again: it says each time what is to be seen.
     const AT_ONCE = 1000;                          // seconds: whatever comes or goes softly has come or gone
     world.photo = {
-      get plan() { return p; }, get root() { return root; }, get windows() { return windows; }, gapTo, pictures: () => coming, get hung() { return !uploads.length && !fading; }, labels: () => lettered, yard: i => (p && p.lots && yardOf(p.lots[i])) || null, gifts: () => given().flatMap(k => k.things),
+      get plan() { return p; }, get root() { return root; }, get windows() { return windows; }, gapTo, tools, pictures: () => coming, get hung() { return !uploads.length && !fading; }, labels: () => lettered, yard: i => (p && p.lots && yardOf(p.lots[i])) || null, gifts: () => given().flatMap(k => k.things),
       see(cam) {
         if (!p || !root) return; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, c = cam.position, s = world.sky; sunFor({ x: -e[8] / l, z: -e[10] / l });
         openSides(c, null, AT_ONCE); if (p.land) p.land.update(0, cam, null);
