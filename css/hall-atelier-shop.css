@@ -70,6 +70,7 @@
 }
 .hallas.on.chosen:not(.moving) .hallas-tools{opacity:1;transform:translate3d(-50%,0,0);pointer-events:auto;}
 .hallas-name{--font:var(--h-cute);min-width:0;font-size:calc(16px * var(--tx));line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;} .hallas-tools .h-btn[hidden]{display:none;}
+@media (max-width:560px) and (max-aspect-ratio:1/1){ .hallas-tools.tried{flex-wrap:wrap;justify-content:center;gap:5px 7px;padding:8px 9px 10px;} .hallas-tools.tried .hallas-name{flex:1 0 100%;text-align:center;} }
 
 /* The tray stands at the side of a screen that is wider than high. */
 @media (min-aspect-ratio:1/1){

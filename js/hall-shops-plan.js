@@ -2,8 +2,8 @@
 // This file is the agreement: what there is, who makes what. It draws nothing. Needs hall-core.js.
 //
 // WHAT THE SITE OWNER WANTS   "우리의 정원의 바닷가 쪽 양쪽에 소품 상점과 가구 상점." At the shop of small things one buys and sells snacks, cat treats and what a doll wears
-//   (and buys what a cat wears); at the furniture shop furniture for the atelier and things for the yard. BUYING AND SELLING HAPPENS AT THE SHOPS ONLY; choosing goes on
-//   anywhere: while decorating one tries things out and puts them into a basket, and at the shop all of it is bought at once.
+//   (and buys what a cat wears); at the furniture shop furniture for the atelier and things for the yard. SELLING HAPPENS AT THE SHOPS ONLY, and so does buying small things.
+//   FURNITURE IS BOUGHT WHERE IT IS PUT UP (2027-01-02, the owner's wish): while decorating the atelier or the yard, and for the village's common ground. The furniture shop sells it as well.
 //
 // NEVER   · real money · running out, "only today", a clock, a price that changes from day to day · a queue, or waiting · a ranking, how much somebody has · a card that opens by itself ·
 //         a push · other people's purchases · grey, gradients, glass, colour emoji
@@ -29,8 +29,8 @@
 //           What stands in my atelier, in my yard or on the village's common ground is in the list as well: "치우고 팔기" takes it away there first, then sells it.
 //     THE BASKET (Hall.basket)   keys of furniture I mean to buy, in this browser, by account. Filled from the shop's own cards and while decorating. "모두 사기" buys one after the other; what there are not enough
 //           fruits for stays in it. Afterwards one button: "내 아뜰리에로 가서 놓기" (or the yard, when all of it is for the yard).
-// 5 WHILE DECORATING (P.only(settings))   the sheet of things to get stays as it is, but its cards say "놓아 보기" and "장바구니에 담기" instead of "데려오기", and "열매로 바꾸기" says that this is done at the shop, with a button that goes there.
-//     A thing tried out stands in the draft like any other, marked with a small basket; on "done" it comes out again by itself and lies in the basket ("놓아 본 3가지는 장바구니에 담아 두었어요"). The room as it is saved never has it.
+// 5 WHILE DECORATING (P.only(settings))   the sheet of things to get stays as it is, its cards say "열매 n개로 사기" and "놓아 보기", and "열매로 바꾸기" says that this is done at the shop, with a button that goes there.
+//     A thing tried out stands in the draft like any other, marked with a small basket, and is bought where it stands: from the button beside its name, or on "done", which asks once for all of them (Hall.atelierShop, bill). What is not bought comes out again by itself and lies in the basket of the furniture shop. The room as it is saved never has it.
 //     With P.only false everything there is as it was before the shops.
 // 6 GUESTS   may go in, look and try on. "사기" and "팔기" ask them to sign in: h.ask('shop').
 //

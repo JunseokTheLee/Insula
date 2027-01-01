@@ -17,8 +17,8 @@
 // For everybody else it is grass. One may put up as many things as there are places (2026-12-29, the owner's decision; it was
 // two before). A database that does not know that yet, 0131, still refuses the third, and then it is said how many there are.
 //
-// TRIED OUT. While things are bought at the shop only (js/hall-shops-plan.js, 5) one that is not mine can be looked at in its place all the
-// same. Only I see it, nobody is told and nothing is sent; when I walk away from it, it goes into the basket.
+// TRIED OUT. While things are sold at the shop only (js/hall-shops-plan.js, 5) one that is not mine can be looked at in its place all the
+// same, and be bought and given right there. Only I see it until then, nobody is told and nothing is sent; when I walk away from it, it goes into the basket.
 "use strict";
 (function (H) {
   H.commonsLife = { create };
@@ -93,7 +93,8 @@
 
     // ---------- choosing, putting up, exchanging ----------
     const quiet = () => !h.anyOpen() && h.ready();
-    async function choose(n) {
+    // key: this one and no other, which is being tried out there.
+    async function choose(n, key = null) {
       if (busy || !quiet()) return; if (h.garden().holding && h.garden().putDown) h.garden().putDown(); busy = true; const it = turn, by = me.id, slow = setTimeout(() => say(tr('commonsWait'), 5), 400); let y = null, a = null;
       try { [y, a] = await Promise.all([H.yardData.mine(true), H.atelierData.mine()]); } catch (e) { console.error('hall commons error:', e); } finally { clearTimeout(slow); if (it === turn) busy = false; }
       if (it !== turn || by !== me.id || !quiet()) return; if (!y || !y.ok || !a || !a.ok) { say(tr('commonsFailed'), 5); return; }
@@ -101,9 +102,9 @@
       const used = D.counts(), old = at(n), add = (key, k = 1) => used.set(key, (used.get(key) || 0) + k); for (const t of [...((a.state && a.state.things) || []), ...y.yard.things]) add(t.key); if (old && old.mine) add(old.key, -1);
       if (h.fruits && a.fruits != null) h.fruits(a.fruits);
       shopping = H.atelierShop.store({
-        owned: new Map(a.owned || []), used, fruits: a.fruits, may: key => C.fits(key, n) && !(old && old.key === key), title: tr('commonsStore'), put: tr('commonsPut'), allUp: tr('commonsAllUp'),
+        owned: new Map(a.owned || []), used, fruits: a.fruits, key, may: key => C.fits(key, n) && !(old && old.key === key), title: tr('commonsStore'), put: tr('commonsPut'), allUp: tr('commonsAllUp'),
         onOwned: (next, k) => { if (k != null && h.fruits) h.fruits(k); }, onClose: () => { shopping = false; }, onPick: key => { endTrial(false); put(n, key); },
-        mayTry: key => tries() && C.fits(key, n) && (new Map(a.owned || []).get(key) || 0) < H.atelierPlan.SAME, onTry: key => tryIt(n, key),
+        mayTry: key => tries() && !(trial && trial.n === n && trial.key === key) && C.fits(key, n) && (new Map(a.owned || []).get(key) || 0) < H.atelierPlan.SAME, onTry: key => tryIt(n, key),
       });
       if (!shopping) say(tr('commonsFailed'), 5);
     }
@@ -152,7 +153,7 @@
       const pic = make('div', 'halllt-pic hallcm-pic'), row = make('div', 'halllt-two'), it = itemOf(g.key), spot = C.spot(g.spot), said = window.atelierItemSay && window.atelierItemSay(g.key), content = [pic]; pic.append(window.atelierItemPic(g.key, 96));
       if (said) content.push(make('p', 'h-text', said)); if (g.tried) content.push(make('p', 'h-text', tr('furnTryHereText'))); else if (g.mine) content.push(make('p', 'h-text', tr('commonsMineText')));
       const act = (cls, pic1, key, does) => row.append(button({ cls: `h-btn ${cls}`, icon: pic1, text: tr(key) }, () => { close(); setTimeout(does, 60); }));
-      if (g.tried) { act('main', 'basket', 'furnInto', () => endTrial(true)); act('', 'turn', 'furnTryOther', () => choose(g.spot)); act('soft', 'close', 'furnTryOff', () => { sound.play('pop'); endTrial(false); }); }
+      if (g.tried) { act('main', 'fruit', 'furnBuyGive', () => choose(g.spot, g.key)); act('', 'turn', 'furnTryOther', () => choose(g.spot)); act('soft', 'close', 'furnTryOff', () => { sound.play('pop'); endTrial(false); }); }
       else if (it && it.seats) act('main', 'sit', 'commonsSit', () => sitOn(g));
       if (g.mine && !g.tried) { act(it && it.seats ? '' : 'main', 'turn', 'commonsSwap', () => choose(g.spot)); act('soft', 'box', 'commonsBack', () => takeBack(g.spot)); if (it && it.price && H.atelierShop && !(H.atelierData.onlyGifts && H.atelierData.onlyGifts(g.key))) act('soft', 'fruit', 'atelierSell', () => sell(g)); }
       if (row.children.length) content.push(row);
