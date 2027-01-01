@@ -87,7 +87,7 @@
   const whole = (v, or) => { const n = Number(v); return v != null && Number.isSafeInteger(n) && n >= 0 ? n : or; };
   const toState = d => (d && typeof d === 'object' ? plan().clean(d) : null);
   function toOwned(d) {
-    const out = new Map(); for (const i of window.ATELIER_ITEMS || []) { const n = whole(d && d[i.key], 0); if (n) out.set(i.key, n); else if (i.price === 0) out.set(i.key, 1); }
+    const out = new Map(); for (const i of window.ATELIER_ITEMS || []) { const n = whole(d && d[i.key], 0); if (n) out.set(i.key, n); else if (i.price === 0 && !i.told) out.set(i.key, 1); }
     return out;
   }
   function toPerson(d) {

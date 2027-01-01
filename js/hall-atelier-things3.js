@@ -26,6 +26,18 @@
     easel(k, 0.6, 0.62, () => { k.flower(0.17, 0.2, 0.004, 0.045, C.coral); });
     for (const [x, c, t] of [[-0.12, C.coral, 0.2], [0.02, C.blue, -0.15], [0.13, C.butter, 0.1]]) k.at(x, 0.548, 0.2, { ry: PI / 2 + t }, () => { k.rod([0, 0, -0.07], [0, 0, 0.05], 0.007, C.honey, { seg: 5 }); k.bead(0, 0, 0.07, [0.009, 0.009, 0.024], c); });
   };
+  // My own, for drawing with a finger: a square sheet in a mint frame, a sprout on top, a palette and a jar of brushes. What I am drawing is
+  // laid over the sheet by js/hall-draw-room.js, which has to know where that is (EASEL there): the canvas of easel(), 0.7 square.
+  M.easel_mine = k => {
+    easel(k, 0.7, 0.7, () => {
+      for (const s of [-1, 1]) { k.box(s * 0.368, -0.386, 0.002, 0.036, 0.772, 0.05, C.mint, { r: 0.012 }); k.box(0, s < 0 ? -0.386 : 0.35, 0.002, 0.74, 0.036, 0.05, C.mint, { r: 0.012 }); }
+      k.rod([0, 0.385, 0], [0, 0.44, 0], 0.009, C.moss, { seg: 5 }); for (const s of [-1, 1]) k.bead(s * 0.042, 0.452, 0, [0.046, 0.02, 0.026], s < 0 ? C.leaf : C.moss, { rz: s * 0.5 });
+      // A first line in pencil, for somebody who does not know how to begin.
+      for (let i = 0; i < 9; i++) { const t = i / 8; k.bead(-0.15 + t * 0.3, 0.02 + sin(t * TAU) * 0.05, 0.002, [0.011, 0.007, 0.002], 0xd9cdbb); }
+    });
+    k.at(-0.33, 0.42, 0.25, { rx: -0.25, rz: 0.2 }, () => { k.disc(0, 0, 0, 0.105, 0.016, C.honey, { rx: PI / 2, seg: 16 }); [C.coral, C.butter, C.leaf, C.blue, C.plum].forEach((c, i) => { const a = 0.5 + i * 1.02; k.bead(cos(a) * 0.066, sin(a) * 0.066, 0.014, [0.019, 0.019, 0.008], c); }); });
+    k.at(0.2, 0.518, 0.2, {}, () => { k.disc(0, 0, 0, 0.038, 0.075, C.sky, { seg: 11 }); [C.coral, C.butter, C.plum].forEach((c, i) => { const x = (i - 1) * 0.022, lean = (i - 1) * 0.05; k.rod([x * 0.5, 0.02, 0.01], [x + lean, 0.17 + (i % 2) * 0.03, 0.02], 0.006, C.walnut, { seg: 5 }); k.bead(x + lean * 1.1, 0.19 + (i % 2) * 0.03, 0.02, [0.011, 0.024, 0.011], c); }); });
+  };
   M.brush_jar = k => {
     k.turn([[0, 0], [0.066, 0], [0.076, 0.03], [0.07, 0.15], [0.08, 0.17], [0.066, 0.17], [0.06, 0.12], [0, 0.11]], C.sky, 0, 0, 0, { seg: 16 }); k.ring(0, 0.09, 0, 0.0735, 0.007, C.milk, { seg: 16, tube: 4 }); for (let i = 0; i < 5; i++) k.bead(sin(i * TAU / 5) * 0.074, 0.055, cos(i * TAU / 5) * 0.074, 0.011, C.milk);
     [C.coral, C.butter, C.leaf, C.plum, C.blue, C.rose].forEach((c, i) => { const a = i * TAU / 6 + 0.4, t = 0.1 + (i % 3) * 0.05, l = 0.25 + (i % 3) * 0.035, x = sin(a), z = cos(a), to = [x * (0.03 + l * t), 0.06 + l, z * (0.03 + l * t)]; k.rod([x * 0.02, 0.06, z * 0.02], to, 0.006, [C.honey, C.walnut, C.milk][i % 3], { seg: 5 }); k.disc(to[0], to[1] - 0.012, to[2], 0.0095, 0.022, C.gold, { seg: 5 }); k.bead(to[0], to[1] + 0.03, to[2], i % 2 ? [0.012, 0.03, 0.012] : [0.022, 0.028, 0.008], c, { ry: a }); });

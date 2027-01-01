@@ -357,7 +357,8 @@
       if (!here) return false; if (shop && here.mine && shop.arranging) { guard(() => shop.tap(hit)); return true; }
       if (letters && guard(() => letters.tap(hit))) return true;
       if (hit.kind === 'board') { if (!photo || !guard(() => photo.tap(hit))) walkUp(hit); return true; }
-      if (hit.kind === 'thing') { const s = hit.seat && actors.freeSeat(hit.seat.x, hit.seat.z, 0.9); if (s) h.toSeat(s); else walkUp(hit); return true; }
+      // (An easel of mine is for drawing, js/hall-draw.js, which comes first; where one cannot draw it is a piece of furniture like any other.)
+      if (hit.kind === 'thing' || hit.kind === 'easel') { const s = hit.seat && actors.freeSeat(hit.seat.x, hit.seat.z, 0.9); if (s) h.toSeat(s); else walkUp(hit); return true; }
       return false;
     }
     function walkUp(hit) { const m = actors.me, p = hit.point || hit, to = world.settle(p.x + (m.x - p.x) * 0.05, p.z + (m.z - p.z) * 0.05, H.BODY_R); h.walk({ x: to.x, z: to.z, yaw: Math.hypot(p.x - to.x, p.z - to.z) > 0.2 ? H.util.heading(to.x, to.z, p.x, p.z) : null }); }

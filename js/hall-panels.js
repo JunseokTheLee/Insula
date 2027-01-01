@@ -96,7 +96,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onStory = null, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null, onGuests = null, monster = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onStory = null, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onDraw = null, onShown = null, onGuests = null, monster = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -122,6 +122,7 @@
       if (onCat) doing.append(friend(cat, chosen(onCat)));
       if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false || (H.catData && H.catData.has(settings))) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       if (onPhotos) doing.append(button({ cls: 'h-btn hallp-photos', icon: 'camera', text: tr('photoBook') }, chosen(onPhotos)));
+      if (onDraw) doing.append(button({ cls: 'h-btn hallp-draw pink', icon: 'palette', text: tr('drawMenu') }, chosen(onDraw)));
       if (onShown) doing.append(toggle('photoShown', 'people', onShown));
       if (onGuests) doing.append(toggle('guestsShown', 'sprout', onGuests, tr('guestsShownNote'))); if (monster) doing.append(monster);
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
@@ -167,7 +168,7 @@
     // A room's door plate. What is written on it is the artist's name; what is
     // read out is the whole of it.
     function plate(r, current, colour, go) {
-      const works = r.village ? tr('lotRoom') : r.kind === 'garden' ? tr('gardenRoom') : r.kind === 'atelier' ? tr('atelierPlate') : tr('hallPanelWorks', { n: r.works.length }), b = make('button', `hallp-plate ${colour}`); b.type = 'button';
+      const works = r.village ? tr('lotRoom') : r.kind === 'garden' ? tr('gardenRoom') : r.kind === 'atelier' ? tr('atelierPlate') : r.kind === 'gallery' ? tr('drawGalleryPlate') : tr('hallPanelWorks', { n: r.works.length }), b = make('button', `hallp-plate ${colour}`); b.type = 'button';
       b.append(portraitOf(r), make('span', 'hallp-name', r.artist ? r.artist.name : r.title), make('small', '', works));
       b.setAttribute('aria-label', [r.title, works].join(', '));
       if (current) { b.setAttribute('aria-current', 'true'); b.append(make('span', 'h-badge', tr('hallPanelHereShort'))); }
@@ -176,7 +177,7 @@
     function link(href, picture, name) { const a = make('a', 'h-btn soft'); a.href = href; a.append(icon(picture), make('span', '', tr(name))); return a; }
 
     // ---------- how to get around ----------
-    function help({ garden = false, atelier = false, village = false, onGuide = null } = {}) {
+    function help({ garden = false, atelier = false, village = false, drawing = false, onGuide = null } = {}) {
       const keys = matchMedia('(hover: hover) and (pointer: fine)').matches, way = key => tr(key + (keys ? 'Keys' : 'Touch'));
       const list = make('ul', 'hallp-help');
       const say = (picture, colour, name, text) => {
@@ -194,6 +195,7 @@
       if (garden && settings.gardenFruitEnabled === true) say('fruit', 'pink', 'gardenFruit', tr('gardenFruitHelp') + (H.fruits && H.fruits.near && H.presents(settings) ? ` ${tr('gardenFruitHelpNear')}` : '') + (tend || settings.gardenFruitRefill === true ? ` ${tr('gardenFruitHelpFeed')}` : ''));
       if (atelier) say('home', 'butter', 'atelierHelp', tr('atelierHelpText'));
       if (village) say('village', 'mint', 'lotHelp', tr('lotHelpText'));
+      if (drawing) say('palette', 'pink', 'drawHelp', tr(village && settings.drawGallery === true ? 'drawHelpText' : 'drawHelpTextAlone'));
       if (settings.hallPatternEnabled !== false) say('hanger', 'pink', 'hallHelpSew', tr('hallHelpSewText'));
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
       if (settings.hallShareEnabled !== false) say('cookie', 'butter', 'hallHelpShare', tr('hallHelpShareText'));

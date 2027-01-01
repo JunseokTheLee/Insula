@@ -278,6 +278,22 @@
         </div>
 
         <div class="admin-panel" data-panel="reports" role="tabpanel" hidden>
+        <section class="admin-section" id="adminDrawings">
+          <div class="admin-section-head">
+            <h2 class="play-kicker"><span class="hi hi-palette" aria-hidden="true"></span>그린 그림 신고</h2>
+          </div>
+          <p class="admin-help">회원이 전시장의 이젤에서 그린 그림 가운데 신고된 것입니다. 가입한 지 3일이 지난 서로 다른 회원 <span id="adminDrawAt">2</span>명이 신고하면 확인하기 전까지 저절로 숨겨집니다(숫자는 "사이트 옵션 → 내 아뜰리에"에서 바꿉니다). 더 새로운 회원의 신고는 목록에만 올라옵니다. <strong>지우개로 지우거나 덧칠한 것도 그려지는 과정에는 남아 누구나 볼 수 있으니, "그려지는 과정 보기"까지 보고 판단해 주세요.</strong> 보고 나서 되돌리거나 계속 숨깁니다. 그림이 신고로 숨겨지면 그 작가는 3일 동안 새 그림을 걸거나 전시할 수 없고, 되돌리면 바로 풀립니다. 숨긴 그림과 똑같은 그림은 지웠다가 다시 그려도 걸 수 없습니다. 되돌린 그림은 다시 신고되어도 저절로 숨겨지지 않고 이 목록에 다시 나옵니다. 한 번에 한 점씩 처리하고 "기록" 탭에 남으며, 그림을 지우는 것은 작가만 할 수 있습니다.</p>
+          <p class="empty-note admin-empty" id="adminDrawUnavailable" style="display:none;">아직 쓸 수 없습니다. DB 업데이트 0142를 적용해 주세요.</p>
+          <div id="adminDrawBody">
+            <div class="admin-draw-pick" role="group" aria-label="그림 목록">
+              <button type="button" class="h-tab" id="adminDrawOpen" aria-pressed="true"></button>
+              <button type="button" class="h-tab" id="adminDrawDone" aria-pressed="false"></button>
+            </div>
+            <div id="adminDrawList" class="admin-list" aria-live="polite"></div>
+            <p class="empty-note admin-empty" id="adminDrawEmpty" style="display:none;"></p>
+            <button type="button" class="h-btn small" id="adminDrawMore" hidden>더 보기</button>
+          </div>
+        </section>
         <section class="admin-section">
           <div class="admin-section-head">
             <h2 class="play-kicker"><span class="hi hi-flag" aria-hidden="true"></span>신고</h2>
@@ -1104,6 +1120,24 @@
                 <label><input type="checkbox" data-setting="atelierLetters" disabled> <strong>아뜰리에 초대장</strong> — 남의 아뜰리에에 놀러 간 회원이 "내 아뜰리에에도 놀러 오세요"라는 초대장을 남길 수 있습니다. 받은 사람에게 알림이 가고, 그 사람은 30일 동안 초대한 아뜰리에에 들어갈 수 있습니다. 같은 사람에게는 7일에 한 장, 하루에 모두 열 장까지입니다. DB 업데이트 0085가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 초대장으로 열린 문도 닫히고, 다시 켜면 30일이 지나지 않은 초대장은 다시 쓸 수 있습니다.</label>
               </div>
               <div class="admin-setting">
+                <label><input type="checkbox" data-setting="drawEnabled" disabled> <strong>그림 그리기</strong> — 회원이 자기 아뜰리에의 이젤에서 손가락이나 펜으로 그림을 그려 간직하고, 아뜰리에 벽에 겁니다. 그림은 사진이 아니라 붓질로만 저장되므로 사진을 올릴 수 없습니다. 위의 아뜰리에 사용이 켜져 있어야 합니다. DB 업데이트 0142가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 모든 그림이 보이지 않고, 그린 것은 그대로 남습니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="drawGallery" disabled> <strong>마을 전시장</strong> — 회원이 그린 그림을 모두가 보는 전시장에 겁니다. 로그인하지 않은 손님도 볼 수 있습니다. 바로 위의 그림 그리기와 아뜰리에 마을이 켜져 있어야 합니다. DB 업데이트 0142가 적용되면 스스로 켜집니다. 끄면 전시장이 닫히고, 걸었던 자리는 그대로 남습니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label for="adminDrawKeep"><strong>간직하는 그림 수</strong> — 한 회원이 간직할 수 있는 완성한 그림의 수입니다. 줄여도 이미 그린 그림은 지워지지 않습니다.</label>
+                <div class="admin-range"><input id="adminDrawKeep" type="range" min="10" max="300" step="10" data-setting="drawKeep" disabled><output for="adminDrawKeep" data-setting-output="drawKeep">100</output></div>
+              </div>
+              <div class="admin-setting">
+                <label for="adminDrawShow"><strong>전시장에 거는 그림 수</strong> — 한 회원이 마을 전시장에 한꺼번에 걸 수 있는 수입니다. 줄여도 이미 걸린 그림은 내려가지 않습니다.</label>
+                <div class="admin-range"><input id="adminDrawShow" type="range" min="1" max="10" step="1" data-setting="drawShow" disabled><output for="adminDrawShow" data-setting-output="drawShow">3</output></div>
+              </div>
+              <div class="admin-setting">
+                <label for="adminDrawHideAt"><strong>저절로 숨기는 신고 수</strong> — 가입한 지 3일이 지난 서로 다른 회원이 이만큼 신고하면 관리자가 볼 때까지 그림이 숨겨집니다. 확인은 "신고" 탭에서 합니다.</label>
+                <div class="admin-range"><input id="adminDrawHideAt" type="range" min="1" max="10" step="1" data-setting="drawHideAt" disabled><output for="adminDrawHideAt" data-setting-output="drawHideAt">2</output></div>
+              </div>
+              <div class="admin-setting">
                 <label><input type="checkbox" data-setting="atelierGifts" disabled> <strong>아뜰리에에 선물 남기기</strong> — 남의 아뜰리에에 놀러 간 회원이 그 주인에게 간식, 고양이 간식, 꾸미기 아이템, 그림열매 중 하나를 두고 갈 수 있습니다. 주인이 없어도 되고, 주인은 알림을 받은 뒤 다음에 전시장에 들어올 때 선물 카드로 봅니다. 개수 제한은 작가 방 선물 상자와 같습니다. "3D 전시장" 카드의 선물하기가 켜져 있어야 하며, DB 업데이트 0091이 적용되면 스스로 켜집니다. 그 전에 켜면 아무 일도 일어나지 않습니다.</label>
               </div>
               <div class="admin-setting">
@@ -1738,7 +1772,7 @@
 <div id="toast"></div>
 
 <script src="/js/supabase-client.js?v=20270101-175544"></script>
-<script src="/js/i18n/ko.js?v=20270101-175544"></script>
+<script src="/js/i18n/ko.js?v=20270101-161645"></script>
 <script src="/js/common.js?v=20270101-175544"></script>
 <script src="/js/auth.js?v=20270101-175544"></script>
 <script src="/js/guest.js?v=20270101-175544"></script>
@@ -1753,6 +1787,9 @@
 <script src="/js/admin-recent.js?v=20270101-175544"></script>
 <script src="/js/admin-steps.js?v=20270101-175544"></script>
 <script src="/js/admin-monster.js?v=20270101-175544"></script>
+<script src="/js/hall-draw-plan.js?v=20270101-175544"></script>
+<script src="/js/hall-draw-ink.js?v=20270101-175544"></script>
+<script src="/js/admin-drawings.js?v=20270101-175544"></script>
 <script src="/js/admin-deploys.js?v=20270101-175544"></script>
 <script src="/js/admin.js?v=20270101-175544"></script>
 

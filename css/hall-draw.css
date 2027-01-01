@@ -1,0 +1,116 @@
+/* The sheet one draws on, over the whole screen (js/hall-draw-pad.js).
+   The paper gets all the room there is; what one draws with lies below it, where
+   the thumb is, or at its right when the screen is wider than high.
+
+   Android: everything that moves or appears over the paper (.halldr-sheet, -glass,
+   -ring, -eye, -hint, -fit, -card) has a layer of its own from the moment the pad
+   is open and keeps it: shown and hidden by opacity alone, never by display. */
+html.drawing{overscroll-behavior:none;}
+.halldr{
+  position:absolute;inset:0;z-index:5;display:grid;grid-template:"top" auto "stage" minmax(0,1fr) "tools" auto / minmax(0,1fr);box-sizing:border-box;outline:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:var(--h-oat);color:var(--h-ink);overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
+.halldr[hidden]{display:none;}
+.halldr button{touch-action:manipulation;-webkit-touch-callout:none;}
+.halldr :is(.h-btn,.h-round){transition:none;}
+.halldr .h-btn.main{min-height:46px;flex:none;}
+.halldr .h-round{font-size:calc(26px * var(--tx,1));} .halldr .h-btn.small .hi{font-size:calc(19px * var(--tx,1));}
+
+/* ---- above: out, back and forth, finished ---- */
+.halldr-top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px 8px;}
+.halldr-steps{display:flex;gap:10px;}
+.halldr-done.halldr-done{padding-inline:17px;font-size:calc(17px * var(--tx,1));}
+
+/* ---- the paper ---- */
+.halldr-stage{grid-area:stage;position:relative;min-width:0;min-height:0;overflow:hidden;contain:strict;touch-action:none;cursor:crosshair;background:#f3dfbd;}
+.hall.magnified .halldr-stage{touch-action:pinch-zoom;}
+.halldr-sheet{position:absolute;left:0;top:0;display:block;transform-origin:0 0;will-change:transform;background:#fffdf7;}
+.halldr-glass{position:absolute;overflow:hidden;opacity:0;will-change:opacity;pointer-events:none;}
+.halldr-glass.on{opacity:1;}
+.halldr-glass canvas{position:absolute;left:0;top:0;display:block;will-change:transform;}
+/* How wide the brush is. Two lines, so that it is to be seen on any colour. */
+.halldr-ring{position:absolute;left:0;top:0;width:200px;height:200px;opacity:0;will-change:transform,opacity;pointer-events:none;}
+.halldr-ring::before{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 calc(1.5px + .5vmin) rgba(255,253,247,.9),inset 0 0 0 calc(1px + .4vmin) #5a3f30;}
+.halldr-ring.on{opacity:1;}
+/* What the fingertip hides, above it. */
+.halldr-eye{position:absolute;left:0;top:0;width:88px;height:88px;box-sizing:border-box;opacity:0;will-change:transform,opacity;pointer-events:none;}      /* (round by what is painted into it: a clip would be one more layer) */
+.halldr-eye.on{opacity:1;}
+.halldr-eye canvas{display:block;width:88px;height:88px;}
+.halldr-eye::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 3px var(--h-ink);}
+.halldr-eye i{position:absolute;left:1px;top:1px;width:86px;height:86px;border-radius:50%;box-shadow:inset 0 0 0 3px #5a3f30,0 0 0 2px #fffdf7;}
+.halldr-hint{
+  position:absolute;left:50%;bottom:10px;width:max-content;max-width:calc(100% - 28px);margin:0;box-sizing:border-box;padding:8px 18px 7px;border-radius:20px;transform:translate3d(-50%,0,0);will-change:transform,opacity;opacity:0;pointer-events:none;
+  --font:var(--h-cute);background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip);font-size:calc(16px * var(--tx,1));line-height:1.25;text-align:center;word-break:keep-all;
+}
+.halldr-hint.on{opacity:1;}
+.halldr .halldr-fit{position:absolute;right:10px;top:10px;opacity:0;pointer-events:none;will-change:transform,opacity;transform:translateZ(0);font-size:calc(15px * var(--tx,1));}
+.halldr .halldr-fit.on{opacity:1;pointer-events:auto;}
+
+/* ---- below: what one draws with ---- */
+.halldr-tools{grid-area:tools;display:grid;gap:8px;min-width:0;padding:10px 10px 12px;background:var(--h-cream);box-shadow:0 -3px 0 var(--h-stitch);}
+.halldr-kinds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
+.halldr .halldr-kind{
+  display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;min-height:60px;margin:0;padding:5px 2px 4px;box-sizing:border-box;border:0;border-radius:18px;background:transparent;color:var(--h-ink);cursor:pointer;
+  --font:var(--h-cute);font-size:calc(14px * var(--tx,1));line-height:1.15;white-space:nowrap;
+}
+.halldr-kind .hi{font-size:calc(34px * var(--tx,1));}
+.halldr .halldr-kind[aria-pressed="true"]{background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip);}
+.halldr-wide{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.halldr-widths{display:flex;gap:4px;}
+.halldr .halldr-width{display:grid;place-items:center;width:52px;height:44px;margin:0;padding:0;border:0;border-radius:16px;background:transparent;cursor:pointer;}
+.halldr-width i{display:block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px rgba(90,63,48,.35);}
+.halldr-width[data-width="1"] i{width:17px;height:17px;} .halldr-width[data-width="2"] i{width:27px;height:27px;}
+.halldr .halldr-width[aria-pressed="true"]{background:var(--h-oat);box-shadow:inset 0 0 0 2.5px var(--h-ink);}
+.halldr .halldr-swap{min-height:42px;padding-inline:13px;font-size:calc(15px * var(--tx,1));}
+.halldr .halldr-swap[hidden]{display:none;}
+.halldr-colors{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));}
+.halldr .halldr-color{position:relative;display:grid;place-items:center;height:42px;min-width:0;margin:0;padding:0;border:0;background:none;cursor:pointer;}
+.halldr-color::before{content:'';width:32px;height:32px;border-radius:50%;box-sizing:border-box;background:var(--c);box-shadow:inset 0 0 0 1.5px rgba(90,63,48,.28);}
+.halldr-color[aria-pressed="true"]::before{box-shadow:0 0 0 3px var(--h-cream),0 0 0 6px var(--h-ink);width:28px;height:28px;}
+/* Gathered ones: two rows that can be pushed aside when there are many. */
+.halldr-colors.mine{grid-template:repeat(2,42px) / none;grid-auto-flow:column;grid-auto-columns:12.5%;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x;}
+.halldr-colors.mine::-webkit-scrollbar{display:none;} .halldr .halldr-colors.mine .halldr-color{touch-action:pan-x;}
+.halldr:not(.has-mine) .halldr-colors.mine,.halldr:not(.mine) .halldr-colors.mine,.halldr.mine .halldr-colors.base{display:none;}
+.halldr :is(.halldr-kind,.halldr-width,.halldr-color):focus-visible{outline:3px solid var(--h-ring);outline-offset:-1px;}
+
+/* Room for both: no changing over. */
+.halldr .halldr-label{display:none;--font:var(--h-cute);margin:0 0 -6px 5px;font-size:calc(14px * var(--tx,1));line-height:1.2;color:var(--h-ink-2);}
+@media (max-aspect-ratio:1/1) and (min-height:800px){
+  .halldr.has-mine .halldr-colors.mine,.halldr.has-mine .halldr-colors.base{display:grid;} .halldr .halldr-swap{display:none;}
+  .halldr.has-mine .halldr-label{display:block;} .halldr.has-mine .halldr-colors.base{border-top:2px dashed var(--h-stitch);padding-top:6px;}
+}
+/* A short phone, or one whose browser keeps its bars. */
+@media (max-aspect-ratio:1/1) and (max-height:650px){
+  .halldr-top{padding-block:4px 5px;} .halldr-tools{gap:4px;padding-block:6px 7px;} .halldr .halldr-kind{min-height:52px;padding-block:3px;} .halldr-kind .hi{font-size:calc(29px * var(--tx,1));}
+  .halldr .halldr-color{height:38px;} .halldr-colors.mine{grid-template-rows:repeat(2,38px);} .halldr .halldr-width{height:40px;} .halldr .halldr-swap{min-height:38px;}
+}
+/* Wider than high: the paper in the middle as high as the screen, tools at the right, the rest at the left. */
+@media (min-aspect-ratio:1/1){
+  .halldr{grid-template:"top stage tools" minmax(0,1fr) / auto minmax(0,1fr) 264px;}
+  .halldr-top{flex-direction:column;justify-content:flex-start;gap:14px;width:104px;box-sizing:border-box;padding:10px 8px;}
+  .halldr-steps{flex-direction:column;} .halldr-done.halldr-done{margin-top:auto;width:100%;padding-inline:4px;white-space:normal;word-break:keep-all;line-height:1.15;}
+  .halldr-tools{align-content:start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;box-shadow:-3px 0 0 var(--h-stitch);padding:10px;}
+  .halldr-tools button{touch-action:pan-y;} .halldr-kinds{gap:2px;} .halldr .halldr-kind{min-height:56px;}
+  /* six in a row: none touches the next */
+  .halldr-colors.base{grid-template-columns:repeat(6,minmax(0,1fr));} .halldr-colors.mine{grid-template:none / repeat(6,minmax(0,1fr));grid-auto-flow:row;overflow:visible;touch-action:pan-y;} .halldr .halldr-colors.mine .halldr-color{touch-action:pan-y;}
+  .halldr-wide{flex-wrap:wrap;} .halldr-widths{gap:2px;}
+}
+@media (min-aspect-ratio:1/1) and (max-height:480px){
+  .halldr-top{gap:8px;padding-block:8px;} .halldr-steps{gap:8px;} .halldr-tools{gap:5px;padding-block:7px;}
+  .halldr .halldr-kind{min-height:54px;font-size:calc(12.5px * var(--tx,1));} .halldr-kind .hi{font-size:calc(30px * var(--tx,1));}
+  .halldr .halldr-width{width:42px;} .halldr .halldr-swap{padding-inline:10px;}
+}
+@media (min-aspect-ratio:1/1) and (min-height:640px){
+  .halldr{grid-template-columns:auto minmax(0,1fr) 300px;} .halldr-tools{gap:14px;padding:18px 16px;}
+  .halldr.has-mine .halldr-colors.mine,.halldr.has-mine .halldr-colors.base{display:grid;} .halldr .halldr-swap{display:none;}
+  .halldr.has-mine .halldr-label{display:block;margin-bottom:-10px;} .halldr.has-mine .halldr-colors.base{border-top:2px dashed var(--h-stitch);padding-top:12px;}
+}
+
+/* ---- saving has failed ---- */
+.halldr-card{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(90,63,48,.34);opacity:0;pointer-events:none;will-change:opacity;}
+.halldr-card.on{opacity:1;pointer-events:auto;}
+.halldr-card .h-card{display:grid;gap:12px;width:min(380px,100%);padding:24px 22px 24px;text-align:center;}
+.halldr-card :is(h3,p){margin:0;word-break:keep-all;text-wrap:balance;} .halldr-card h3{font-size:22px;line-height:1.3;} .halldr-card p{font-size:16px;line-height:1.55;} .halldr-card p[hidden]{display:none;}
+.halldr-acts{display:grid;gap:10px;margin-top:6px;} .halldr-acts[hidden]{display:none;}
