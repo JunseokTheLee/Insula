@@ -15,11 +15,12 @@
 // THE YARD IS LARGER NOW. Hall.village.YARD { w: 4.8, d: 4.9 } (was 4.2 × 3.05): the fence goes round the house, so that there is
 // ground on both sides of it. No lot, house or spot has moved: what has been planted stays where it is. Between two yards there are 0.89 m left.
 //
-// IT GROWS (2027-01-01, by the user's wish). The more KINDS of things its owner has put up, the further the yard reaches back, and its house with it (Hall.village.houseAt): size 0…3, Hall.village.SIZES
-// { d, kinds, most }. The same thing twice is one kind, as in the atelier; fence, steps and gate do not count, nor does what is only being tried out. It never shrinks: what has been reached
-// stays, also when everything is put away. THE DATABASE ALONE DECIDES (yard_save): while one arranges, and has as many kinds as the next size takes, what stands is saved at once; the answer's size makes the
+// IT GROWS (2027-01-01, by the user's wish). The more THINGS its owner has put up, the further the yard reaches back, and its house with it (Hall.village.houseAt): size 0…3, Hall.village.SIZES
+// { d, need, most }. Every single one counts, also the same thing twice (2027-01-02, by the user's wish; in the atelier it is the kinds that count); fence, steps, gate and plants do not, nor does what is only being tried out. It never shrinks: what has been reached
+// stays, also when everything is put away. THE DATABASE ALONE DECIDES (yard_save): while one arranges, and has as many as the next size takes, what stands is saved at once; the answer's size makes the
 // yard larger before one's eyes. So nothing can be put on ground that is not there yet, and nothing is lost when the line is down.
-//   kinds(things) → how many kinds · sizeFor(kinds) → 0…3 · mostOf(size) → how many things · next(yard) → { size, kinds (it takes), left (still missing), d, most } | null (the largest)
+//   worth(things, each) → how many of them count · sizeFor(that) → 0…3 · mostOf(size) → how many things · next(yard, each) → { size, need, left (still missing), d, most } | null (the largest)
+//   each: Hall.yardData.each(), the database counts every one. Before updates/0144_yard_count.sql it counted the kinds: then that is what is told and sent here too, so that nothing is promised that it does not do
 //   Before updates/0143_yard_size.sql: yard_me says no `grows`, every size is 0, and not a word is said of it (Hall.yardData.grows())
 //
 // A YARD { things: [Thing], house: { roof, wall, door, fence, steps, gate }, size: 0…3 }
@@ -69,13 +70,13 @@
 // (ten of the largest with 26 things each: the same draw calls, and never more triangles than MOST in hall-yard-scene.js: from afar things are simpler still)
 // (and at most 22,000 triangles for ten ways in, should every one of them be the heaviest), and no new layers over the canvas (Android). Everything has a form that is right before the database has been updated: then nothing of this is seen.
 //
-// Development: /ko/hall?mock&garden=full&village=full&room=village    &yard=0 mine is empty · &yard=mine only mine is decorated · &yard=full all ten, twelve things each · &yardsize=0…3 how large they are (&yardsize=mix one of each), &kinds=N so many kinds in mine, &nogrow as before 0143 · &noyard as before ·
+// Development: /ko/hall?mock&garden=full&village=full&room=village    &yard=0 mine is empty · &yard=mine only mine is decorated · &yard=full all ten, twelve things each · &yardsize=0…3 how large they are (&yardsize=mix one of each), &kinds=N so many things in mine, &bykinds as before 0144, &nogrow as before 0143 · &noyard as before ·
 //              &gate=none|arch|wood|jeongnang|hareubang|lamps the way into every yard, mine too, and I have it · &gate=all each another one · &gate=0 nobody has chosen · &nogate as before 0116
 "use strict";
 (function (H) {
-  const SIZES = H.village ? H.village.SIZES : [{ d: 4.9, kinds: 0, most: 12 }], MOST = SIZES[SIZES.length - 1].most, WAY = 1.1;       // MOST: in the largest; how many in this one: mostOf(size)
-  const kinds = things => new Set((things || []).map(t => t.key)).size, sizeFor = n => SIZES.reduce((best, s, i) => (n >= s.kinds ? i : best), 0), size = v => (Number.isInteger(v) && v > 0 ? Math.min(v, SIZES.length - 1) : 0), mostOf = v => SIZES[size(v)].most;
-  const next = yard => { const i = size(yard && yard.size) + 1, s = SIZES[i]; return s ? { size: i, kinds: s.kinds, left: Math.max(0, s.kinds - kinds(yard.things)), d: s.d, most: s.most } : null; };
+  const SIZES = H.village ? H.village.SIZES : [{ d: 4.9, need: 0, most: 12 }], MOST = SIZES[SIZES.length - 1].most, WAY = 1.1;       // MOST: in the largest; how many in this one: mostOf(size)
+  const worth = (things, each = true) => (each ? (things || []).length : new Set((things || []).map(t => t.key)).size), sizeFor = n => SIZES.reduce((best, s, i) => (n >= s.need ? i : best), 0), size = v => (Number.isInteger(v) && v > 0 ? Math.min(v, SIZES.length - 1) : 0), mostOf = v => SIZES[size(v)].most;
+  const next = (yard, each = true) => { const i = size(yard && yard.size) + 1, s = SIZES[i]; return s ? { size: i, need: s.need, left: Math.max(0, s.need - worth(yard.things, each)), d: s.d, most: s.most } : null; };
   // Of the atelier's things those that may stand outside.
   const OUT = Object.freeze(['stool_oak', 'stool_mushroom', 'cushion_pile', 'chair_wood', 'rocking_chair', 'swing_chair', 'table_round', 'table_side', 'table_tea', 'cake_stand', 'hammock', 'tent',
     'mulheobeok', 'yarn_basket', 'easel_painting', 'easel_blank', 'paint_pots', 'brush_jar', 'statue', 'pottery_wheel', 'nambange', 'maetdol', 'hareubang_mini', 'lamp_paper', 'lamp_moon', 'candles',
@@ -116,5 +117,5 @@
     const paint = part => (colour(part, h[part]) == null ? null : h[part]), piece = kind => (typeof h[kind] === 'string' && kindOf(h[kind]) === kind ? h[kind] : null), gate = WAYS.some(r => r[0] === h.gate) ? h.gate : piece('gate');
     return { things: big && H.yardPlace && H.yardPlace.clear ? H.yardPlace.clear(things, big) : things, house: { roof: paint('roof'), wall: paint('wall'), door: paint('door'), fence: piece('fence'), steps: piece('steps'), gate }, size: big };
   }
-  H.yard = Object.freeze({ MOST, kinds, sizeFor, mostOf, next, WAY, OUT, COLOURS, NEW, WAYS, may, colour, clean });
+  H.yard = Object.freeze({ MOST, worth, sizeFor, mostOf, next, WAY, OUT, COLOURS, NEW, WAYS, may, colour, clean });
 })(window.Hall = window.Hall || {});

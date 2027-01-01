@@ -39,7 +39,7 @@
 (function (H) {
   H.yardLife = { create };
   const SLIP = { mouse: 4, other: 8 }, AIR = 0.1, FALL = 0.2, NEAR = 26, Q = Math.PI / 2, GRID = 0.25;      // as in js/hall-atelier-shop.js
-  const KEPT = 'weavo.yard.draft', TOLD = 'weavo.yard.told', GREW = 'weavo.yard.grows', PARTS = ['roof', 'wall', 'door'], FRONT = ['fence', 'steps'], GATE = 'gate', BUILT = [...FRONT, GATE];
+  const KEPT = 'weavo.yard.draft', TOLD = 'weavo.yard.told', GREW = 'weavo.yard.grows.each', PARTS = ['roof', 'wall', 'door'], FRONT = ['fence', 'steps'], GATE = 'gate', BUILT = [...FRONT, GATE];
 
   function create(h) {
     const { make, icon, button } = H.ui, { THREE, stage, mount, world, actors, sound, settings, say } = h, V = H.village, Y = H.yard, P = H.yardPlace, D = H.yardData, M = H.atelierThings;
@@ -170,12 +170,12 @@
       if (by !== me.id) return false; if (!r.ok) { if (work === w) theirs(w, r); return false; } const y = Y.clean(r.yard || sent); saved(y); if (work !== w) return true;
       w.kept = w.base = y; w.was = sign(left1); w.auto = w.loose = false; forget(); if (larger(w, y)) grown(); else paint(); return true;
     }
-    // So many kinds of mine stand here now that the yard becomes larger: saved on the side, and nobody is kept from going on.
-    const own1 = w => w.things.filter((_, i) => !beyond(w.things, i)), grows = () => !!(Y.next && D.grows && D.grows()), ahead = w => (grows() ? Y.next({ things: own1(w), size: w.size }) : null);
+    // So many things of mine stand here now that the yard becomes larger: saved on the side, and nobody is kept from going on.
+    const own1 = w => w.things.filter((_, i) => !beyond(w.things, i)), grows = () => !!(Y.worth && D.grows && D.grows()), each = () => !!(D.each && D.each()), ahead = w => (grows() ? Y.next({ things: own1(w), size: w.size }, each()) : null);
     // (alone: it has been refused for another reason. Then it is not tried again by itself: "done" says what is the matter.)
     function ripe() {
       const w = work; if (!w || !w.due || w.alone || w.growing || w.saving || held || press || sheetOpen()) return; w.due = false; const to = ahead(w); if (!to || to.left > 0) return;
-      const sent = real(w), by = me.id; if (Y.sizeFor(Y.kinds(sent.things)) <= w.size) return; w.growing = grow(w, sent, by).finally(() => { w.growing = null; if (work === w) tell(false); }); tell(false);
+      const sent = real(w), by = me.id; if (Y.sizeFor(Y.worth(sent.things, each())) <= w.size) return; w.growing = grow(w, sent, by).finally(() => { w.growing = null; if (work === w) tell(false); }); tell(false);
     }
     async function grow(w, sent, by) {
       const r = await send(sent); if (by !== me.id) return; if (!r.ok && !r.yard) w.loose = true; if (work !== w) return;       // (ended meanwhile: whatever has ended it has sent what it is to be)
@@ -186,7 +186,7 @@
     // It reaches further back now. Nothing is taken out of anybody's hand for it.
     function grown() { paint(held ? work.things.filter((_, n) => !held.group.includes(n)) : work.things); look(); tell(); play('gift', 0.7); say(tr('yardGrown'), 6); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); }
     // Once in this browser: what makes it grow, and what does not.
-    function howItGrows() { if (!ahead(work)) return false; try { if (localStorage.getItem(GREW)) return false; localStorage.setItem(GREW, '1'); } catch (e) { if (howItGrows.said) return false; } howItGrows.said = true; say(tr('yardGrowTell'), 10); return true; }
+    function howItGrows() { if (!ahead(work) || !each()) return false; try { if (localStorage.getItem(GREW)) return false; localStorage.setItem(GREW, '1'); } catch (e) { if (howItGrows.said) return false; } howItGrows.said = true; say(tr('yardGrowTell'), 10); return true; }
     // Ended from outside. What has been done is saved on the way out; should that fail, the draft is still there next time.
     function finish() {
       settle(); if (work.by !== me.id) { end(); return; } if (!changed()) { const w0 = work; forget(); end(); refresh(w0); return; }       // (signed in as somebody else meanwhile: this is not their yard)

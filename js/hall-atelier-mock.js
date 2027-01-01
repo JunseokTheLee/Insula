@@ -103,7 +103,7 @@
     // So many things that stand well: one or two to sit on, for which there is no room later on, then the larger ones first, each with
     // its back to the fence if it can. size: how far back the yard reaches (js/hall-yard-plan.js, IT GROWS).
     // (reaches: js/hall-yard-place.js knows of larger yards. While it does not, what is further back is only looked at here.)
-    const GROWS = !params.has('nogrow') && !!H.yard.sizeFor, LARGE = params.get('yardsize'), KINDS = /^\d+$/.test(params.get('kinds') || '') ? Math.min(H.yard.MOST, Number(params.get('kinds'))) : -1;
+    const GROWS = !params.has('nogrow') && !!H.yard.sizeFor, EACH = !params.has('bykinds'), LARGE = params.get('yardsize'), KINDS = /^\d+$/.test(params.get('kinds') || '') ? Math.min(H.yard.MOST, Number(params.get('kinds'))) : -1;
     const sized = i => (!GROWS || LARGE === null ? null : LARGE === 'mix' ? i % H.village.SIZES.length : Math.min(H.village.SIZES.length - 1, Math.max(0, Number(LARGE) || 0)));
     let reaches = null; const reach = () => (reaches === null ? (reaches = !!H.yardPlace && !!H.yardPlace.fits && H.yardPlace.fits({ things: [], house: {}, size: 3 }, 0, { key: 'pinwheel', u: 1, d: 8, yaw: 0 }, [])) : reaches);
     function lay(count, seed, planted, size = 0) {
@@ -131,20 +131,20 @@
     // The way into a yard: `n` picks one. Asked for in the address it is the same everywhere (&gate=…), or another one each time.
     const WAY = params.get('gate'), ways = H.mockGates ? [...H.yard.WAYS.map(w => w[0]), ...forYard.filter(i => i.kind === 'gate').map(i => i.key)] : [], wayOf = (n, some) => { const k = !ways.length || WAY === '0' ? null : WAY === 'all' ? ways[yards.size % ways.length] : WAY ? ways.find(w => w === WAY || w === 'gate_' + WAY) : some ? ways[n % ways.length] : null; return k ? { gate: k } : {}; };
     // H.mockYardOf(whose, the spots where something grows, what another tab says of it) → { things, house, size } | null. size: what was asked for (&yardsize), else
-    // what the kinds of things in it are worth, as the database has filled it in; not there at all with &nogrow
+    // what the things in it are worth, as the database has filled it in; not there at all with &nogrow
     H.mockYardOf = (id, planted, told) => {
       if (told !== undefined) { yards.set(id, told); return told; }
       if (!yards.has(id)) {
         const n = H.util.hash(String(id) + 'yard'), mine = id === 'me', full = YARD === 'full', C = H.yard.COLOURS, one = (l, k) => l[(n >>> k) % l.length], kind = k => one(forYard.filter(i => i.kind === k), 5).key, spots = planted || (H.mockLot() || { planted: [] }).planted;
         const some = mine && KINDS >= 0, does = some ? KINDS > 0 : full || (mine ? YARD === 'mine' : YARD !== 'mine' && n % 2 === 0), want = sized(yards.size), big = some && GROWS ? Math.max(want || 0, H.yard.sizeFor(KINDS)) : want || 0;
-        const y = !does ? null : { things: lay(some ? KINDS : full ? (GROWS ? H.yard.mostOf(big) : 12) : mine ? 8 : 2 + n % 6, n, spots, big), house: { roof: one(C.roof, 0)[0], wall: one(C.wall, 3)[0], door: one(C.door, 6)[0], ...((full || n % 3) && { fence: kind('fence') }), ...((full || n % 5) && { steps: kind('steps') }), ...wayOf(n >>> 7, full || mine || n % 2) } } , way = y ? {} : wayOf(0, false), bare = y || (way.gate || big ? { things: [], house: way } : null), all1 = bare && GROWS ? { ...bare, size: want === null || some ? Math.max(big, H.yard.sizeFor(H.yard.kinds(bare.things))) : want } : bare;
+        const y = !does ? null : { things: lay(some ? KINDS : full ? (GROWS ? H.yard.mostOf(big) : 12) : mine ? 8 : 2 + n % 6, n, spots, big), house: { roof: one(C.roof, 0)[0], wall: one(C.wall, 3)[0], door: one(C.door, 6)[0], ...((full || n % 3) && { fence: kind('fence') }), ...((full || n % 5) && { steps: kind('steps') }), ...wayOf(n >>> 7, full || mine || n % 2) } } , way = y ? {} : wayOf(0, false), bare = y || (way.gate || big ? { things: [], house: way } : null), all1 = bare && GROWS ? { ...bare, size: want === null || some ? Math.max(big, H.yard.sizeFor(H.yard.worth(bare.things, EACH))) : want } : bare;
         yards.set(id, all1); if (mine && all1) { for (const t of all1.things) own1(t.key); for (const k of ['fence', 'steps', 'gate']) if (all1.house[k]) own1(all1.house[k]); }
       }
       return yards.get(id);
     };
     const own1 = key => { const i = of(key); if (i && (i.price || i.made)) owned.set(key, (owned.get(key) || 0) + 1); };
     // Somebody has changed theirs: another one than before.
-    H.mockYardNew = (id, planted) => { const q = Math.floor(Math.random() * 1e9), C = H.yard.COLOURS, one = l => l[q % l.length], size = GROWS ? (H.mockYardOf(id, planted) || {}).size || 0 : 0, things = lay(3 + q % 8, q, planted, size), y = { things, ...(GROWS && { size: Math.max(size, H.yard.sizeFor(H.yard.kinds(things))) }), house: { roof: one(C.roof)[0], wall: one(C.wall)[0], door: one(C.door)[0], fence: one(forYard.filter(i => i.kind === 'fence')).key, ...wayOf(q >>> 4, true) } }; yards.set(id, y); return y; };
+    H.mockYardNew = (id, planted) => { const q = Math.floor(Math.random() * 1e9), C = H.yard.COLOURS, one = l => l[q % l.length], size = GROWS ? (H.mockYardOf(id, planted) || {}).size || 0 : 0, things = lay(3 + q % 8, q, planted, size), y = { things, ...(GROWS && { size: Math.max(size, H.yard.sizeFor(H.yard.worth(things, EACH))) }), house: { roof: one(C.roof)[0], wall: one(C.wall)[0], door: one(C.door)[0], fence: one(forYard.filter(i => i.kind === 'fence')).key, ...wayOf(q >>> 4, true) } }; yards.set(id, y); return y; };
     // ---- what has been given to the village (js/hall-commons-plan.js, the rules of updates/0110_village_gifts.sql) ----
     // village → Map(place → { key, lot }); whose it is, is who lives on that lot. One of them is made up when somebody first looks at it.
     const presents = new Map(), GIFTS = params.get('gifts'), here1 = () => (H.mockGifts && myId() && H.mockLot ? H.mockLot() : null);
@@ -238,7 +238,7 @@
         paid.set(ticket, key); handed++; gifted.set(key, Math.max(0, (gifted.get(key) || 0) - 1)); if (owned.get(key) > 1) owned.set(key, owned.get(key) - 1); else owned.delete(key); return say1(true, null);
       },
       yard_me: () => {
-        member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null; return at ? { ok: true, yard: H.mockYardOf('me'), village: at.village, lot: at.lot, reason: null, ...(GROWS && { grows: true }), ...(H.mockGates && { gates: true }), ...(H.mockGifts && { gifts: Object.fromEntries(mineThere().map(([, g]) => [g.key, inVillage(g.key)])) }) } : { ok: false, yard: null, village: null, lot: null, reason: H.mockYards ? 'none' : 'off' };
+        member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null; return at ? { ok: true, yard: H.mockYardOf('me'), village: at.village, lot: at.lot, reason: null, ...(GROWS && { grows: true, each: EACH }), ...(H.mockGates && { gates: true }), ...(H.mockGifts && { gifts: Object.fromEntries(mineThere().map(([, g]) => [g.key, inVillage(g.key)])) }) } : { ok: false, yard: null, village: null, lot: null, reason: H.mockYards ? 'none' : 'off' };
       },
       yard_save: ({ p_things: things, p_house: house }) => {
         member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null, no = reason => ({ ok: false, yard: at ? H.mockYardOf('me') : null, reason }); if (!H.mockYards) return no('off'); if (!at) return no('none');
@@ -246,7 +246,7 @@
         const up = ours().things, used = new Map(); for (const t of things) used.set(t.key, (used.get(t.key) || 0) + 1);
         for (const [key, n] of used) if (!H.yard.may(key) || n > owns(key) - up.filter(t => t.key === key).length - inVillage(key)) return no('missing');
         // (As updates/0143_yard_size.sql: a page that knows of no such size does not see all that is there, and may not write over it.)
-        const was = H.mockYardOf('me'), size = GROWS ? Math.max((was && was.size) || 0, H.yard.sizeFor(H.yard.kinds(things))) : 0, knows = GROWS ? Math.max(0, Number(house && house.size) || 0) : 0;
+        const was = H.mockYardOf('me'), size = GROWS ? Math.max((was && was.size) || 0, H.yard.sizeFor(H.yard.worth(things, EACH))) : 0, knows = GROWS ? Math.max(0, Number(house && house.size) || 0) : 0;
         if (GROWS && (things.length > H.yard.mostOf(size) || things.some(t => t.d > H.village.deep(size)) || (was && (was.things.length > H.yard.mostOf(knows) || was.things.some(t => t.d > H.village.deep(knows)))))) return no('place');
         if (!GROWS && things.length > 12) return no('place');
         const h = { ...house }; if (!H.mockGates) delete h.gate; else if (!h.gate) h.gate = (was && was.house.gate) || null;
