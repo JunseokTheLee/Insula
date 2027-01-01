@@ -43,7 +43,7 @@
   const LATE = 2500;                // ms the way into the gallery waits for what hangs there
   const AGAIN = [8, 20, 60];        // seconds until that is asked for again after having failed
   const COLORS = 'weavo.draw.colors';   // those out of the pictures I have stood before, the newest first: paint is poured out, the palette keeps it
-  const TOLD = 'weavo.draw.told.';  // + my id: that everybody will see it with my name has been said
+  const TOLD = 'weavo.draw.told2.';  // + 'show.' or 'hang.' and my id: who will see it, and that they see how it came about, has been said
   const HUNG = 0.9;                 // metres, a frame on my wall at first
   const PIC = 512;                  // pixels of what stands on the easel
   const WHY = { sexual: 'drawWhySexual', hate: 'drawWhyHate', violence: 'drawWhyViolence', private: 'drawWhyPrivate', copied: 'drawWhyCopied', other: 'drawWhyOther' };
@@ -122,30 +122,36 @@
     function allowed(kind, plot) { if (h.member()) return true; if (me.id) word(tr('atelierSignupFirst')); else h.ask(kind, plot == null ? {} : { plot }); return false; }
 
     // ==================== the sheet ====================
-    let pad = null, step = null, opening = false, session = null;
+    let pad = null, step = null, opening = false, session = null, round = 0, waiting = false;      // round: which opening it is · waiting: its card is up
     // session: { by, saving, draft: what has been saved last, ticket, done: the finished drawing, over: nothing is saved any more, lost }
     const ready = () => !h.moving() && !h.arranging(), busy1 = () => { if (!h.moving()) say(tr('drawBusy'), 4); };
     function thePad() { if (!pad && H.drawPad && H.drawPad.create) pad = guard(() => H.drawPad.create({ mount, sound, say, reduced })); return pad; }
     // from: a finished drawing of mine to go on with, as a copy. fresh: a new sheet.
     async function open({ from = null, fresh = false } = {}) {
-      if (opening || (pad && pad.isOpen)) return; if (!ready()) { busy1(); return; } if (!allowed('draw')) return; if (!thePad()) { say(tr('drawFailed'), 5); return; }
-      opening = true; const by = me.id, at = turn, slow = setTimeout(() => say(tr('drawOpening'), 6), 400);
+      if (opening || (pad && pad.isOpen) || (waiting && card.open)) return; if (!ready()) { busy1(); return; } if (!allowed('draw')) return; if (!thePad()) { say(tr('drawFailed'), 5); return; }
+      // over: pressed in the book or on a large one, which then has to be there still. Otherwise I have to stand where I stood.
+      const over = own1(), no = ++round, by = me.id, at = turn, gone = () => no !== round || me.id !== by || at !== turn || !ready() || (over ? !own1() : h.anyOpen() || m.walking || !!m.path || Math.hypot(m.x - x0, m.z - z0) > 0.3);
+      if (!over && actors.stop) actors.stop(); const x0 = m.x, z0 = m.z; opening = true;
+      // When it takes its time that is said, with a way to leave it be.
+      const slow = setTimeout(() => { if (gone()) { round++; opening = false; return; } waiting = true; choose({ title: tr('drawOpening'), list: [{ id: 'stop', icon: 'close', text: tr('drawStop') }] }).then(() => { if (!waiting) return; waiting = false; if (no === round) { round++; opening = false; } }); }, 600), settle = () => { clearTimeout(slow); if (waiting && no === round) { waiting = false; closeCard(null); } };
       try {
-        const [r, copy] = await Promise.all([mine(true), from ? strokesOf(from) : null]), old = r || trouble === 'error' ? await D().draft() : null; if (me.id !== by || at !== turn) return; clearTimeout(slow);
+        const [r, copy] = await Promise.all([mine(true), from ? strokesOf(from) : null]), old = r || trouble === 'error' ? await D().draft() : null; if (no !== round) return; settle(); if (gone()) return; if (old && old.kept) keptOther();
         let strokes = old && old.strokes.length ? old.strokes : null, mineOnly = !!old && old.from === 'here', had = !!(r && r.draft);
         if (!r && (!strokes || from || fresh)) { tellNow(trouble); return; } if ((from && !copy) || (had && !old)) { tellNow('error'); return; }
         // There is one already: what becomes of it is for its artist to say.
         if ((from || fresh) && strokes && strokes.length) {
           const how = await choose({ title: tr('drawHasDraft'), text: tr('drawHasDraftText'), pic: await sketch(strokes), list: [{ id: 'go', icon: 'pencil', text: tr('drawGoOn'), main: true }, { id: 'keep', icon: 'check', text: tr('drawKeepIt'), note: tr('drawKeepItNote') }, { id: 'drop', icon: 'close', text: tr('drawDropIt'), note: tr('drawDropItNote') }] });
-          if (!how || me.id !== by || at !== turn) return; if (how === 'keep' && !await putByItself(strokes)) return; if (how === 'drop' && !await drop()) return; if (me.id !== by || at !== turn) return;
+          if (!how || gone()) return; if (how === 'keep' && !await putByItself(strokes)) return; if (how === 'drop' && !await drop()) return; if (gone()) return;
           if (how !== 'go') { strokes = copy || []; mineOnly = had = false; }
         } else if (from || fresh) strokes = copy || [];
-        if (!ready() || others()) return; begin(strokes || [], by, { had, mineOnly, copy: !!copy && strokes === copy });
-      } catch (e) { console.error('hall draw error:', e); tellNow('error'); } finally { clearTimeout(slow); opening = false; }
+        begin(strokes || [], by, { had, mineOnly, copy: !!copy && strokes === copy });
+      } catch (e) { console.error('hall draw error:', e); if (no === round) { settle(); tellNow('error'); } } finally { if (no === round) { settle(); opening = false; } }
     }
     // (Over the book what is said below could not be read.)
     const tellNow = reason => { if (own1()) flash(tr('drawFailed')); else sorry(reason); };
-    const own1 = () => !!(view && view.isOpen) || card.open, others = () => h.anyOpen() && !own1();
+    const own1 = () => !!(view && view.isOpen) || card.open;
+    // What was begun on another device has been put into the book, so that neither is lost (js/hall-draw-data.js).
+    let toldKept = -1e9; function keptOther() { const t = performance.now(); if (t - toldKept > 20000) flash(tr('drawKeptOther')); toldKept = t; }
     async function strokesOf(d) { const text = d.ink || (await inkOf(d)); return text ? Promise.resolve(ink.read(text)).catch(() => null) : null; }
     async function inkOf(d) { if (d.ink) return d.ink; const got = await Promise.resolve(D().ink([d.id])).catch(() => null), text = got && got.get(d.id); if (text) d.ink = text; return text || null; }
     async function sketch(strokes) { try { const s = ink.sheet(320); for (const k of strokes) s.stroke(k); return s.canvas; } catch (e) { return null; } }
@@ -176,13 +182,14 @@
 
     // One save after another; of several that wait only the last is sent.
     function save(one, strokes, { leaving = false } = {}) {
-      if (one.over) return Promise.resolve(true); one.next = strokes; if (leaving) one.leaving = true;
+      // (While it is being finished nothing is saved, and that is not called saved: should finishing fail, the sheet still has to.)
+      if (one.over) return Promise.resolve(!!one.done); one.next = strokes; if (leaving) one.leaving = true;
       return (one.saving = one.saving.then(async () => {
-        if (one.next !== strokes || one.over) return one.ok !== false; if (me.id !== one.by) return (one.ok = false);
+        if (one.over) return !!one.done; if (one.next !== strokes) return one.ok !== false; if (me.id !== one.by) return (one.ok = false);
         try {
           if (!strokes.length) { if (one.had) { const r = await D().dropDraft(); if (!r.ok) return (one.ok = false); } one.had = false; one.empty = true; known(one, null); return (one.ok = true); }
-          const w = await ink.write(strokes); if (one.over) return true; if (one.draft === w.ink) return (one.ok = true); one.empty = false; known(one, w.ink);
-          const r = await D().saveDraft(w.ink); if (r.ok) { one.draft = w.ink; one.had = true; } else if (r.reason !== 'error') console.warn('hall drawing not saved:', r.reason);
+          const w = await ink.write(strokes); if (one.over) return !!one.done; if (one.draft === w.ink) return (one.ok = true); one.empty = false; known(one, w.ink);
+          const r = await D().saveDraft(w.ink); if (r.kept) keptOther(); if (r.ok) { one.draft = w.ink; one.had = true; } else if (r.reason !== 'error') console.warn('hall drawing not saved:', r.reason);
           return (one.ok = !!r.ok);
         } catch (e) { console.error('hall draw error:', e); return (one.ok = false); }
       }));
@@ -240,7 +247,9 @@
       update1(d, { hung: place }); if (den && den.mine) { list = [d, ...list.filter(k => k.id !== d.id)]; put(); tell(); } return true;
     }
     async function hang(d) {
+      const by = me.id;
       if (((own && own.r.drawings) || []).filter(k => k.hung).length >= P.HANG) { word(tr('drawHangMany', { n: P.HANG }), 6); return false; }
+      if (!await agreed('hang', d) || me.id !== by) return false;
       for (const size of [HUNG, P.SIZES[0]]) { const all = await places(d, size); if (!all) { word(tr('drawFailed')); return false; } if (all.length) { if (!await hangAt(d, { ...all[0], size })) return false; play('pop'); word(tr(den && den.mine ? 'drawHungHere' : 'drawHung'), 6); return true; } }
       word(tr('drawNoPlace'), 6); return false;
     }
@@ -259,10 +268,16 @@
     function gather(colors) { const l = [...new Set([...colors, ...remembered()])].slice(0, P.GATHERED); try { localStorage.setItem(COLORS, JSON.stringify(l)); } catch (e) { /* private mode */ } }
     const palette = () => [...new Set([...h.colors().slice(0, 4), ...remembered(), ...h.colors()].filter(c => HEX.test(c)))].slice(0, P.GATHERED);
 
-    // Everybody will see it, with my name, and it has to be mine: said once, before the first.
-    const ups = new Set(), told = () => { try { return ups.has(me.id) || !!localStorage.getItem(TOLD + me.id); } catch (e) { return ups.has(me.id); } };
+    // Said once, before the first: who will see it, that it has to be mine, and that the replay shows what the eraser has taken away,
+    // too. Whoever has heard that of the gallery need not hear it again of their walls.
+    const ups = new Set(), told = k => { const key = `${k}.${me.id}`; try { return ups.has(key) || !!localStorage.getItem(TOLD + key); } catch (e) { return ups.has(key); } };
+    async function agreed(kind, d) {
+      const by = me.id, show = kind === 'show'; if (told('show') || (!show && told('hang'))) return true;
+      const yes = await choose({ title: tr(show ? 'drawShowAsk' : 'drawHangAsk'), text: show ? tr('drawShowAskText', { name: H.data.myName() }) : tr('drawHangAskText'), note: [...(show ? [['pencil', tr('drawShowOwn')]] : []), ['eye', tr(show ? 'drawShowReplay' : 'drawHangReplay')]], pic: await copyOf(d), list: [{ id: 'yes', icon: show ? 'gallery' : 'home', text: tr(show ? 'drawShowYes' : 'drawHangYes'), main: true }, { id: 'no', text: tr('drawShowNo') }] });
+      if (yes !== 'yes' || me.id !== by) return false; const key = `${kind}.${by}`; ups.add(key); try { localStorage.setItem(TOLD + key, '1'); } catch (e) { /* once per visit, then */ } return true;
+    }
     async function exhibit(d) {
-      const by = me.id; if (!told() && !(own && own.r.exhibited)) { const yes = await choose({ title: tr('drawShowAsk'), text: tr('drawShowAskText', { name: H.data.myName() }), note: tr('drawShowOwn'), pic: await copyOf(d), list: [{ id: 'yes', icon: 'gallery', text: tr('drawShowYes'), main: true }, { id: 'no', text: tr('drawShowNo') }] }); if (yes !== 'yes' || me.id !== by) return false; ups.add(by); try { localStorage.setItem(TOLD + by, '1'); } catch (e) { /* once per visit, then */ } }
+      const by = me.id; if (!await agreed('show', d) || me.id !== by) return false;
       const r = await Promise.resolve(D().exhibit(d.id)).catch(() => ({ ok: false, reason: 'error' })), n = (own && own.r.show) || settings.drawShow || 3; if (!r.ok) { word(tr({ many: 'drawShowMany', blocked: 'drawBlocked', full: 'drawShowFull', hidden: 'drawHidden' }[r.reason] || 'drawFailed', { n }), 7); return false; }
       update1(d, { slot: r.slot }); if (here) refresh(); play('gift'); word(tr('drawShown'), 6); return true;
     }
@@ -301,7 +316,7 @@
       if (d.draft) return [act('goon', 'pencil', 'drawGoOn', () => open(), { main: true }), act('drop', 'close', 'drawRemoveAct', () => dropAsked(), { soft: true })];
       const out = []; if (ateliers) { if (d.hung) { if (den && den.mine && R().spots) out.push(act('move', 'move', 'drawMove', () => move(d)), act('size', 'fit', 'drawSize', () => resize(d))); out.push(act('unhang', 'home', 'drawUnhang', () => unhang(d))); } else if (!shut) out.push(act('hang', 'home', 'drawHang', () => hang(d))); }
       if (d.slot != null || (gallery() && !shut)) out.push(d.slot != null ? act('withdraw', 'gallery', 'drawWithdraw', () => withdraw(d)) : act('exhibit', 'gallery', 'drawShow', () => exhibit(d)));
-      out.push(act('goon', 'pencil', 'drawCopy', () => open({ from: d })), act('remove', 'close', 'drawRemoveAct', () => remove(d), { soft: true })); return out;
+      if (!d.hidden) out.push(act('goon', 'pencil', 'drawCopy', () => open({ from: d }))); out.push(act('remove', 'close', 'drawRemoveAct', () => remove(d), { soft: true })); return out;
     }
     async function dropAsked() { if (await choose({ title: tr('drawRemove'), text: tr('drawRemoveSureText'), pic: own && own.r.draft ? await Promise.resolve(ink.paint(own.r.draft.ink, 320, {})).catch(() => null) : null, list: [{ id: 'no', text: tr('drawRemoveNo'), main: true }, { id: 'yes', icon: 'close', text: tr('drawRemoveYes') }] }) === 'yes' && await drop()) word(tr('drawRemoved')); }
     // One thing at a time: what is pressed asks the database.
@@ -317,7 +332,7 @@
       const by = me.id, at = turn, slow = setTimeout(() => say(tr('drawOpeningBook'), 6), 400), r = await mine(true); clearTimeout(slow); if (me.id !== by || at !== turn || !ready() || h.anyOpen()) return;
       if (!r) { sorry(trouble); return; }
       // What is newer in this browser belongs to it as well.
-      const local = await D().draft(); if (at !== turn || h.anyOpen() || !own) return;
+      const local = await D().draft(); if (at !== turn || h.anyOpen() || !own) return; if (local && local.kept) { keptOther(); await mine(true); if (at !== turn || h.anyOpen() || !own || me.id !== by) return; }
       if (!local || !local.strokes.length) own.r = { ...own.r, draft: null }; else if (local.from === 'here') try { const w = await ink.write(local.strokes); if (own) own.r = { ...own.r, draft: { ink: w.ink, at: local.at } }; } catch (e) { /* it is opened from here all the same */ }
       if (at !== turn || h.anyOpen() || !ready()) return; h.cover(); inBook = true;
       guard(() => view.book({ mine: own ? own.r : { ok: true, draft: null, drawings: [] }, acts, onNew: () => open({ fresh: true }), onClose: () => { inBook = false; unarm(); h.uncover(); } })); if (view.isOpen) arm(view); else h.uncover();
@@ -326,10 +341,10 @@
     // ==================== the card ====================
     // Over the large view or the book it is a step of Back of its own.
     const card = { el: null, open: false, answer: null, timer: 0, step: null };
-    function choose({ title, text = '', note = '', pic = null, list: all }) {
+    function choose({ title, text = '', note = [], pic = null, list: all }) {
       if (card.open) closeCard(null); if (!card.el) buildCard(); clearTimeout(card.timer); card.title.textContent = title; card.body.replaceChildren();
       if (pic) { const f = make('div'); f.style.cssText = 'box-sizing:border-box;padding:9px;border-radius:14px;background:#fffdf7;box-shadow:0 4px 0 #ead5b0;line-height:0;'; pic.style.cssText = 'display:block;width:clamp(96px,min(46vw,24vh),190px);height:auto;border-radius:6px;'; pic.setAttribute('aria-hidden', 'true'); f.append(pic); card.body.append(f); }
-      if (text) card.body.append(make('p', 'h-text', text)); if (note) { const n = make('p', 'halllt-note'); n.append(icon('pencil'), make('span', '', note)); card.body.append(n); }
+      if (text) card.body.append(make('p', 'h-text', text)); for (const [i, t] of note) { const n = make('p', 'halllt-note'); n.append(icon(i), make('span', '', t)); card.body.append(n); }
       const box = make('div', 'hallp-ways'); box.style.width = '100%'; for (const k of all) { const b = button({ cls: `h-btn${k.main ? ' main' : ''}`, icon: k.icon, text: k.text }, () => { play('pop'); closeCard(k.id); }); b.dataset.way = k.id; if (k.note) b.lastElementChild.append(make('small', '', k.note)); box.append(b); } card.body.append(box);
       const { el, body } = card; if (h.anyOpen()) { const s = card.step = { left: false }; h.pushScreen(() => { s.left = true; closeCard(null); }); } else h.cover();
       card.open = true; el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on'); dialog(el, { onEscape: () => closeCard(null) }); play('pop', 0.7); return new Promise(r => { card.answer = r; });
