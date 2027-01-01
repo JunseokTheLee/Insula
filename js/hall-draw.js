@@ -121,11 +121,11 @@
     // ==================== the sheet ====================
     let pad = null, step = null, opening = false, session = null;
     // session: { by, saving, draft: what has been saved last, ticket, done: the finished drawing, over: nothing is saved any more, lost }
-    const ready = () => !h.moving() && !h.arranging();
+    const ready = () => !h.moving() && !h.arranging(), busy1 = () => { if (!h.moving()) say(tr('drawBusy'), 4); };
     function thePad() { if (!pad && H.drawPad && H.drawPad.create) pad = guard(() => H.drawPad.create({ mount, sound, say, reduced })); return pad; }
     // from: a finished drawing of mine to go on with, as a copy. fresh: a new sheet.
     async function open({ from = null, fresh = false } = {}) {
-      if (opening || (pad && pad.isOpen) || !ready()) return; if (!allowed('draw')) return; if (!thePad()) { say(tr('drawFailed'), 5); return; }
+      if (opening || (pad && pad.isOpen)) return; if (!ready()) { busy1(); return; } if (!allowed('draw')) return; if (!thePad()) { say(tr('drawFailed'), 5); return; }
       opening = true; const by = me.id, at = turn, slow = setTimeout(() => say(tr('drawOpening'), 6), 400);
       try {
         const [r, copy] = await Promise.all([mine(true), from ? strokesOf(from) : null]), old = r || trouble === 'error' ? await D().draft() : null; if (me.id !== by || at !== turn) return; clearTimeout(slow);
@@ -207,14 +207,15 @@
 
     async function closed(one) {
       if (session !== one) return; session = null; if (waits) waits(); const s = step; step = null; if (s && !s.left) h.popScreen(); h.uncover();
-      const at = turn; if (one.done) { easel(); await pause(still() ? 60 : 320); if (at === turn && !h.moving() && !h.anyOpen()) after(one.done); return; }
+      const at = turn; if (one.done) { easel(); await pause(still() ? 60 : 320); if (at === turn && !h.moving()) after(one.done); return; }
       const ok = await one.saving; if (me.id === one.by) easel(); if (one.empty && ok) return;
       say(tr(ok ? (den && den.mine ? 'drawKeptEasel' : 'drawKept') : 'drawKeptHere'), ok ? 5 : 9);
     }
 
     // ==================== what becomes of a finished one ====================
     async function after(d) {
-      const pic = await copyOf(d), at = turn; if (h.anyOpen() || h.moving()) return;
+      // (Something else may have come up just now: this waits for its turn.)
+      const at = turn, pic = await copyOf(d); if (h.anyOpen()) await h.calm(); if (at !== turn || h.anyOpen() || h.moving()) return;
       for (;;) {
         const items = []; const shut = own && own.r.blocked; if (ateliers && !d.hung && !shut) items.push({ id: 'hang', icon: 'home', text: tr('drawHang'), main: true }); if (gallery() && d.slot == null && !shut) items.push({ id: 'show', icon: 'gallery', text: tr('drawShow'), note: tr('drawShowNote') });
         items.push({ id: 'book', icon: 'check', text: tr(d.hung || d.slot != null ? 'drawAllDone' : 'drawToBook'), main: !items.length });
@@ -304,7 +305,7 @@
       view.open(d, { list: list.slice().sort((a, b) => (a.slot || 0) - (b.slot || 0)), acts, onClose: () => h.uncover() });
     }
     async function book() {
-      if (!ready() || opening || h.anyOpen()) return; if (!allowed('draw', 'book')) return; if (!theView()) { open(); return; }
+      if (opening || h.anyOpen()) return; if (!ready()) { busy1(); return; } if (!allowed('draw', 'book')) return; if (!theView()) { open(); return; }
       const by = me.id, at = turn, slow = setTimeout(() => say(tr('drawOpeningBook'), 6), 400), r = await mine(true); clearTimeout(slow); if (me.id !== by || at !== turn || !ready() || h.anyOpen()) return;
       if (!r) { sorry(trouble); return; }
       // What is newer in this browser belongs to it as well.

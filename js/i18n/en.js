@@ -834,7 +834,7 @@ const T = {
   // [draw: the visitor's side, js/hall-draw.js]
   drawMenu: 'My drawings', drawHere: 'Draw', drawLook: 'See it large', drawOf: 'A drawing by {name}',
   drawOpening: 'Getting out the paper…', drawOpeningBook: 'Getting out your sketchbook…', drawSheet: 'A new drawing', drawSheetOld: 'The one you began',
-  drawSignIn: 'Sign in to draw and keep your drawings', drawOff: 'Drawing is having a little rest', drawFailed: "That didn't work just now. Please try again in a moment",
+  drawSignIn: 'Sign in to draw and keep your drawings', drawOff: 'Drawing is having a little rest', drawBusy: 'Finish what you are at first, then we draw', drawFailed: "That didn't work just now. Please try again in a moment",
   drawKept: 'Your drawing is kept. Go on with it from "My drawings" in the menu', drawKeptEasel: 'Your drawing is waiting on the easel', drawKeptHere: "It couldn't be saved just now, so it stays on this device. Next time you go on from here",
   drawHasDraft: "There is one you haven't finished", drawHasDraftText: 'There is only one sheet on the easel. What shall we do with this one?', drawGoOn: 'Go on with it', drawKeepIt: 'Finish it, into my sketchbook', drawKeepItNote: 'And get out a new sheet', drawDropIt: 'Throw it away, begin anew', drawDropItNote: "You can't get it back",
   drawFull: 'Your sketchbook is full ({n}). Delete one to make room', drawEmpty: "There is nothing on the paper yet", drawBig: 'There is too much on this sheet to keep it. Take a little away and try again', drawNotFinished: "It couldn't be finished. Your drawing is still here: please press again",

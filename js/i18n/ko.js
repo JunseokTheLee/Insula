@@ -829,7 +829,7 @@ const T = {
   // [draw: the visitor's side, js/hall-draw.js]
   drawMenu: '내 그림', drawHere: '그림 그리기', drawLook: '크게 보기', drawOf: '{name}님의 그림',
   drawOpening: '도화지를 꺼내고 있어요…', drawOpeningBook: '그림책을 꺼내고 있어요…', drawSheet: '새 그림', drawSheetOld: '그리던 그림',
-  drawSignIn: '로그인하면 그림을 그리고 간직할 수 있어요', drawOff: '그림 그리기는 잠시 쉬고 있어요', drawFailed: '지금은 하지 못했어요. 잠시 뒤에 다시 해 주세요',
+  drawSignIn: '로그인하면 그림을 그리고 간직할 수 있어요', drawOff: '그림 그리기는 잠시 쉬고 있어요', drawBusy: '지금 하던 일을 마치고 나서 그려요', drawFailed: '지금은 하지 못했어요. 잠시 뒤에 다시 해 주세요',
   drawKept: '그리던 그림을 간직해 두었어요. 메뉴의 "내 그림"에서 이어 그려요', drawKeptEasel: '그리던 그림을 이젤에 두었어요', drawKeptHere: '지금은 저장하지 못해서 이 기기에 남겨 두었어요. 다음에 열면 여기서부터 이어져요',
   drawHasDraft: '그리던 그림이 있어요', drawHasDraftText: '도화지는 한 장뿐이에요. 이 그림을 어떻게 할까요?', drawGoOn: '이어 그리기', drawKeepIt: '완성해서 그림책에 두기', drawKeepItNote: '그리고 새 도화지를 꺼내요', drawDropIt: '버리고 새로 그리기', drawDropItNote: '이 그림은 되돌릴 수 없어요',
   drawFull: '그림책이 가득 찼어요({n}장). 지울 그림을 고르면 새로 넣을 수 있어요', drawEmpty: '아직 아무것도 그리지 않았어요', drawBig: '그림이 너무 촘촘해서 담지 못했어요. 조금 덜어 내고 다시 해 주세요', drawNotFinished: '완성하지 못했어요. 그림은 그대로 있으니 다시 눌러 주세요',
