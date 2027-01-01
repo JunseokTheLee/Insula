@@ -181,8 +181,7 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
   .admin-seen-k{position:static;width:auto;height:auto;clip-path:none;font-size:12px;color:var(--h-ink-2);}
 }
 
-/* Guests who never touched the page, folded away. A guest's badges may take a second line. */
-.admin-quiet{margin-top:22px;} .admin-quiet > .admin-sub{margin-top:12px;} .admin-quiet > .admin-recent{margin-top:10px;}
+/* A guest's badges may take a second line. */
 .admin-seen > .admin-target-label:not(a){white-space:normal;line-height:1.75;}
 
 /* ---------- how far guests get in the hall (js/admin-steps.js) ---------- */

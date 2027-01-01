@@ -104,31 +104,47 @@
     // two pegs, and a drop of paint on top
     for (const q of [-1, 1]) dot(q * 0.488, Y + 0.252, 0.0455, 0.012, BARK);
     s.lathe([[0, 0], [0.034, 0.012], [0.052, 0.040], [0.047, 0.072], [0.024, 0.108], [0, 0.138]], 0x6fb8e4, 0, Y + 0.312, 0.016, { seg: 14 }); s.ball(-0.018, Y + 0.362, 0.060, 0.008, 0.013, 0.005, 0xf2fbff, { seg: 7, rz: 0.4 });
-    // q: -1 the one on the left, who looks to the right; everything of it is mirrored for the other
-    for (const [q, own, other] of [[-1, CORAL, BLUE], [1, BLUE, CORAL]]) {
-      const X = q * 0.352, Z = 0.052, F = Y - 0.190, at = (dx, dy) => [X - q * dx, F + dy];      // dx: toward the other
-      for (const [dx, r] of [[-0.034, 0.027], [0.036, 0.030]]) { const [x, y] = at(dx, 0.026); s.ball(x, y, Z + 0.004, r, 0.030, 0.024, own, { seg: 8 }); }
-      { const [x, y] = at(0, 0.092); s.ball(x, y, Z, 0.070, 0.078, 0.036, null, { seg: 15, paint: (u, v) => (v < -0.12 ? own : SKIN) }); }
-      const [hx, hy] = at(0.006, 0.218); s.ball(hx, hy, Z + 0.004, 0.098, 0.088, 0.046, SKIN, { seg: 17 });
+    // Flat shapes before the relief: what flies, and what has burst. A pale rim behind each keeps it apart from the sky.
+    const flat = (points, c, z) => { const o = new THREE.Shape(); points.forEach(([x, y], i) => o[i ? 'lineTo' : 'moveTo'](x, y)); s.add(new THREE.ShapeGeometry(o), c, 0, 0, z); };
+    const splat = (x, y, r, c, z, n, a0) => { for (const [k, col, dz] of [[1.16, FOAM, 0], [1, c, 0.002]]) flat(Array.from({ length: 48 }, (_, i) => { const a = i * TAU / 48, d = r * k * (0.80 + 0.19 * cos(a * n + a0) + 0.13 * sin(a * 3 + a0) + 0.07 * cos(a * 2 - a0)); return [x + d * cos(a), y + d * sin(a)]; }), col, z + dz); };
+    // A squirt is never one line from mouth to mouth (that is a skipping rope): a short jet that gets thicker, then drops that fly on, point
+    // behind, head first, and then it bursts on the other one. The two go past each other, one high, one low.
+    const squirt = ([x0, y0], [x1, y1], c, z) => {
+      const long = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / long, uy = (y1 - y0) / long, at = (u, v) => [x0 + ux * u - uy * v, y0 + uy * u + ux * v];
+      const body = (from, to, tail, r, g) => { const e = to - r, out = []; out.push(at(from - g, tail + g)); for (let i = 0; i <= 10; i++) { const a = Q - i * PI / 10; out.push(at(e + (r + g) * cos(a), (r + g) * sin(a))); } out.push(at(from - g, -tail - g)); return out; };
+      for (const [from, to, tail, r, v] of [[0, 0.36, 0.007, 0.0195, 0], [0.43, 0.63, 0.001, 0.0195, 0.007], [0.69, 0.87, 0.001, 0.017, -0.004]]) { const line = (g, k) => body(from * long, to * long, tail * k, r * k, g).map(([x, y]) => [x - uy * v, y + ux * v]); flat(line(0.007, 1), FOAM, z); flat(line(0, 1), c, z + 0.002); const [x, y] = at(to * long - r * 1.1, v + r * 0.38 * Math.sign(ux)); dot(x, y, z + 0.004, r * 0.27, FOAM); }
+      for (const [u, v, r] of [[0.27, 0.034, 0.0080], [0.45, -0.035, 0.0100], [0.60, 0.047, 0.0095], [0.76, -0.043, 0.0090], [0.83, 0.040, 0.0075]]) { const [x, y] = at(u * long, v); dot(x, y, z, r + 0.005, FOAM); dot(x, y, z + 0.002, r, c); }
+    };
+    // q: -1 the one on the left, who looks to the right; everything of it is mirrored for the other. up: its feet off the grass; aim: where
+    // its hand is, and how the pistol is tilted.
+    const FOAM = light(0xf4fbff, 1.25).paint(), wet = [light(0xff8f74, 1.12).paint(), light(0x58b4f2, 1.16).paint()], shots = [];
+    for (const [q, own, tank, up, hand, tilt] of [[-1, CORAL, 0xffd76e, 0, [0.172, 0.192], 0.20], [1, BLUE, 0xffb9c8, 0.052, [0.150, 0.086], -0.13]]) {
+      const X = q * 0.372, Z = 0.052, F = Y - 0.205 + up, at = (dx, dy) => [X - q * dx, F + dy];      // dx: toward the other
+      if (up) { const o = new THREE.EllipseCurve(X, Y - 0.208, 0.082, 0.014, 0, TAU).getPoints(18).slice(0, -1); flat(o.map(p => [p.x, p.y]), light(0x86b868, 1.1).paint(), 0.050); }
+      for (const [dx, dy, r] of up ? [[-0.052, 0.022, 0.028], [0.046, 0.034, 0.030]] : [[-0.036, 0.026, 0.028], [0.038, 0.026, 0.031]]) { const [x, y] = at(dx, dy); s.ball(x, y, Z + 0.004, r, 0.031, 0.025, own, { seg: 8 }); }
+      { const [x, y] = at(0, 0.094); s.ball(x, y, Z, 0.073, 0.080, 0.036, null, { seg: 15, paint: (u, v) => (v < -0.12 ? own : SKIN) }); }
+      const [hx, hy] = at(0.006, 0.226); s.ball(hx, hy, Z + 0.004, 0.104, 0.093, 0.046, SKIN, { seg: 17 });
       // the face looks at the other: both eyes well over to that side
-      for (const [dx, r] of [[0.030, 0.0105], [0.072, 0.0095]]) s.ball(hx - q * dx, hy + 0.004, Z + 0.004 + 0.046 * Math.sqrt(1 - (dx / 0.098) ** 2) - 0.001, r, r * 1.35, 0.006, INK, { seg: 8 });
-      s.ball(hx - q * 0.010, hy - 0.026, Z + 0.044, 0.014, 0.009, 0.005, CHEEK, { seg: 8 }); s.ball(hx - q * 0.082, hy - 0.024, Z + 0.024, 0.009, 0.009, 0.006, CHEEK, { seg: 7 });
+      for (const [dx, r] of [[0.030, 0.0112], [0.075, 0.0100]]) s.ball(hx - q * dx, hy + 0.002, Z + 0.004 + 0.046 * Math.sqrt(1 - (dx / 0.104) ** 2) - 0.001, r, r * 1.35, 0.006, INK, { seg: 8 });
+      s.ball(hx - q * 0.008, hy - 0.030, Z + 0.044, 0.015, 0.010, 0.005, CHEEK, { seg: 8 }); s.ball(hx - q * 0.086, hy - 0.028, Z + 0.024, 0.009, 0.010, 0.006, CHEEK, { seg: 7 });
       // the sprout
-      s.tube([[hx, hy + 0.080, Z], [hx + q * 0.004, hy + 0.110, Z]], 0.0055, LEAF, { seg: 5, along: 3 }); for (const w of [-1, 1]) s.ball(hx + w * 0.026, hy + 0.116, Z + 0.004, 0.028, 0.013, 0.009, LEAF, { seg: 9, rz: w * 0.42 });
-      // the arm, and what it holds: fat body, tank on top, a butter mouth
-      { const [ax, ay] = at(0.075, 0.112), [gx, gy] = at(0.128, 0.128); s.ball(ax, ay, Z + 0.032, 0.044, 0.020, 0.018, SKIN, { seg: 10, rz: -q * 0.22 });
-        s.ball(gx, gy, Z + 0.036, 0.050, 0.023, 0.021, own, { seg: 12 }); s.ball(gx + q * 0.012, gy - 0.026, Z + 0.036, 0.011, 0.022, 0.012, 0xfff3dc, { seg: 7 }); s.ball(gx + q * 0.004, gy + 0.034, Z + 0.036, 0.021, 0.020, 0.018, other === BLUE ? 0xffd76e : 0xffb9c8, { seg: 10 });
-        s.cyl(gx - q * 0.051, gy, Z + 0.036, 0.015, 0.009, 0.018, 0xffd76e, { seg: 9, rz: q * Q }); }
-      // its squirt, up and over; it bursts above the middle
-      const [mx, my] = at(0.190, 0.130), path = k => [lerp(mx, q * 0.030, k), my + 0.128 * sin(k * Q), Z + 0.036];
-      s.tube([0, 0.25, 0.5, 0.75, 1].map(path), 0.0115, own, { seg: 6, along: 8 }); for (const [k, r, up] of [[0.35, 0.010, 0.026], [0.7, 0.008, 0.028], [0.5, 0.007, -0.028]]) { const [x, y, z] = path(k); dot(x + q * 0.006, y + up, z, r * 1.15, own); }
-      // and what has already hit it: the other's colour
-      for (const [dx, dy, r] of [[-0.052, 0.262, 0.017], [-0.074, 0.238, 0.009], [-0.036, 0.112, 0.014]]) { const [x, y] = at(dx, dy), d = dy > 0.2 ? 0.030 : 0.032; dot(x, y, Z + d + 0.012, r * 1.05, other); }
+      s.tube([[hx, hy + 0.084, Z], [hx + q * 0.004, hy + 0.112, Z]], 0.0055, LEAF, { seg: 5, along: 3 }); for (const w of [-1, 1]) s.ball(hx + w * 0.026, hy + 0.118, Z + 0.004, 0.028, 0.013, 0.009, LEAF, { seg: 9, rz: w * 0.42 });
+      // the arm, stretched out, and a pistol nobody can take for anything else: barrel, grip, a tank on top, a wide mouth
+      const c = cos(tilt), n = sin(tilt), G = (u, v) => at(hand[0] + u * c - v * n, hand[1] + u * n + v * c), rz = -q * tilt, ZP = Z + 0.046;
+      const block = (points, col, z, d) => { const o = new THREE.Shape(); points.forEach((p, i) => o[i ? 'lineTo' : 'moveTo'](...G(...p))); s.add(new THREE.ExtrudeGeometry(o, { depth: d, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 1, curveSegments: 1 }), col, 0, 0, z); };
+      block([[-0.034, 0.006], [0.006, 0.006], [-0.008, -0.062], [-0.046, -0.062]], 0xffd76e, ZP - 0.012, 0.018);
+      s.tube([[0.004, 0.004], [0.010, -0.024], [0.034, -0.026], [0.042, 0.004]].map(p => [...G(...p), ZP]), 0.0045, 0xffd76e, { seg: 5, along: 8 });
+      block([[-0.052, 0.006], [-0.056, 0.030], [-0.040, 0.046], [0.062, 0.046], [0.074, 0.036], [0.104, 0.036], [0.104, 0.012], [0.072, 0.012], [0.062, 0.004]], own, ZP - 0.016, 0.026);
+      { const [x, y] = G(0.006, 0.070), [u, v] = G(0.006, 0.103); s.ball(x, y, ZP, 0.038, 0.034, 0.026, tank, { seg: 13, rz }); s.ball(u, v, ZP, 0.014, 0.009, 0.011, 0xfff3dc, { seg: 7, rz }); }
+      { const [x, y] = G(0.113, 0.024); s.cyl(x, y, ZP, 0.0225, 0.0225, 0.015, 0xffd76e, { seg: 12, rz: rz + Q }); }
+      { const [ax, ay] = at(0.048, 0.126), [bx, by] = G(-0.018, -0.026); s.tube([[ax, ay, Z + 0.030], [(ax + bx) / 2, (ay + by) / 2 - 0.006, ZP + 0.006], [bx, by, ZP + 0.014]], 0.0190, SKIN, { seg: 7, along: 5 }); s.ball(bx, by, ZP + 0.016, 0.024, 0.021, 0.018, SKIN, { seg: 9 }); }
+      shots.push({ from: G(0.126, 0.024), at });
     }
-    // where the two meet
-    { const o = new THREE.Shape(), n = 40; for (let i = 0; i <= n; i++) { const a = i * TAU / n, r = 0.046 + 0.020 * cos(a * 8); o[i ? 'lineTo' : 'moveTo'](r * cos(a), r * sin(a)); } const y = Y + 0.070, z = 0.104;
-      s.add(new THREE.ShapeGeometry(o), 0xffd257, 0, y, z); s.add(new THREE.CircleGeometry(0.026, 12), 0xfff8e6, 0, y, z + 0.002);
-      for (let i = 0; i < 7; i++) { const a = -0.15 + i * 0.57, r = 0.088 + 0.012 * (i % 2); dot(r * cos(a), y + r * sin(a), z - 0.012, 0.0100, i % 2 ? CORAL : BLUE); } }
+    // high from the left onto the other's forehead, low from the right into the first one's tummy
+    for (const [me, it, dx, dy, r, n] of [[0, 1, 0.052, 0.293, 0.046, 7], [1, 0, 0.030, 0.084, 0.047, 6]]) {
+      const a = shots[me], b = shots[it], q = me ? 1 : -1, [x, y] = b.at(dx, dy); squirt(a.from, [x + q * r * 0.7, y], wet[me], 0.116); splat(x, y, r, wet[me], 0.108, n, me);
+      for (const [k, t, d] of [[1.55, 0.9, 0.010], [1.75, 0.35, 0.008], [1.6, -0.55, 0.009], [1.5, 2.0, 0.008]]) { const X = x + q * r * k * cos(t), V = y + r * k * sin(t); dot(X, V, 0.106, d + 0.004, FOAM); dot(X, V, 0.110, d, wet[me]); }
+    }
     return s.geometry();
   }
   // Basket and signpost in one, as they stand there: one draw call. With a round gap in dots wherever they hide my doll (as the trees of the garden have it, js/hall-plants.js).

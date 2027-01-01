@@ -7,8 +7,10 @@
 // A member has one row, their last visit. Who has not come since 0133 was
 // applied is shown with the last time their sign-in was renewed, and dashes.
 // A guest has a row a visit and nothing to be known by but the kind of device.
-// Guests who never touched the page (0138_hall_steps.sql) are mostly programs:
-// they are kept apart, below, behind a button that says how many there are.
+// Guests who never touched the page (0138_hall_steps.sql) stand in the list like
+// everybody else, with a word that says so: the number beside the logo counts
+// them, and for a day they were folded away below, which looked as if no guest
+// had come at all. A button leaves them out. Guests alone: twice as many rows.
 // While the tab is on screen the list is read again every minute.
 //
 // Needs supabase-client.js, common.js and auth.js. admin.js, loaded after this
@@ -16,7 +18,8 @@
 // before that.
 "use strict";
 
-const adminRecent = { MAX: 20, COLUMN: 10, EVERY: 60000, asked: 0, timer: 0, who: 'all', quiet: false };
+const adminRecent = { MAX: 20, COLUMN: 10, EVERY: 60000, asked: 0, timer: 0, who: 'all', hide: false };
+const adminRecentMax = () => adminRecent.MAX * (adminRecent.who === 'guests' ? 2 : 1);
 
 const adminRecentDay = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 // "Today 14:05" or "12/28 14:05"; the time alone where the day has just been said.
@@ -88,17 +91,21 @@ function adminRecentFill(box, rows) {
     box.appendChild(list);
   }
 }
-// quiet: { n, rows }, or nothing before 0138 has been applied.
-function adminRecentQuiet(quiet) {
-  const n = (quiet && Number(quiet.n)) || 0, btn = document.getElementById('adminRecentQuietBtn'), open = adminRecent.quiet;
-  adminShow('adminRecentQuiet', n > 0);
-  if (!n) return;
-  btn.textContent = open ? tr('adminRecentQuietHide') : tr('adminRecentQuietShow', { n: adminNum(n) });
-  btn.setAttribute('aria-expanded', String(open));
-  document.getElementById('adminRecentQuietNote').textContent = tr('adminRecentQuietNote', { n: adminNum(n), some: adminNum(quiet.rows.length) });
-  adminShow('adminRecentQuietNote', open); adminShow('adminRecentQuietList', open);
-  if (open) adminRecentFill(document.getElementById('adminRecentQuietList'), quiet.rows);
-  btn.onclick = () => { adminRecent.quiet = !open; adminRecentQuiet(quiet); };
+// quiet: { n, rows }, the guests who never touched the page, or nothing before
+// 0138 has been applied. Both lists are the latest of their kind, as many as were
+// asked for, so the latest of the two together are among them.
+function adminRecentAll(data) {
+  const rows = data.rows || [], quiet = (data.quiet && data.quiet.rows) || [];
+  if (adminRecent.hide || !quiet.length) return rows;
+  return [...rows, ...quiet].sort((a, b) => Date.parse(b.came_at) - Date.parse(a.came_at)).slice(0, adminRecentMax());
+}
+function adminRecentDraw(data) {
+  const rows = adminRecentAll(data), btn = document.getElementById('adminRecentQuietBtn');
+  adminShow('adminRecentEmpty', !rows.length);
+  adminRecentFill(document.getElementById('adminRecent'), rows);
+  btn.hidden = !(data.quiet && Number(data.quiet.n));
+  btn.textContent = tr(adminRecent.hide ? 'adminRecentQuietShow' : 'adminRecentQuietHide');
+  btn.onclick = () => { adminRecent.hide = !adminRecent.hide; adminRecentDraw(data); };
 }
 
 async function loadAdminRecent() {
@@ -110,7 +117,7 @@ async function loadAdminRecent() {
     }, adminRecent.EVERY);
   }
   const asked = ++adminRecent.asked;
-  let { data, error } = await sb.rpc('admin_recent_visits', { p_max: adminRecent.MAX, p_who: adminRecent.who });
+  let { data, error } = await sb.rpc('admin_recent_visits', { p_max: adminRecentMax(), p_who: adminRecent.who });
   const missing = !!error && isSchemaMismatchError(error);
   if (missing) ({ data, error } = await sb.rpc('admin_member_visits', { p_max: adminRecent.MAX }));   // (0133 without 0134: members alone)
   if (asked !== adminRecent.asked) return;             // (a later one is on its way)
@@ -119,10 +126,7 @@ async function loadAdminRecent() {
   if (error && isSchemaMismatchError(error)) return;
   if (error) { console.error('load members seen lately error:', error); return; }  // (what is shown stays)
   adminShow('adminRecentOff', !data.on);
-  const rows = data.rows || [];
-  adminShow('adminRecentEmpty', !rows.length);
-  adminRecentFill(box, rows);
-  adminRecentQuiet(data.quiet);
+  adminRecentDraw(data);
 }
 document.querySelectorAll('#adminRecentWhom [data-who]').forEach(btn => btn.addEventListener('click', () => {
   if (adminRecent.who === btn.dataset.who) return;
