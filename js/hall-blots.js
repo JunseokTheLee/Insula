@@ -19,7 +19,7 @@
     const caught = new Map(), used = [];                  // what I have caught in each zone: it does not come back, also if I do · pictures whose paint I have had, the last of them at the end
     const show = H.blotShow.create({ THREE, world, actors, settings, reduced });
     const ui = H.blotUi.create({ stage: h.stage, mount: h.mount, row: h.row, hide: h.hide, sure: h.sure, sound, settings, reduced, rules, member: h.member, on: { arm: () => start(), stop: () => { if (mode) { disarm(); say('', 0); } }, fire: down => { fireOn = down; if (down) fire(); }, look } });
-    const aide = rules.cat && H.waterCat && H.waterCat.create ? H.waterCat.create({ ...h, yard: () => !!game && !h.moving(), play: { give: (n, colors) => { const got = game && mode ? game.give(n, colors) : 0; if (got) play('filled'); return got; }, warn() {}, told() {} } }) : null;
+    const aide = rules.cat && H.waterCat && H.waterCat.create ? H.waterCat.create({ ...h, yard: () => !!game && !h.moving(), play: { give: (n, colors) => { const got = game && mode ? game.give(n, colors) : 0; if (got) play('filled'); return got; }, warn() {}, told: n => ui.cat(n) } }) : null;
     function play(name, gain, later) { try { sound.play(name, gain, null, later); } catch (e) { /* an older sound file does not have it */ } }
     const rng = () => H.util.rng(Math.floor(Math.random() * 2 ** 31)), idle = () => !zone || h.quiet(room);
 
@@ -88,8 +88,8 @@
       const gap = last ? Math.max(0, (now - last) / 1000) : 0; last = now; if (!room || h.moving()) return; if (rules.most) { if (idle()) over(); else begin(); } fill(Math.min(gap, 0.1)); if (!game) return;
       const events = []; let left = Math.min(gap, 0.5); do { const dt = Math.min(PAUSED, left); game.update(dt, mineNow(), Date.now() - (left - dt) * 1000); events.push(...game.events); left -= dt; } while (left > 1e-4);
       if (mode) {
-        if (fireOn) fire(); const q = game.near, to = game.aim(), my = game.players[0], a = q ? off(q) : 0; show.ring(to ? to.id : null); empty = game.blots.length ? 0 : empty + gap; if (empty > ALONE) { disarm(); say(tr('blotGone'), 4); }
-        else ui.update({ shots: my.shots, tank: rules.tank, colors: my.colors.map(show.vivid), aim: !!to, soak: Math.min(1, soak), way: q && q.d < 16 && !seen(a) ? -a : null, cat: aide ? aide.state : null });
+        if (fireOn) fire(); const q = game.near, to = game.aim(), my = game.players[0], a = q ? off(q) : 0; show.ring(to ? to.id : null); empty = game.blots.length ? 0 : empty + gap; if (empty > ALONE) { disarm(); say(tr('blotNone'), 5); }
+        else ui.update({ shots: my.shots, tank: rules.tank, colors: my.colors.map(show.vivid), aim: !!to, soak: Math.min(1, soak), none: !q, way: q && q.d < 16 && !seen(a) ? -a : null, cat: aide ? aide.state : null });
       }
       const view = Object.create(game, { events: { get: () => events } }); show.update(Math.min(gap, 0.12), view); tell(events); if (aide && mode) { const v = calm(game); Object.defineProperty(v, 'events', { configurable: true, get: () => events }); aide.update(Math.min(gap, 0.12), v); }
     }
