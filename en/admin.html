@@ -273,6 +273,22 @@
         </div>
 
         <div class="admin-panel" data-panel="reports" role="tabpanel" hidden>
+        <section class="admin-section" id="adminDrawings">
+          <div class="admin-section-head">
+            <h2 class="play-kicker"><span class="hi hi-palette" aria-hidden="true"></span>Reported drawings</h2>
+          </div>
+          <p class="admin-help">Drawings that members made at the easels of the hall and that have been reported. When <span id="adminDrawAt">2</span> different members have reported one, it is hidden until you have looked at it (change the number under "Site options → My atelier"). Look, and then put it back or keep it hidden. One that you have put back is not hidden by new reports any more, but appears here again. One drawing at a time; every decision is written down in the "Log" tab. Only its artist can delete a drawing.</p>
+          <p class="empty-note admin-empty" id="adminDrawUnavailable" style="display:none;">Not available yet. Please apply DB update 0142.</p>
+          <div id="adminDrawBody">
+            <div class="admin-draw-pick" role="group" aria-label="Which drawings">
+              <button type="button" class="h-tab" id="adminDrawOpen" aria-pressed="true"></button>
+              <button type="button" class="h-tab" id="adminDrawDone" aria-pressed="false"></button>
+            </div>
+            <div id="adminDrawList" class="admin-list" aria-live="polite"></div>
+            <p class="empty-note admin-empty" id="adminDrawEmpty" style="display:none;"></p>
+            <button type="button" class="h-btn small" id="adminDrawMore" hidden>Show more</button>
+          </div>
+        </section>
         <section class="admin-section">
           <div class="admin-section-head">
             <h2 class="play-kicker"><span class="hi hi-flag" aria-hidden="true"></span>Reports</h2>
@@ -1097,6 +1113,24 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="atelierLetters" disabled> <strong>Atelier invitations</strong> — a member who visits somebody’s atelier can leave an invitation there: “come and see mine”. The other person is notified and may enter the atelier of whoever invited them for 30 days. One for each person in 7 days, ten a day in all. It switches itself on when DB update 0085 is applied; switched on before that, nothing happens. Switching it off also shuts the doors that invitations have opened; switched on again, those less than 30 days old work again.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="drawEnabled" disabled> <strong>Drawing</strong> — members draw at the easel in their own atelier, with a finger or a pen, keep what they have made and hang it on their walls. A drawing is stored as its strokes, never as a picture file, so no photos can be uploaded. Ateliers (above) have to be on. DB update 0142 switches this on by itself; before that it does nothing. Switched off, no drawing can be seen, and all of them are kept.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="drawGallery" disabled> <strong>The village gallery</strong> — members hang drawings in a gallery that everybody can visit, also without signing in. Drawing (just above) and the village of ateliers have to be on. DB update 0142 switches this on by itself. Switched off, the gallery is shut, and every drawing keeps its place.</label>
+              </div>
+              <div class="admin-setting">
+                <label for="adminDrawKeep"><strong>Drawings one can keep</strong> — how many finished drawings one member can have. With a smaller number nothing that has been drawn is deleted.</label>
+                <div class="admin-range"><input id="adminDrawKeep" type="range" min="10" max="300" step="10" data-setting="drawKeep" disabled><output for="adminDrawKeep" data-setting-output="drawKeep">100</output></div>
+              </div>
+              <div class="admin-setting">
+                <label for="adminDrawShow"><strong>Drawings in the gallery</strong> — how many one member can show in the village gallery at a time. With a smaller number nothing that hangs there is taken down.</label>
+                <div class="admin-range"><input id="adminDrawShow" type="range" min="1" max="10" step="1" data-setting="drawShow" disabled><output for="adminDrawShow" data-setting-output="drawShow">3</output></div>
+              </div>
+              <div class="admin-setting">
+                <label for="adminDrawHideAt"><strong>Reports until it is hidden</strong> — when so many different members have reported a drawing, it is hidden until an admin has looked at it, in the "Reports" tab.</label>
+                <div class="admin-range"><input id="adminDrawHideAt" type="range" min="1" max="10" step="1" data-setting="drawHideAt" disabled><output for="adminDrawHideAt" data-setting-output="drawHideAt">2</output></div>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="atelierGifts" disabled> <strong>Presents left in an atelier</strong> — a member who visits somebody’s atelier can leave its owner a snack, a cat’s treat, something to wear or some picture fruits. The owner need not be there: they are notified, and see it on the present card the next time they come into the hall. The limits are those of the present box in an artist’s room. Presents have to be on in the “3D exhibition hall” card as well. It switches itself on when DB update 0091 is applied; switched on before that, nothing happens.</label>

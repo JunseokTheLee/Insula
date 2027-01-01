@@ -177,6 +177,9 @@
     if (row.type === 'monster') return `/${CURRENT_LANG}/hall?monster`;
     // The card with the letters of invitation, from which one goes there.
     if (row.type === 'atelier_letter') return `/${CURRENT_LANG}/hall?letters`;
+    // My book of drawings; and, for admins, those that have been reported.
+    if (row.type === 'drawing_flower') return `/${CURRENT_LANG}/hall?drawings`;
+    if (row.type === 'drawing_report') return `/${CURRENT_LANG}/admin#reports`;
     if (row.type === 'follow' || row.type === 'new_member') return row.actor_id ? profileUrl(row.actor_id) : '#';
     return row.submission_id ? artworkUrl(row.submission_id) : '#';
   }
@@ -363,10 +366,24 @@
     return a;
   }
 
+  // Drawings made in the hall (updates/0142). Neither has an actor. drawing_flower, to the artist: preview is how many
+  // flowers that day, one row a day. drawing_report, to admins: preview is the number of the drawing.
+  function drawingEl(row) {
+    const flower = row.type === 'drawing_flower', n = Math.max(1, parseInt(row.preview, 10) || 1);
+    const a = announcementEl({ ...row, title: tr(flower ? 'notifDrawFlower' : 'notifDrawReport'), preview: flower ? tr(n > 1 ? 'notifDrawFlowers' : 'notifDrawFlowerOne', { n }) : tr('notifDrawReportSay') });
+    const mark = a.querySelector('.notif-announce-mark'), sticker = document.createElement('span');
+    mark.textContent = '';
+    mark.classList.add('notif-cheer-mark');
+    sticker.className = 'hi ' + (flower ? 'hi-flower' : 'hi-flag');
+    mark.appendChild(sticker);
+    return a;
+  }
+
   function rowEl(row, actor, titles) {
     if (row.type === 'announcement') return announcementEl(row);
     if (row.type === 'deploy') return deployEl(row);
     if (row.type === 'monster') return monsterEl(row);
+    if (row.type === 'drawing_flower' || row.type === 'drawing_report') return drawingEl(row);
     if (row.type === 'art_cheer') return cheerEl(row, titles);
     const name = nameOfActor(actor) || tr('anonymous');
     const a = document.createElement('a');
