@@ -187,6 +187,8 @@
     ['box_paper', 'floor', 'play', null, '종이상자', 'Cardboard box', 0.74, 0.74, 0.25, { made: true, cat: [0, 0.06, -0.03] }],
     ['ball_wool', 'floor', 'play', null, '털실 공', 'Ball of wool', 0.3, 0.3, 0.24, { made: true, rolls: 0.112, small: true }],
     ['bed_cat', 'floor', 'play', null, '고양이 침대', 'Cat bed', 0.94, 0.66, 0.46, { made: true, cat: [0.04, 0.17, 0.05] }],
+    // ---- for drawing oneself (js/hall-draw-plan.js, THE EASEL): everybody has one from the start ----
+    ['easel_mine', 'floor', 'art', 0, '내 그림 이젤', 'My drawing easel', 0.8, 0.72, 1.56, { say: ['손가락으로 그림을 그리는 이젤이에요. 그리던 그림은 나에게만 보여요', 'An easel for drawing with a finger. Only you can see a drawing you have not finished'] }],
   ];
   const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, made: false, rolls: 0, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
@@ -194,7 +196,7 @@
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home'], ['yard', 'yard']]);
   // Its ?v= is part of the address: raise it when the sheet is made again.
-  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=7', cols: 10, rows: 14, cell: 128 });
+  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=8', cols: 10, rows: 15, cell: 128 });
   // What the atelier itself can hold.
   window.atelierIndoors = item => !!item && ['floor', 'wall', 'rug', 'paper', 'boards'].includes(item.kind);
   window.atelierItem = key => byKey.get(key) || null;

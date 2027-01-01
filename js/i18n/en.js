@@ -827,6 +827,9 @@ const T = {
   // [draw: looking and the book, js/hall-draw-view.js]
   // [/draw: looking and the book]
   // [draw: the gallery and walls, js/hall-draw-room.js]
+  drawGallerySign: 'Village gallery',
+  drawGalleryHead: 'Drawn by the people of the village',
+  drawGalleryText: 'Draw one yourself at the easel in your atelier. The ones you like can hang here, too.',
   // [/draw: the gallery and walls]
   // [draw: the visitor's side, js/hall-draw.js]
   drawMenu: 'My drawings', drawHere: 'Draw', drawLook: 'See it large', drawOf: 'A drawing by {name}',

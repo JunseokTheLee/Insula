@@ -298,6 +298,7 @@
   function plan(room, rooms = [], settings = {}) {
     if (room.drawn) return onceMore(room, rooms, settings);
     if (room.kind === 'atelier' && HOME()) return HOME().plan(room, rooms, settings);
+    if (room.kind === 'gallery' && H.drawRoom) return furnish(H.drawRoom.plan(room, rooms, { face, tall: WALL.h }), settings);       // members' drawings: a room like any other, but for what hangs there
     if (room.kind === 'garden' && LAND) {
       const g = LAND.plan(room, rooms, settings), tree = HOME() && HOME().tree(rooms, H.gardenPlan.zoneOf(room.id));      // the tree with the door to my own
       if (tree) { g.tree = tree; g.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); g.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); } return g;
@@ -748,6 +749,7 @@
       const turn = ++opening;
       close();
       const next = plan(room, rooms, settings);
+      if (room.kind === 'gallery') { const home = rooms.find(r => r.id === from && r.village), it = next.doors.find(k => k.home); if (home && it) it.room = home; }       // back to the village one has come from
       if (out && room.kind === 'artist') for (const it of next.doors) { it.out = out; it.peek = null; }
       if (WIN && !windows && next.windows.length) {
         // The sea's picture is asked for once. A slow line must not keep the room shut: the windows are then put in later.
@@ -772,7 +774,7 @@
       world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null; world.homes = p.homes || []; world.sign = p.lane ? p.lane.more : null;
       world.lots = (p.lots || []).map(k => ({ n: k.n, state: k.state, person: k.home.person, x: V.LOTS[k.i].x, z: V.LOTS[k.i].z, yaw: V.LOTS[k.i].yaw, home: k.home }));
       world.windows = p.windows.map(it => ({ ...on(it.wall, it.u, 0), yaw: it.wall.yaw }));
-      world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = lent ? null : graph();
+      world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.tree, p.gallery, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = lent ? null : graph();
     }
     // Who lives in the houses of the garden's lane, as far as is known: remembered here, for the garden is built anew each time.
     // lodgers: whom I was last told; inside: who is there now. A house I am on my way to or stand before (world.homeKept, set by
@@ -911,7 +913,7 @@
       if (!root) return;
       for (const it of p.windows) if (it.pane) { it.pane.parent.remove(it.pane); if (!lent) panes.push(it.pane); it.pane = null; }
       if (p.words) { p.words.group.removeFromParent(); p.words.dispose(); }
-      noWeather(); if (p.land) p.land.dispose(); if (p.yards) p.yards.dispose(); rig.look = rig.over = null; rig.lk = 0; scene.background = INDOORS;
+      noWeather(); if (p.drawn) p.drawn.dispose(); if (p.land) p.land.dispose(); if (p.yards) p.yards.dispose(); rig.look = rig.over = null; rig.lk = 0; scene.background = INDOORS;
       dropPictures(); scene.remove(root);
       // Canvases count against a tight limit on iPhones until the collector comes round: emptied at once.
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
@@ -937,7 +939,7 @@
       const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), off = d => Math.hypot(d.x - back.x, d.z - back.z);
       const arch = (back && world.doors.filter(d => d.side && !d.stand && off(d) < 3).sort((a, b) => off(a) - off(b))[0]) || null, door = arch || world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
       // Out of a house of the garden's lane, or back from where its sign has led: before the same one, even if nobody is at home any more.
-      const near = back && [...world.homes, world.sign].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (world.post && world.post.id === from && world.post.stand) || (door && door.stand);
+      const near = back && [...world.homes, world.sign, p.gallery].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (world.post && world.post.id === from && world.post.stand) || (door && door.stand);
       const again = to && (!art || artAt(to.x, to.z) === art) ? { ...settle(to.x, to.z), yaw: to.yaw } : null;
       if (again) world.spawn = again;
       else if (art) world.spawn = { ...art.stand };
@@ -984,11 +986,16 @@
       world.post = p.post && p.room.den ? { ...p.post, id: p.room.den.id, mine: !!p.room.den.mine, title: p.room.den.title } : null;        // (before `tell`: the signpost is built with the room)
       root = new THREE.Group(); scene.add(root);
       if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.building ? yield* LAND.building({ THREE, p, root, tools, reduced }) : LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.pic.renderOrder = UNVEILED; } if (p.tree) root.add(p.trunk = HOME().growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); weather(); return; }
-      if (p.room.kind === 'atelier') { p.land = HOME().build({ THREE, p, root, tools, reduced }); glaze(); still(); return; }
+      if (p.room.kind === 'atelier') { p.land = HOME().build({ THREE, p, root, tools, reduced }); glaze(); still(); drawings(); return; }
       const skin = yield* paintWalls(); yield;
       for (const w of p.walls) { buildFace(w, root, skin, true); yield; }
       for (const k of p.islands) { buildIsland(k, skin); yield; }
-      if (p.stalls.length) buildEasels(); yield; buildFloor(); yield; buildCeiling(); yield; yield* buildFurniture(); yield; if (world.post) { const o = H.atelierSign.build({ THREE, own, at: world.post }); o.userData.unseen = true; root.add(o); } glaze(); still();
+      if (p.stalls.length) buildEasels(); yield; buildFloor(); yield; buildCeiling(); yield; yield* buildFurniture(); yield; if (world.post) { const o = H.atelierSign.build({ THREE, own, at: world.post }); o.userData.unseen = true; root.add(o); } glaze(); still(); drawings();
+    }
+    // What members have drawn: on the walls of the gallery and of ateliers (js/hall-draw-room.js). None in a photo.
+    function drawings() {
+      if (lent || !H.drawRoom || !(p.room.kind === 'gallery' || (p.level && H.drawData && H.drawData.on && H.drawData.on(settings)))) return;
+      try { p.drawn = H.drawRoom.enter({ THREE, p, root, tools, reduced }); } catch (e) { console.error('hall drawings error:', e); }
     }
     const still = () => root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     // What stands in the garden. Its ways are worked out anew only when there is something new in them.
@@ -1883,6 +1890,7 @@
           else if (it.door && Math.abs(u - it.u) < (it.kind === 'den' ? 0.62 : 0.98 + wider(it)) && y < (it.sign || SIGN.y) + 0.33) what = { kind: 'door', door: it.door };
         }
         if (p.board && p.board.wall === w && Math.abs(u - p.board.u) < p.board.w / 2 + 0.08 && Math.abs(y - p.board.y) < p.board.h / 2 + 0.08) what = { kind: 'board', point: new THREE.Vector3(o.x + v.x * t, o.y + v.y * t, o.z + v.z * t) };
+        if (p.drawn) what = p.drawn.at(w, u, y) || what;
         take(t, what);
       }
       const box = (x0, y0, z0, x1, y1, z1) => { let t0 = 0, t1 = Infinity; for (const [q, d, lo, hi] of [[o.x, v.x, x0, x1], [o.y, v.y, y0, y1], [o.z, v.z, z0, z1]]) { const m = (lo - q) / d, n = (hi - q) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); } return t0 <= t1 ? t0 : -1; };
@@ -1901,7 +1909,7 @@
       for (const k of p.homes || []) { if (veiled('home', k.i) || (p.lots && !built(p.lots[k.i]))) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
       for (const k of p.pots) if (k.kind !== 'xmas' && k.kind !== 'house') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.level) {
-        const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
+        const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: p.drawn && p.drawn.thing(k.index) ? 'easel' : 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       // Something in a yard. x, z: its middle; seat: the place to sit on it that is nearest to the finger, or null.
       if (p.yards && !(v.y < -1e-4 && onRing(o.x - v.x * o.y / v.y, o.z - v.z * o.y / v.y))) {
@@ -1915,6 +1923,7 @@
         if (t0 <= t1) take(t0, { ...what, x: k.x, z: k.z });
       };
       if (p.shop && p.land && p.land.awning && p.land.awning() < 0.5) stall(p.shop, p.shop.tall, { kind: 'workshop' });
+      if (p.gallery && p.land && p.land.gallery > 0.5) stall(p.gallery, p.gallery.tall, p.gallery.door ? { kind: 'door', door: p.gallery.door } : { kind: 'floor' });
       if (p.land && p.land.stalls) for (const k of p.land.stalls) if (k.model && k.away < 0.5) stall(k.place, H.shopsPlan.TALL, { kind: 'shop', shop: k.kind });
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (world.post) { const k = world.post, t = box(k.x - 0.48, 0, k.z - 0.48, k.x + 0.48, H.atelierSign.TALL, k.z + 0.48); if (t >= 0) take(t, { kind: 'post', post: k }); }
@@ -1932,7 +1941,7 @@
         const x = c.x - o.x, y = c.y + 0.17 - o.y, z = c.z - o.z, along = x * v.x + y * v.y + z * v.z, in2 = 0.28 * 0.28 - (x * x + y * y + z * z - along * along);
         if (in2 < 0) continue; const t = along - Math.sqrt(in2);
         // Furniture is taken by a box about it, larger than what is seen of it: the cat one sees past its edge is still the one that is meant.
-        if (hit && t > near && /^(thing|yard-thing|given|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && (hit.kind === 'thing' && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
+        if (hit && t > near && /^(thing|easel|yard-thing|given|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && ((hit.kind === 'thing' || hit.kind === 'easel') && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
         take(t, { kind: 'cat', cat: c });
       }
       // (whoever keeps the workshop stands in it: a finger on them means them)
@@ -2114,7 +2123,7 @@
     }
     function update(dt) {
       lighten(dt); if (windows) windows.update(dt); changeSky(dt);
-      if (p) { if (p.land) p.land.update(dt, camera, rig.me); updatePictures(dt); showHover(); }
+      if (p) { if (p.land) p.land.update(dt, camera, rig.me); if (p.drawn) try { p.drawn.update(dt, camera, rig.me); } catch (e) { console.error('hall drawings error:', e); p.drawn.dispose(); p.drawn = null; } updatePictures(dt); showHover(); }
     }
     // A telephone that cannot keep up gets a lighter hall, step by step: js/hall-pace.js. Only frames drawn while something
     // moves count (a quiet hall is drawn at half pace on purpose).

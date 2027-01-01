@@ -525,7 +525,7 @@
     function seeTab() { const b = sheet.tabs.querySelector('[aria-pressed="true"]'); if (b) sheet.tabs.scrollLeft = b.offsetLeft - (sheet.tabs.clientWidth - b.offsetWidth) / 2; }
     // The things for a cat of one's own can be had once the walks with it are there (js/hall-cat-plan.js): until then the database does not know them.
     // So with those that have been made for the village's common ground.
-    const later = key => (!!H.catPlan && H.catPlan.THINGS.includes(key) && !(H.catData && H.catData.walks(settings))) || (!!H.commons && H.commons.NEW.includes(key) && !(H.commonsData && H.commonsData.has(settings)));
+    const later = key => (!!H.catPlan && H.catPlan.THINGS.includes(key) && !(H.catData && H.catData.walks(settings))) || (!!H.commons && H.commons.NEW.includes(key) && !(H.commonsData && H.commonsData.has(settings))) || (key === 'easel_mine' && !(H.drawData && H.drawData.on && H.drawData.on(settings)));
     function browse(focus = null, top = 0) {
       sheet.back = null; delete sheet.el.dataset.step; sheet.tabs.hidden = !!outside && !!outside.may; purse(); const grid = make('div', 'hallas-grid');
       for (const b of sheet.tabs.children) b.setAttribute('aria-pressed', String(b.dataset.group === tabNow())); seeTab();

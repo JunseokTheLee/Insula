@@ -307,19 +307,19 @@
   // Puts a state's things into the shell. Tall ones go with the wall they stand against; tall ones in the middle are on their own.
   function fill(THREE, room, state, models, skip = -1, rolling = false) {
     const trash = [], own = x => { trash.push(x); return x; }, { w, d } = A.size(state.level), put = [], lots = { all: [], n: [], e: [], s: [], w: [] }, tall = [], loose = [], shades = [], of = [], UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1); let rugs = 0;
-    const carried = new Map(), ride = new Map();     // what stands on a table goes with it wherever it goes: the thing -> its table, the table -> its list
+    const carried = new Map(), ride = new Map(), where = new Map();     // what stands on a table goes with it wherever it goes: the thing -> its table, the table -> its list
     if (H.atelierPlace) state.things.forEach((t, i) => { const it = itemOf(t.key); if (it && it.top && !t.wall && i !== skip) for (const n of H.atelierPlace.riders(state.things, i)) carried.set(n, i); });
-    state.things.map((t, i) => [t, i]).sort((a, b) => carried.has(a[1]) - carried.has(b[1])).forEach(([t, i]) => {
+    state.things.map((t, i) => [t, i]).sort((a, b) => carried.has(a[1]) - carried.has(b[1])).forEach(([t, i]) => {      // (where: the group a thing is in, and how it stands in there)
       const it = itemOf(t.key), object = models(t.key); if (!it || !object || i === skip) return;
       if (t.wall) { lots[t.wall].push({ object, matrix: new THREE.Matrix4().makeTranslation(t.u * WAY[t.wall], t.y, 0.002) }); return; }
       const p = place(state.level, t), b = boxOf(t), matrix = new THREE.Matrix4().compose(new THREE.Vector3(p.x, it.kind === 'rug' ? 0.003 + 0.004 * (rugs++ % 6) : highOf(state.things, i), p.z), new THREE.Quaternion().setFromAxisAngle(UP, p.ry), ONE);
       const table = ride.get(carried.get(i)); if (table) { table({ object, matrix }); return; }
       if (it.kind === 'floor') { shades.push([p.x, p.z, b.w * 1.45 + 0.12, b.d * 1.45 + 0.12]); of.push(null); }
       const gaps = { s: d - t.z - b.d / 2, e: w - t.x - b.w / 2, w: t.x - b.w / 2, n: t.z - b.d / 2 }, by = it.h > TALL ? ['s', 'e', 'w', 'n'].find(k => gaps[k] < HUG) : null;
-      if (by) { const g = room.walls[by].g; g.updateMatrix(); if (it.kind === 'floor') of[of.length - 1] = g; const lay = k => lots[by].push({ object: k.object, matrix: g.matrix.clone().invert().multiply(k.matrix) }); lay({ object, matrix }); ride.set(i, lay); }
-      else if (it.h > TALL) { const parts = [{ object, matrix }]; tall.push({ parts, x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, hide: 0, mark: of.length - 1 }); ride.set(i, k => parts.push(k)); }
+      if (by) { const g = room.walls[by].g; g.updateMatrix(); if (it.kind === 'floor') of[of.length - 1] = g; const lay = k => lots[by].push({ object: k.object, matrix: g.matrix.clone().invert().multiply(k.matrix) }); lay({ object, matrix }); ride.set(i, lay); where.set(i, { parent: g, matrix: lots[by][lots[by].length - 1].matrix }); }
+      else if (it.h > TALL) { const parts = [{ object, matrix }]; tall.push({ parts, x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, hide: 0, mark: of.length - 1 }); ride.set(i, k => parts.push(k)); where.set(i, { k: tall[tall.length - 1], matrix }); }
       else if (rolling && it.rolls) loose.push({ key: t.key, x: p.x, z: p.z, r: it.rolls, mark: of.length - 1, group: new THREE.Group(), turn: p.ry, parts: [{ object, matrix: new THREE.Matrix4().makeTranslation(0, -it.rolls, 0) }] });
-      else { lots.all.push({ object, matrix }); ride.set(i, k => lots.all.push(k)); }
+      else { lots.all.push({ object, matrix }); ride.set(i, k => lots.all.push(k)); where.set(i, { parent: room.root, matrix }); }
     });
     const hang = (parent, list) => { for (const m of merge(THREE, list, own)) { parent.add(m); put.push(m); } };
     hang(room.root, lots.all); for (const [side] of SIDES) hang(room.walls[side].g, lots[side]);
@@ -343,7 +343,8 @@
       const m = new THREE.Mesh(g, soft.material); m.renderOrder = 1; room.root.add(m); put.push(m);
     }
     for (const o of put) { o.updateMatrix(); o.matrixAutoUpdate = false; }
-    return { tall, loose, cast: () => cast(), solid: put.filter(o => !o.renderOrder), clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
+    for (const q of where.values()) if (q.k) q.parent = q.k.group;
+    return { tall, loose, hold: i => where.get(i) || null, cast: () => cast(), solid: put.filter(o => !o.renderOrder), clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
   }
   // Whether a box on the floor, a little larger than it is, lies on the way from a to b.
   function between(k, a, b) {
@@ -380,6 +381,8 @@
       put(i); const q = place(state.level, t); lifted = new THREE.Group(); lifted.index = i; for (const m of merge(THREE, [{ object: o, matrix: new THREE.Matrix4() }], x => x)) lifted.add(m);
       lifted.position.set(q.x, q.y + highOf(state.things, i), q.z); lifted.rotation.y = q.ry; room.root.add(lifted); return lifted;
     }
+    // Where something that belongs on thing i goes (js/hall-draw-room.js): { parent, matrix }, the same object as long as it stands there.
+    const AS_IT_IS = new THREE.Matrix4(); function hold(i) { return lifted && lifted.index === i ? { parent: lifted, matrix: AS_IT_IS } : inside ? inside.hold(i) : null; }
     function thingAt(o, v) {
       let best = null; const soft = 0.03;
       state.things.forEach((t, index) => {
@@ -422,7 +425,7 @@
     }
 
     return {
-      ready: Promise.resolve(), board: room.board, tilt: 0.27, setState, grow, lift, thingAt, covers, open, get state() { return state; }, get loose() { return inside ? inside.loose : []; }, get busy() { return !!growing; },
+      ready: Promise.resolve(), board: room.board, tilt: 0.27, setState, grow, lift, hold, thingAt, covers, open, get state() { return state; }, get loose() { return inside ? inside.loose : []; }, get busy() { return !!growing; },
       within: (x, z, f, d) => d, furnish() {}, showPlots() {}, update(dt) { if (growing) step(Math.min(dt || 0, 0.05)); },
       dispose() { if (inside) { inside.clear(); inside = null; } room.dispose(); },
     };

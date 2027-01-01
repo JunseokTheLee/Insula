@@ -128,7 +128,9 @@ window.Hall = window.Hall || {};
     STROKES: 4000, POINTS: 90000, POINTS_STROKE: 4000, BYTES: 160000,      // BYTES: of the base64; the database refuses more
     HANG: 8, SIZES: Object.freeze([0.6, 0.9, 1.2]),                       // metres of a frame's side on an atelier's wall
     SLOTS: 24, WHYS: Object.freeze(['sexual', 'hate', 'violence', 'private', 'copied', 'other']),
-    HOUSE: null,                                                           // { x, z, yaw, r, w, d, tall, stand } in every village: js/hall-draw-room.js's author measures and enters it
+    // The gallery's house in every village: to the left of whoever has just come in from the garden, on the meadow between the two streets. Clear of every path, lot, place
+    // for a present, bench, well, tower, of where the monster comes down and its easels, and of where a cat lies or somebody of the village stands (measured 2027-01-01).
+    HOUSE: Object.freeze({ x: 12.8, z: -1.8, yaw: 0.3, r: 1.4, w: 2.3, d: 1.6, tall: 2.02, stand: Object.freeze({ x: 12.8 + Math.sin(0.3) * 1.7, z: -1.8 + Math.cos(0.3) * 1.7, yaw: 0.3 + Math.PI }) }),
     ROOM: /^gallery(?:-([1-9]\d?))?$/,
     galleryOf: id => { const m = /^gallery(?:-([1-9]\d?))?$/.exec(String(id)); return m ? +(m[1] || 1) : 0; },
     roomId: n => (n > 1 ? `gallery-${n}` : 'gallery'),

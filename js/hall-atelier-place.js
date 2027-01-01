@@ -19,6 +19,8 @@
 //   move(things, i, t)        the things with i put up as t: what stands on it goes along and turns with it
 //   riders(things, i)         [index] of the small things standing on the table i
 //   kinds(things)             how many different ones there are
+//   keepClear(f)              f(level) → [box] of what else hangs there, my drawings (js/hall-draw-room.js): fits, spot and first keep clear of it
+//                             while I arrange things. tidy does not: it gives everybody the same. null: nothing
 //
 // THE RULES. Two things never take up the same room (a shelf may hang above a
 // sofa, a lamp may stand on a desk). Rugs lie under everything but one another.
@@ -36,7 +38,8 @@
   const FLOOR = 0.12, CEIL = A.H_WALL - 0.08;        // between these things hang
   const FRAME = 0.12;                                // the wood round a window
   const itemOf = key => window.atelierItem(key), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), round = v => Math.round(v * 1000) / 1000;
-  H.atelierPlace = { GRID, FINE, tidy, lift, blocks, reach, turned, box, fits, spot, first, move, riders, kinds, windows };
+  H.atelierPlace = { GRID, FINE, tidy, lift, blocks, reach, turned, box, fits, spot: (state, i, t) => spot(state, i, t, true), first, move, riders, kinds, windows, keepClear(f) { pictures = f; } };
+  let pictures = null;
 
   function turned(key, yaw) { const i = itemOf(key) || { w: 0.4, d: 0.4 }; return yaw % 2 ? { w: i.d, d: i.w } : { w: i.w, d: i.d }; }
   function kinds(things) { return new Set(things.map(t => t.key)).size; }
@@ -65,10 +68,10 @@
   const meet = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > SOFT && Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > SOFT && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > SOFT / 2;
 
   // Everything thing i has to keep clear of, worked out once: looking for a place asks many times.
-  function others(state, i) {
+  function others(state, i, drawings = false) {
     const own = i < state.things.length ? riders(state.things, i) : [], out = [];
     state.things.forEach((o, n) => { if (n === i || own.includes(n)) return; const it = itemOf(o.key); if (it) out.push({ n, it, o, b: box(state.things, n, state.level) }); });
-    return { list: out, own: own.map(n => state.things[n]), was: state.things[i] };
+    return { list: out, own: own.map(n => state.things[n]), was: state.things[i], hung: (drawings && pictures && pictures(state.level)) || [] };
   }
   function good(state, i, t, all) {
     const it = itemOf(t.key), S = A.size(state.level); if (!it || !window.atelierIndoors(it)) return false;
@@ -77,7 +80,7 @@
       const wins = windows(state.level).filter(k => k.side === t.wall);
       if (it.over) { if (!wins.some(k => Math.abs(k.u - t.u) < 0.02)) return false; }
       else if (wins.some(k => Math.abs(k.u - t.u) < (k.w + it.w) / 2 - SOFT && t.y + it.h / 2 > k.y0 && t.y - it.h / 2 < k.y1)) return false;
-      const b = boxOf(t, 0, state.level); return !all.list.some(k => k.it.kind !== 'rug' && meet(b, k.b));
+      const b = boxOf(t, 0, state.level); return !all.hung.some(k => meet(b, k)) && !all.list.some(k => k.it.kind !== 'rug' && meet(b, k.b));
     }
     const s = turned(t.key, t.yaw), x0 = t.x - s.w / 2, x1 = t.x + s.w / 2, z0 = t.z - s.d / 2, z1 = t.z + s.d / 2;
     if (x0 < EDGE - 0.001 || z0 < EDGE - 0.001 || x1 > S.w - EDGE + 0.001 || z1 > S.d - EDGE + 0.001) return false;
@@ -91,7 +94,7 @@
     // What stands on a table goes with it.
     const mine = [{ x0, x1, y0: y, y1: y + it.h, z0, z1 }, ...all.own.map(o => boxOf(along(all.was, t, o), it.top, state.level))];
     if (mine.some(b => b.x0 < EDGE - 0.001 || b.z0 < EDGE - 0.001 || b.x1 > S.w - EDGE + 0.001 || b.z1 > S.d - EDGE + 0.001)) return false;
-    return !all.list.some(k => k.it.kind !== 'rug' && !(k.it.top && y === k.it.top) && mine.some(b => meet(b, k.b)));
+    return !all.hung.some(k => mine.some(b => meet(b, k))) && !all.list.some(k => k.it.kind !== 'rug' && !(k.it.top && y === k.it.top) && mine.some(b => meet(b, k.b)));
   }
   // Where o, standing on a table, is when that has gone from a to b.
   function along(a, b, o) {
@@ -99,7 +102,7 @@
     return { key: o.key, x: round(b.x + x), z: round(b.z + z), yaw: (o.yaw + turns) % 4 };
   }
   function move(things, i, t) { const own = riders(things, i); return things.map((o, n) => (n === i ? t : own.includes(n) ? along(things[i], t, o) : o)); }
-  function fits(state, i, t) { return good(state, i, t, others(state, i)); }
+  function fits(state, i, t) { return good(state, i, t, others(state, i, true)); }
 
   // ---------- looking for a place ----------
   // On the grid, but never through a wall: close to one it stands against it.
@@ -113,8 +116,8 @@
     if (it.over) { const near = windows(state.level).filter(k => k.side === wall).sort((p, q) => Math.abs(p.u - u) - Math.abs(q.u - u))[0]; return near ? { key: t.key, wall, u: round(near.u), y: round(0.04 + it.h / 2) } : null; }
     return { key: t.key, wall, u: round(clamp(Math.round(u / FINE) * FINE, a, L - a)), y: round(clamp(Math.round(y / FINE) * FINE, FLOOR + it.h / 2 + 0.001, CEIL - it.h / 2 - 0.001)) };
   }
-  function spot(state, i, t) {
-    const it = itemOf(t.key), S = A.size(state.level); if (!it) return null; const all = others(state, i), ok = k => k && good(state, i, k, all);
+  function spot(state, i, t, drawings = false) {
+    const it = itemOf(t.key), S = A.size(state.level); if (!it) return null; const all = others(state, i, drawings), ok = k => k && good(state, i, k, all);
     if (it.kind === 'wall') {
       const near = wallAt(state, t, t.wall, t.u, t.y); if (ok(near)) return near;
       for (const side of [t.wall, ...['n', 'w', 'e'].filter(k => k !== t.wall)]) {
@@ -136,14 +139,14 @@
 
   // Something new, where somebody with taste might put it.
   function first(state, key) {
-    const it = itemOf(key), S = A.size(state.level), n = state.things.length; if (!it || !window.atelierIndoors(it)) return null; const all = others(state, n), wins = windows(state.level); let best = null, least = Infinity;
+    const it = itemOf(key), S = A.size(state.level), n = state.things.length; if (!it || !window.atelierIndoors(it)) return null; const all = others(state, n, true), wins = windows(state.level); let best = null, least = Infinity;
     const offer = (t, cost) => { if (cost < least && t && good(state, n, t, all)) { best = t; least = cost; } };
     if (it.kind === 'wall') {
       const eye = it.h < 0.55 && it.w > 1.4 ? 2.6 : 1.6;
       for (const side of ['n', 'w', 'e']) { const L = side === 'n' ? S.w : S.d; for (let u = 0; u <= L; u += FINE) for (const y of [eye, eye + 0.5, eye - 0.375, eye - 0.75]) offer(wallAt(state, { key }, side, u, y), (side === 'n' ? 0 : 1.2) + Math.abs(y - eye) * 2.4 + Math.abs(u - L / 2) * 0.3); }
-      return best || spot(state, n, { key, wall: 'n', u: S.w / 2, y: 1.6 });
+      return best || spot(state, n, { key, wall: 'n', u: S.w / 2, y: 1.6 }, true);
     }
-    if (it.kind === 'rug') return spot(state, n, { key, x: S.w / 2, z: S.d / 2 - 0.2, yaw: 0 }) || spot(state, n, { key, x: S.w / 2, z: S.d / 2, yaw: 1 });
+    if (it.kind === 'rug') return spot(state, n, { key, x: S.w / 2, z: S.d / 2 - 0.2, yaw: 0 }, true) || spot(state, n, { key, x: S.w / 2, z: S.d / 2, yaw: 1 }, true);
     if (it.small) for (const k of all.list) if (k.it.top && !k.o.wall) for (const e of [0, -0.25, 0.25, -0.45, 0.45]) { const c = k.o.yaw % 2; offer(floorAt(state, { key, yaw: k.o.yaw }, k.o.x + (c ? 0 : e), k.o.z + (c ? e : 0)), Math.abs(e)); }
     if (best) return best;
     // Its back to a wall and its front to the room; tall things not in front of a window.
@@ -155,7 +158,7 @@
       }
     }
     if (least < 2.6) return best;
-    const t = spot(state, n, { key, x: S.w / 2, z: S.d / 2, yaw: 0 }) || spot(state, n, { key, x: S.w / 2, z: S.d / 2, yaw: 1 }); return best && !t ? best : t;
+    const t = spot(state, n, { key, x: S.w / 2, z: S.d / 2, yaw: 0 }, true) || spot(state, n, { key, x: S.w / 2, z: S.d / 2, yaw: 1 }, true); return best && !t ? best : t;
   }
 
   // ---------- for the room ----------
