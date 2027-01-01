@@ -92,7 +92,7 @@
     async function ask(t) {
       t.asked = now(); tries++; const b = bears(); if (b) b.hold(); let r = { ok: false, reason: 'error' }; try { r = await F.fetched(t.plant); } catch (e) { console.error('cat fruits error:', e); }
       if (t.by !== me.id) { if (b) b.let(); return; } t.answer = r;
-      if (r.ok || r.reason === 'done') { over = today(); keep(KEY, over); } else if (r.reason === 'error') wait = now() + AGAIN; else if (!['none', 'many'].includes(r.reason)) over = today();
+      if (r.ok || r.reason === 'done') { over = today(); keep(KEY, over); } else if (r.reason === 'error') wait = now() + AGAIN; else if (!['none', 'many', 'grey'].includes(r.reason)) over = today();
       if (garden().restock) garden().restock(); if (!r.ok) { if (b) b.let(); return; }
       if (trip !== t || t.gone) tell(t);          // (it is back already, or we are somewhere else)
     }

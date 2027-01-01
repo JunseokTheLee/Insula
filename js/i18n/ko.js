@@ -652,6 +652,8 @@ const T = {
   gardenFruitAbout: '다 자란 내 식물에 열리는 그림열매예요. 지금 {n}개까지 딸 수 있어요', gardenFruitAboutNone: '다 자란 내 식물에 열리는 그림열매예요. 조금 쉬었다가 다시 딸 수 있어요',
   gardenFruitHangs: '그림열매 {n}개가 열렸어요', gardenFruitPicked: '그림열매를 땄어요', gardenFruitWait: '{time} 뒤에 다시 열려요', gardenFruitHoursMin: '{h}시간 {m}분', gardenFruitHours: '{h}시간', gardenFruitMin: '{m}분',
   gardenFruitGot: '그림열매 {n}개를 땄어요!', gardenFruitSome: '바구니가 가득 차서 {n}개만 땄어요. 나머지는 그대로 기다리고 있어요', gardenFruitMany: '바구니가 가득 찼어요. 열매는 그대로 기다리고 있을게요', gardenFruitManyWait: '바구니가 가득 찼어요. {time} 뒤에 또 딸 수 있어요. 열매는 그대로 기다려요',
+  gardenFruitGrey: '마을이 잿빛인 동안에는 열매를 딸 수 없어요. 열매는 그대로 기다려요',
+  monsterGone: '먹보 얼룩은 벌써 돌아갔어요', monsterStopped: '물총을 내려놓았어요', monsterWashLater: '물총을 내려놓았어요. 남은 얼룩은 언제든 씻을 수 있어요', monsterClean: '얼룩을 모두 씻었어요. 마을에 색이 돌아왔어요!',
   gardenFruitNone: '아직 열매가 열리지 않았어요', gardenFruitOff: '지금은 열매를 딸 수 없어요', gardenFruitFailed: '연결이 고르지 않아요. 한 번 더 눌러 주세요. 두 번 따지지는 않아요',
   gardenFruitFeed: '물감 주기', gardenFruitFeedHint: '물감을 주면 바로 열려요', gardenFruitFeedLater: '물감을 가득 모아 주면 바로 열려요', gardenFruitAgain: '그림열매가 다시 열렸어요!', gardenNoRipe: '열매가 아직 달려 있어요. 따고 나서 물감을 주세요. 물감은 그대로예요', gardenFruitHelpFeed: '열매를 딴 식물에 물감을 주면 기다리지 않아도 바로 다시 열려요.',
   gardenFruitHelpNear: '곁에 있는 분에게도 선물할 수 있어요.', gardenFruitHelp: '다 자란 내 식물에는 그림열매가 열려요. 곁에 서서 따면 시간이 지난 뒤 다시 열려요. 작가의 방에 있는 선물 상자에서 작가에게 선물할 수도 있어요.',

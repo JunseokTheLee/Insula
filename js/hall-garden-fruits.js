@@ -53,7 +53,7 @@
   const PATIENCE = 12000;                         // ms; an answer that takes longer counts as lost
   const FRESH_FOR = 300000;                       // ms; what is ripe by then is worked out here
   const CROP = { small: 1, large: 2, bush: 2, tree: 3, big: 5 };       // as in the database (garden_fruit_plants)
-  const WHY = ['many', 'none', 'notmine', 'young', 'own', 'off', 'signin', 'closed'];
+  const WHY = ['many', 'none', 'notmine', 'young', 'own', 'off', 'signin', 'closed', 'grey'];
   const whole = (v, least, most, or) => { const n = Number(v); return v != null && v !== '' && Number.isInteger(n) && n >= least && n <= most ? n : or; };
   const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -154,7 +154,7 @@
   function told(r, whereAll) {
     if (r.ok) { const s = mine(), more = s && s.left < 1 && r.got.some(g => (of(g.id) || { n: 0 }).n > 0) || (whereAll && whereAll.length && s && s.left < 1 && count(whereAll) > 0); return tr(more ? 'gardenFruitSome' : 'gardenFruitGot', { n: r.sum }); }
     if (r.reason === 'many') { const s = mine(); return s && s.again > Date.now() ? tr('gardenFruitManyWait', { time: span(s.again - Date.now()) }) : tr('gardenFruitMany'); }
-    return tr({ none: 'gardenFruitNone', off: 'gardenFruitOff', signin: 'gardenFruitOff' }[r.reason] || 'gardenFruitFailed');
+    return tr({ none: 'gardenFruitNone', off: 'gardenFruitOff', signin: 'gardenFruitOff', grey: 'gardenFruitGrey' }[r.reason] || 'gardenFruitFailed');
   }
 
   const api = H.fruits = {

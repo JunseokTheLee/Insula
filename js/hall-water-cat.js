@@ -49,7 +49,7 @@
     // trip: { colors, has: the drop is in its mouth, lays: s into its 'bring', drop: { mesh, how: 'mouth' | 'falls' | 'flies', t, from, at } }
     // ours: the steps we have given it, as long as nothing else has come between
     const mates = () => (h.mates && h.mates()) || {}, mine = () => mates().mine || null, feet = () => mates().feet || null;
-    const yard = () => { const r = h.room && h.room(); return !!r && r.kind === 'garden' && !!H.gardenPlan && H.gardenPlan.zoneOf(r.id) === 1 && !(h.moving && h.moving()); };
+    const yard = () => { if (h.yard) return h.yard(); const r = h.room && h.room(); return !!r && r.kind === 'garden' && !!H.gardenPlan && H.gardenPlan.zoneOf(r.id) === 1 && !(h.moving && h.moving()); };
     const tricks = m => ((m && m.cat && m.cat.tricks) || []).length, self = g => (g.players || []).find(p => p.id === 'me') || null;
     const full = g => { const p = self(g); return !!p && Number.isFinite(p.shots) && p.shots >= tank; };
     const voice = (m, name) => { if (m.body.onSound) m.body.onSound(name); };

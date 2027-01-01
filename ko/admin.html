@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20270101-142303">
-<link rel="stylesheet" href="/css/kit.css?v=20270101-142303">
-<link rel="stylesheet" href="/css/base.css?v=20270101-142303">
-<link rel="stylesheet" href="/css/admin.css?v=20270101-142303">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20270101-142957">
+<link rel="stylesheet" href="/css/kit.css?v=20270101-142957">
+<link rel="stylesheet" href="/css/base.css?v=20270101-142957">
+<link rel="stylesheet" href="/css/admin.css?v=20270101-142957">
 </head>
 
 <body>
@@ -1250,6 +1250,55 @@
               </div>
               <p class="admin-help" id="adminWaterStats" role="status" hidden></p>
             </div>
+            <div data-group="games" class="admin-option-card" id="adminMonsterCard" hidden>
+              <h3><span class="hi hi-monster" aria-hidden="true"></span>마을 몬스터</h3>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="monsterEnabled" disabled> <strong>마을 몬스터</strong> &mdash; 색을 먹는 얼룩이 가끔 바다에서 아뜰리에 마을로 올라옵니다. 회원들이 작품의 색을 채운 물총으로 함께 물리칩니다. 정원과 아뜰리에 마을이 켜져 있어야 하고, DB 업데이트 <code>0140</code> 이 필요합니다. <em>(기본: 꺼짐)</em></label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="monsterPush" disabled> <strong>알림</strong> &mdash; 나타나면 회원 모두에게 알립니다. 회원은 전시장 메뉴에서 이 알림만 끌 수 있습니다. <em>(기본: 켜짐)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterPerDay">하루에 나타나는 <strong>횟수</strong>: 2 는 낮과 저녁, 1 은 저녁에만, 0 은 나타나지 않음. <em>(기본: 2)</em></label>
+                <div class="admin-range"><input id="adminMonsterPerDay" type="number" min="0" max="2" step="1" data-setting="monsterPerDay" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterNoon"><strong>낮</strong>에 나타날 수 있는 시간대가 시작되는 시각(한국, 0~23시). <em>(기본: 12)</em></label>
+                <div class="admin-range"><input id="adminMonsterNoon" type="number" min="0" max="23" step="1" data-setting="monsterNoon" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterEvening"><strong>저녁</strong>에 나타날 수 있는 시간대가 시작되는 시각(한국, 0~23시). <em>(기본: 19)</em></label>
+                <div class="admin-range"><input id="adminMonsterEvening" type="number" min="0" max="23" step="1" data-setting="monsterEvening" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterSpan">시간대의 <strong>길이(시간)</strong>: 그 안에서 날마다 다른 시각에, 전시장에 회원이 있을 때 나타납니다. 1~6. <em>(기본: 3)</em></label>
+                <div class="admin-range"><input id="adminMonsterSpan" type="number" min="1" max="6" step="1" data-setting="monsterSpan" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterMinutes">머무는 <strong>시간(분)</strong>: 이 안에 물리쳐야 합니다. 모이는 시간을 포함합니다. 5~20. <em>(기본: 10)</em></label>
+                <div class="admin-range"><input id="adminMonsterMinutes" type="number" min="5" max="20" step="1" data-setting="monsterMinutes" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterGather">그 가운데 <strong>모이는 시간(분)</strong>: 바다에서 다가오는 동안입니다. 1~5. <em>(기본: 3)</em></label>
+                <div class="admin-range"><input id="adminMonsterGather" type="number" min="1" max="5" step="1" data-setting="monsterGather" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterStrength"><strong>세기(%)</strong>: 물리치는 데 필요한 횟수입니다. 함께하는 사람이 많을수록 저절로 늘어납니다. 너무 어려우면 낮춥니다. 25~400. <em>(기본: 100)</em></label>
+                <div class="admin-range"><input id="adminMonsterStrength" type="number" min="25" max="400" step="5" data-setting="monsterStrength" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterFruits">물리쳤을 때 함께한 회원마다 받는 <strong>그림열매</strong>(열 번 이상 맞힌 회원). 0~30. <em>(기본: 5)</em></label>
+                <div class="admin-range"><input id="adminMonsterFruits" type="number" min="0" max="30" step="1" data-setting="monsterFruits" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterGreyHours">물리치지 못했을 때 마을이 <strong>잿빛인 시간</strong>: 그동안 그 마을 앞뜰의 열매를 딸 수 없고 함께 쓰는 물건이 망가져 보입니다. 얼룩을 모두 씻거나 다음 몬스터를 물리치면 먼저 풀립니다. 0 이면 벌칙이 없습니다. 0~72. <em>(기본: 24)</em></label>
+                <div class="admin-range"><input id="adminMonsterGreyHours" type="number" min="0" max="72" step="1" data-setting="monsterGreyHours" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterMonthly">한 달에 쓸 수 있는 <strong>실시간 메시지(만 건)</strong>: 다 쓰면 다음 달까지 다른 회원이 쏘는 물줄기만 보이지 않고 싸움은 그대로 이어집니다. 0~300. <em>(기본: 50)</em></label>
+                <div class="admin-range"><input id="adminMonsterMonthly" type="number" min="0" max="300" step="1" data-setting="monsterMonthly" disabled></div>
+              </div>
+            </div>
 
             <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-people" aria-hidden="true"></span>네트워크</h3>
@@ -1657,22 +1706,22 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20270101-142303"></script>
-<script src="/js/i18n/ko.js?v=20270101-142303"></script>
-<script src="/js/common.js?v=20270101-142303"></script>
-<script src="/js/auth.js?v=20270101-142303"></script>
-<script src="/js/guest.js?v=20270101-142303"></script>
-<script src="/js/notifications.js?v=20270101-142303"></script>
-<script src="/js/push.js?v=20270101-142303"></script>
-<script src="/js/color-engine.js?v=20270101-142303"></script>
-<script src="/js/matching.js?v=20270101-142303"></script>
-<script src="/js/admin-fruits.js?v=20270101-142303"></script>
-<script src="/js/admin-db.js?v=20270101-142303"></script>
-<script src="/js/admin-cats.js?v=20270101-142303"></script>
-<script src="/js/admin-recent.js?v=20270101-142303"></script>
-<script src="/js/admin-steps.js?v=20270101-142303"></script>
-<script src="/js/admin-deploys.js?v=20270101-142303"></script>
-<script src="/js/admin.js?v=20270101-142303"></script>
+<script src="/js/supabase-client.js?v=20270101-142957"></script>
+<script src="/js/i18n/ko.js?v=20270101-142957"></script>
+<script src="/js/common.js?v=20270101-142957"></script>
+<script src="/js/auth.js?v=20270101-142957"></script>
+<script src="/js/guest.js?v=20270101-142957"></script>
+<script src="/js/notifications.js?v=20270101-142957"></script>
+<script src="/js/push.js?v=20270101-142957"></script>
+<script src="/js/color-engine.js?v=20270101-142957"></script>
+<script src="/js/matching.js?v=20270101-142957"></script>
+<script src="/js/admin-fruits.js?v=20270101-142957"></script>
+<script src="/js/admin-db.js?v=20270101-142957"></script>
+<script src="/js/admin-cats.js?v=20270101-142957"></script>
+<script src="/js/admin-recent.js?v=20270101-142957"></script>
+<script src="/js/admin-steps.js?v=20270101-142957"></script>
+<script src="/js/admin-deploys.js?v=20270101-142957"></script>
+<script src="/js/admin.js?v=20270101-142957"></script>
 
 </body>
 </html>

@@ -13,7 +13,7 @@
 //   wide mouth it swallows colours with: it is a monster, greedy and a little silly, not horrible: no teeth like knives, no blood. Each hit
 //   leaves a splat in the colours of that very picture ON it, and they stay: at the end it is colourful all over, hiccups, bursts into drops of
 //   colour and runs off into the sea as a tiny blot. (Dolls have neither mouth nor moods, as ever: the monster is no doll.)
-// NEVER   · a plant, a house, furniture, a gift, a cat or an artwork that is harmed, eaten or lost · a doll hurt, thrown out or sad: ink only slows it a
+// NEVER   · a plant, a house, furniture, a cat or an artwork that is harmed, anything at all that is lost (BROKEN things mend) · a doll hurt, thrown out or sad: ink only slows it a
 //     moment and leaves a grey splash on it · a ranking, a tally, who hit how often: only "5명이 함께 물리쳤어요" · a name, or who was not there · a word of
 //     blame when it got away · a fight that begins by itself: one takes a pistol by pressing a button, whoever does not is not aimed at · paint on the artworks ·
 //     a pistol in the hall or an atelier: it is put away outside the village
@@ -35,7 +35,8 @@
 // Lost: from that moment on, for monsterGreyHours (24), houses, grass, paths, plants, fences and gifts of THAT village have lost their colour: pale, soft, washed out, still light: not
 // dark, not frightening. Dolls, cats, the sky, the sea and the pictures on the easels keep theirs. STAINS (20) large blots of ink lie about. Meanwhile the FRUITS of plants in that village's yards cannot
 // be picked (nothing is lost: they wait). Everything else goes on as ever. It is over when · the hours are up · all stains are washed off: anybody with a pistol, WASH hits each; the easels stand there as long · the next monster is driven off.
-// With each stain that goes, colour comes back round it.
+// With each stain that goes, colour comes back round it. BROKEN   what the village has in common (gifts on the common ground, benches, jars) leans and is cracked meanwhile, each thing with the stain nearest to it: washed, it
+// hops back into its place, whole. It is only seen: nothing is gone, one walks as ever, the database knows nothing of it. Nobody's own house, yard things or plants are broken, they only lose their colour.
 // WON   Whoever has hit at least LEAST times is given monsterFruits; a rainbow stands over the village for BOW seconds.
 //
 // ==================== who makes what ====================
@@ -95,7 +96,7 @@
 //        garden_pick and cat_fruits leave the plants of a grey village alone: reason 'grey'
 //
 // ==================== trying it out ====================
-//   ?mock&village=3&room=village&monster           it has just landed · &monster=coming · &monster=590 so old, in seconds · &monster=grey (&stains=3 left) · &monster=won · &monster=soon it comes in ten seconds, wherever I am
+//   ?mock&garden&village=3&room=village&monster           it has just landed · &monster=coming · &monster=590 so old, in seconds · &monster=grey (&stains=3 left) · &monster=won · &monster=soon it comes in ten seconds, wherever I am
 //   &need=20 hits it takes · &fighters=N others who hit it, too · &monsterlost: answers do not arrive · &nomonster · &guest · window.__hall.monster
 //   Hall.monsterPlan.fake({ age, need, … }) -> an appearance, for trying a part by itself
 "use strict";
