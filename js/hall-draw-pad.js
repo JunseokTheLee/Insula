@@ -94,7 +94,7 @@
 
     eye2.arc(88, 88, 87, 0, 2 * PI); eye2.clip();
     let open = false, o = null, before = null, strokes = [], ahead = [], rev = 0, savedRev = 0, keptRev = 0, locked = false, busy = 0, turn = 0;      // ahead: undone, the next one last; rev: which state of the drawing this is
-    let base = null, lens = null, lensTurn = 0, lensTimer = 0;
+    let base = null, lens = null, lensTurn = 0, lensTimer = 0, heavy = Infinity;       // heavy: lines so many pixels wide are more than this phone can draw on the glass in time
     const room = { w: 0, h: 0, left: 0, top: 0, s: 0.3, d: 1 }, view = { z: 1, x: 0, y: 0 };         // s: css px per unit when not enlarged; d: pixels per css px. view: how much larger, and where the sheet's corner is on the stage
     const pen = { tool: 'pencil', width: { pencil: 1, brush: 1, water: 1, crayon: 1, eraser: 1 }, color: BASE[0], last: 'pencil', mine: false }; let gathered = [];
     try { const k = JSON.parse(localStorage.getItem(KEY) || '{}'); if (TOOLS.includes(k.tool) && k.tool !== 'eraser') pen.tool = pen.last = k.tool; for (const t of TOOLS) if ([0, 1, 2].includes((k.width || {})[t])) pen.width[t] = k.width[t]; if (isHex(k.color)) pen.color = k.color.toLowerCase(); } catch (e) { /* as new */ }
@@ -142,7 +142,7 @@
       const ok = await mine.paint(strokes, async () => { do await breath(); while (live && mark === lensTurn); }, 6).catch(e => { console.error('hall draw pad error:', e); return false; }); if (mark !== lensTurn) return; if (!ok) { mine.dispose(); lens = null; return; } glass.classList.add('on');
     }
     // The ink makes its paper when it is first needed: now, not under the first line.
-    function warm(f) { eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); f.front.begin({ tool: pen.tool, color: [0, 0, 0], width: 4, points: [] }); f.front.cancel(); }
+    function warm(f) { f.front.begin({ tool: pen.tool, color: [0, 0, 0], width: 4, points: [] }); f.front.cancel(); }
     const breath = () => new Promise(done => { const t = setTimeout(done, 40); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); done(); }, 0)); });
 
     // ==================== a line under the finger ====================
@@ -179,9 +179,9 @@
     function beginPart(L) {
       L.cap = leftFor(); if (L.cap < 24) { L.dead = true; tellFull(); pass(tr('drawPadFull'), 5000); return false; } const color = L.tool === 'eraser' ? P.PAPER : pen.color;
       if (L.tool !== 'eraser' && !used().has(color) && used().size >= P.COLORS_MAX - 1) { L.dead = true; pass(tr('drawPadManyColors')); return false; }
-      const on = lens && lens.ready && glass.classList.contains('on') ? lens : base; catchUp(on); L.on = on; L.s = { tool: L.tool, color: rgbOf(color), width: WIDTHS[L.tool][pen.width[L.tool]], points: [] }; L.more = []; L.begun = false; return true;
+      const wide = WIDTHS[L.tool][pen.width[L.tool]], on = lens && lens.ready && glass.classList.contains('on') && wide * lens.view.k < heavy ? lens : base; if (on === base) glass.classList.remove('on'); catchUp(on); L.on = on; L.slow = 0; L.s = { tool: L.tool, color: rgbOf(color), width: wide, points: [] }; L.more = []; L.begun = false; return true;
     }
-    const push = L => { if (!L.s || !L.more.length) return; const f = L.on.front; if (!L.begun) { f.n = strokes.length; f.begin({ ...L.s, points: [] }); L.begun = true; } f.more(L.more); L.more = []; };
+    const push = L => { if (!L.s || !L.more.length) return; const f = L.on.front, t = now(); if (!L.begun) { f.n = strokes.length; f.begin({ ...L.s, points: [] }); L.begun = true; } f.more(L.more); L.more = []; if (L.on === lens && now() - t > 13 && ++L.slow === 5) heavy = min(heavy, L.s.width * lens.view.k * 0.95); };
     function endPart(L) { if (!L.s) return; push(L); const on = L.on; L.s = null; if (!L.begun) return; const s = on.front.end(); if (!s) return; L.parts++; const i = strokes.length; strokes.push(s); points += s.points.length; ahead = []; on.seal(i); changed(); if (++drawn === 4 && !hinted) { hinted = true; seen(); words(); } }
     function used() { if (used.at !== rev) { used.at = rev; used.set = new Set(strokes.filter(s => s.tool !== 'eraser').map(s => hexOf(s.color))); } return used.set; }
     function letGo(keep) {
@@ -220,7 +220,7 @@
     function catchUp(f) { while (f.done < strokes.length) f.lay(strokes, 1e9); }
     let idleTimer = 0; function idle(ms = 60) { clearTimeout(idleTimer); idleTimer = setTimeout(rest, ms); }
     function rest() {
-      if (!open) return; if (live || busy) { idle(120); return; } const t = now(); for (const f of [base, lens]) while (f && f.ready && f.done < strokes.length) { f.lay(strokes, 5); if (now() - t > 5) { idle(16); return; } }
+      if (!open) return; if (live || busy) { idle(120); return; } const t = now(); for (const f of [base, lens]) while (f && f.ready && f.done < strokes.length) { f.lay(strokes, 5); if (now() - t > 5) { idle(16); return; } } if (lens && lens.ready) glass.classList.add('on');
       if (keptRev !== rev) { keep(); idle(200); return; } count();
     }
     let kept = false; function keep() { const at = rev; keptRev = at; const D = H.drawData; if (!D || !D.keepDraft) { kept = false; return; } try { Promise.resolve(D.keepDraft(strokes.slice())).then(r => { kept = r !== false && !(r && r.ok === false); }, () => { kept = false; }); } catch (e) { kept = false; console.error('hall draw pad error:', e); } }
@@ -274,7 +274,7 @@
     }
     function up(e) {
       if (e.pointerType === 'pen') { penDown = false; penAt = now(); } const was = fingers.delete(e.pointerId); if (drag && e.pointerId === drag.id) { drag = null; return; } if (pinch && was) { if (!fingers.size) pinch = null; else if (fingers.size === 1) pinch.ids = []; else squeeze(); return; }
-      if (!live || e.pointerId !== live.id) return; const L = live; if (e.type === 'pointerup') { const q = from(e); q.p = L.p; queue.push(q); } for (const q of queue) if (live === L) feed(L, q); queue.length = 0; if (live === L) letGo(e.type !== 'pointerup');      // (taken away by the phone: what is drawn stays, a finger that was only waiting leaves nothing)
+      if (!live || e.pointerId !== live.id) return; const L = live; if (e.type === 'pointerup') { const q = from(e); q.p = L.p; queue.push(q); } if (L.wait && queue.some(q => hypot(q.x - L.x0, q.y - L.y0) > STIR)) go(); for (const q of queue) if (live === L) feed(L, q); queue.length = 0; if (live === L) letGo(e.type !== 'pointerup');      // (taken away by the phone: what is drawn stays, a finger that was only waiting leaves nothing)
     }
     let drag = null; function grab(e) { try { stage.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } drag = { id: e.pointerId, cx: e.clientX, cy: e.clientY, x: view.x, y: view.y }; hideMark(); }
     stage.addEventListener('pointerdown', down); stage.addEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, up); stage.addEventListener('lostpointercapture', e => { if (live && e.pointerId === live.id) up(e); });
@@ -323,7 +323,9 @@
         gathered = [...new Set((o.palette || []).filter(isHex).map(c => c.toLowerCase()))].filter(c => !BASE.includes(c)).slice(0, P.GATHERED); view.z = 1; room.w = room.h = 0; hinted = true; try { hinted = Number(localStorage.getItem(KEY + '.hint')) >= 3; } catch (e) { /* shown every time */ }
         el.setAttribute('aria-label', o.title || tr('drawPadTitle')); colours(); el.hidden = false; document.documentElement.classList.add('drawing'); addEventListener('keydown', key, true); addEventListener('keyup', key, true); watch.observe(stage); layout(); rows(); words(); el.focus({ preventScroll: true });
         // As large as it is on this screen, whichever way the phone is held; no larger than the phone can bear.
-        const side = clamp(ceil(max(room.s * SIDE, min(innerWidth, innerHeight) - 14) * room.d / 2) * 2, 1024, MOST); base = surface(Ink, paper, side, side); warm(base); if (strokes.length) await repaint(); else base.ready = true; if (mark1 !== turn) return; rows(); idle(300);
+        const side = clamp(ceil(max(room.s * SIDE, min(innerWidth, innerHeight) - 14) * room.d / 2) * 2, 1024, MOST); base = surface(Ink, paper, side, side); eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); warm(base); if (strokes.length) await repaint(); else base.ready = true; if (mark1 !== turn) return; rows(); idle(300);
+        // … and the one for what is enlarged, once it is quiet.
+        for (const [ms, k] of [[900, 2], [1500, 5]]) setTimeout(() => { if (mark1 === turn && open && !live && !lens) try { const f = surface(Ink, document.createElement('canvas'), 32, 32, { x: 0, y: 0, k }); if (f.sharp) warm(f); f.dispose(); } catch (e) { /* made when it is needed */ } }, ms);
       },
       async close() { if (!open) return; letGo(true); const mark1 = turn, late = slow(); hideCard(); lock(true); if (keptRev !== rev) keep(); await Promise.race([save(false), wait(4000)]); clearTimeout(late); if (mark1 === turn) shut(); },
       back() { if (!open) return false; if (card.classList.contains('on') && !card.querySelector('.halldr-acts').hidden) { answer('stay'); return true; } return locked; },
