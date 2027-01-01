@@ -44,7 +44,7 @@
   const P = H.monsterPlan, G = H.gardenPlan, V = H.village; if (!P || !G || !V) return;
   const { clamp, smooth, forward, turnTo, heading, rng } = H.util, N = P.STAINS.length, WASH = P.WASH;
   const AT = H.sky ? H.sky.TINT_AT : -20;                         // the colour of the evening is laid over all that is drawn before (js/hall-sky-plan.js)
-  const MINE = 20, COMING = 1.2, RISE = 1.5, DOWN = 2.25, BOW = 4;      // seconds the database may still say that a stain I have washed off is there · just come in: nothing moves · an easel takes to come up, and from how deep · the rainbow
+  const MINE = 20, LATE = 1200, COMING = 1.2, RISE = 1.5, DOWN = 2.25, BOW = 4;      // seconds the database may still say that a stain I have washed off is there · ms after which the curtain is open · just come in: nothing moves · an easel takes to come up, and from how deep · the rainbow
   const DRAIN = P.FADE, BACK = P.FADE * 1.5;                      // seconds for the colours to go, and to come back
 
   // ==================== grey ====================
@@ -131,9 +131,10 @@
       };
       m.customProgramCacheKey = () => key + '|grey' + pale + moves; m.needsUpdate = true; return m;
     }
+    const twins = () => [...worn.values()].flat().filter(Boolean);
     // As it was: three.js still has its own program of it and goes back to that.
     function undress() {
-      for (const [o, [m, t]] of swapped) if (o.material === t) o.material = m; swapped.clear(); const spare = new Set([...worn.values(), ...warmed.values()]);
+      for (const [o, [m, t]] of swapped) if (o.material === t) o.material = m; swapped.clear(); const spare = new Set([...twins(), ...warmed.values()]);
       for (const [m, { f, key }] of dressed) { if (spare.has(m)) continue; if (f) m.onBeforeCompile = f; else delete m.onBeforeCompile; if (key) m.customProgramCacheKey = key; else delete m.customProgramCacheKey; m.needsUpdate = true; dressed.delete(m); }
     }
     // The same material once more, not dressed yet: with the very uniforms of the first, never a copy of them.
@@ -145,13 +146,13 @@
     const mine = m => !!m && !Array.isArray(m) && m.blending === THREE.NormalBlending && m.visible !== false && !(m.uniforms && (m.uniforms.orb || m.uniforms.puffs));
     // What lies flat on the ground, and what is see-through, does not lean with what stands there.
     const high = o => { if (o.material.transparent) return 0; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox.max.y - g.boundingBox.min.y > 0.06 ? 1 : 0; };
-    const wear = o => { const m = o.material; if (!mine(m) || dressed.has(m)) return; if (m.isShaderMaterial || !m.userData.shared) dress(m, high(o)); else { const k = high(o); let t = worn.get(m); if (!t) worn.set(m, t = dress(copy(m), k)); swapped.set(o, [m, t]); o.material = t; } };
+    const wear = o => { const m = o.material; if (!mine(m) || dressed.has(m)) return; if (m.isShaderMaterial || !m.userData.shared) dress(m, high(o)); else { const k = high(o), two = worn.get(m) || [null, null]; worn.set(m, two); const t = two[k] || (two[k] = dress(copy(m), k)); swapped.set(o, [m, t]); o.material = t; } count++; }; let count = 0;
 
     // All that is the village's: its room, and what grows there.
     const fruit = o => o.isMesh && !!o.material && !Array.isArray(o.material) && o.material.customProgramCacheKey().startsWith('hall-fruits');
     function each(f) {
       const photo = world.photo, p = photo && photo.plan, root = photo && photo.root; if (!p || !root) return; const not = new Set([p.land && p.land.heaps && p.land.heaps.group, p.sky && p.sky.air && p.sky.air.group, p.sky && p.sky.lamps && p.sky.lamps.group]);
-      const go = o => { if (not.has(o)) return; if (o.isMesh && o.material) f(o); for (const k of o.children) go(k); }; go(root);
+      const go = o => { if (not.has(o) || (o.userData.unseen && o.isInstancedMesh)) return; if (o.isMesh && o.material) f(o); for (const k of o.children) go(k); }; go(root);
       for (const o of world.scene.children) { const kind = o.userData.still && o.userData.still.kind; if (kind === 'plants' || kind === 'ring' || o.children.some(fruit)) go(o); }
     }
     // Programs are kept by three.js under the text they are made of: a spare material that has one keeps it for all that will want it.
@@ -169,8 +170,10 @@
     }
     return {
       U, data, map, warm, get ready() { return ready; }, get warming() { return !!queue; }, step(hurry) { if (queue && !ready) warming(hurry ? 99 : 1); },
-      wear() { each(wear); }, undress, get on() { return dressed.size > worn.size + warmed.size || swapped.size > 0; }, anew() { queue = null; ready = false; for (const [k, t] of warmed) if (!t) warmed.delete(k); }, get programs() { return warmed.size; },
-      dispose() { U.uGreyK.value = 0; undress(); map.dispose(); for (const t of [...warmed.values(), ...worn.values()]) if (t) t.dispose(); },
+      wear() { count = 0; each(wear); return count; }, undress, get on() { return dressed.size > twins().length + [...warmed.values()].filter(Boolean).length || swapped.size > 0; },
+      // For one picture that is to be without any of it: the number down, and everything in its own material.
+      off(yes) { for (const [o, [m, t]] of swapped) if (o.material === (yes ? t : m)) o.material = yes ? m : t; }, anew() { queue = null; ready = false; for (const [k, t] of warmed) if (!t) warmed.delete(k); }, get programs() { return warmed.size; },
+      dispose() { U.uGreyK.value = 0; undress(); map.dispose(); for (const t of [...warmed.values(), ...twins()]) if (t) t.dispose(); },
     };
   }
 
@@ -243,6 +246,7 @@
       uniforms: { uGreyCells: kept(which), uGreyHow: kept(stand) }, look, update, get list() { return list; }, again() { stale = true; },
       broken: id => { const k = list.find(o => o.seats.includes(id)); return !!k && k.on; },
       // Everything stands as ever: js/hall-world.js is asked for its lamps once more.
+      straight(yes) { if (lit && lit.all && list.length) lit.set(yes ? lit.all.slice() : lit.all.map(moved)); },
       whole() { if (lit) { lit.lamps.set = lit.set; lit.sky.told = null; lit = null; } list = []; sign = ''; },
       dispose() { which.dispose(); stand.dispose(); },
     };
@@ -291,7 +295,7 @@
 
   // ==================== all of it ====================
   function create({ THREE, world, actors, settings = {}, reduced = false, colorsOf = meanColor }) {
-    const broke = breaks({ THREE, actors, world, reduced }), shade = greys({ THREE, world, more: broke.uniforms }), ink = inks({ THREE }), R = world.renderer; let village = 0, plan = null, clock = 0, look = 0, dead = false, moving = false;
+    const broke = breaks({ THREE, actors, world, reduced }), shade = greys({ THREE, world, more: broke.uniforms }), ink = inks({ THREE }), R = world.renderer; let village = 0, plan = null, clock = 0, look = 0, born = 0, late = false, dead = false, moving = false;
     world.scene.add(ink.mesh);
     const room = () => { const p = world.photo && world.photo.plan; return p && p.lots && village && G.zoneOf(p.room.id) === P.zone(village) ? p : null; };
 
@@ -319,14 +323,16 @@
       const s = stains[i]; if (!s || !s.here) return; const n = clamp(Math.round(hits) || 1, 1, WASH); if (n <= s.hits) return;
       for (let k = Math.floor(s.hits * 3 / WASH); k < Math.floor(n * 3 / WASH); k++) { ink.color(i, k, hex(color)); s.paint[k] = Math.max(s.paint[k], 1e-3); } s.hits = n; if (n >= WASH) { s.until = clock + MINE; set(i, false, false); }
     }
-    const warm = () => { if (!plan || shade.ready || shade.warming) return; shade.warm(); try { if (R.compile) R.compile(ink.mesh, world.camera, world.scene); } catch (e) { /* then with the first of them */ } };      // (without a room yet: as soon as it stands)
+    const warm = () => { if (!plan || shade.ready || shade.warming) return; share(); shade.warm(); try { if (R.compile) R.compile(ink.mesh, world.camera, world.scene); } catch (e) { /* then with the first of them */ } };      // (without a room yet: as soon as it stands)
     const plain = () => { shade.U.uGreyK.value = 0; shade.undress(); broke.whole(); };
     function greyed(dt) {
       const on = room(), fast = clock < COMING; if (!on || (!want && !much)) { if (shade.U.uGreyK.value) plain(); ink.mesh.visible = false; if (!want) much = 0; return; }
       shade.step(fast); let busy = false;
       // Before its programs are there nothing of it shows, neither grey nor ink: then both begin together.
-      if (!shade.ready) { moving = true; return; }
-      if (stale || look <= 0) { shade.wear(); broke.look(stains.map(s => s.here && s.t >= 1)); look = 0.6; } look -= dt;
+      if (!shade.ready) { moving = true; late = performance.now() - born > LATE; return; }
+      // A slow phone had them only after the curtain had opened: then what I find there comes softly too.
+      if (late) { late = false; if (!reduced && stains.every(s => s.t >= 1)) { much = Math.min(much, 1e-3); for (const s of stains) s.size = 0; } }
+      if (shade.wear() || stale || look <= 0) { broke.look(stains.map(s => s.here && s.t >= 1)); look = 0.6; } look -= dt;       // (every frame: what is built anew, a yard being furnished, is grey from its first picture on)
       for (let i = 0; i < N; i++) {
         const s = stains[i]; if (s.t < 1) { s.t = Math.min(1, s.t + dt / (reduced ? 0.01 : s.here ? DRAIN : BACK)); stale = busy = true; }
         const size = s.here ? 1 : 0; for (let k = 0; k < 3; k++) if (s.paint[k] > 0 && s.paint[k] < 1) { s.paint[k] = reduced ? 1 : Math.min(1, s.paint[k] + dt / 0.35); busy = true; }
@@ -403,8 +409,17 @@
     function bowed(dt) {
       if (arc !== arch) { arc = reduced ? arch : clamp(arc + (arch > arc ? dt : -dt) / BOW, Math.min(arc, arch), Math.max(arc, arch)); moving = true; }
       if (dome || !room() || !(arc > 0)) return; world.photo.root.traverse(o => { if (!dome && o.isMesh && o.material && o.material.uniforms && o.material.uniforms.orb && o.material.uniforms.sea) dome = o; }); if (!dome) return;
-      const { orb } = dome.material.uniforms; let was = 0; dome.onBeforeRender = () => { was = orb.value.w; if (arc > was && room()) orb.value.w = smooth(arc); }; dome.onAfterRender = () => { orb.value.w = was; };
+      const { orb } = dome.material.uniforms; let was = 0; dome.onBeforeRender = (r, s, cam) => { was = orb.value.w; if (cam === world.camera && arc > was && room()) orb.value.w = smooth(arc); }; dome.onAfterRender = () => { orb.value.w = was; };
     }
+
+    // ---------- photos ----------
+    // A photo (js/hall-backdrop.js) is taken of this very scene through a camera of its own, and drawn again from a few numbers wherever it is looked at later. They know nothing of a monster:
+    // so there is nothing of it in the first picture either.
+    const scene = world.scene, sun = [scene.onBeforeRender, scene.onAfterRender]; let held = 0;
+    scene.onBeforeRender = function (r, s, cam, to) {
+      sun[0].call(this, r, s, cam, to); held = 0; if (cam === world.camera || !(shade.U.uGreyK.value > 0)) return; held = shade.U.uGreyK.value; shade.U.uGreyK.value = 0; shade.off(true); broke.straight(true);
+    };
+    scene.onAfterRender = function (r, s, cam) { sun[1].call(this, r, s, cam); if (!held) return; shade.U.uGreyK.value = held; held = 0; shade.off(false); broke.straight(false); };
 
     // ---------- here and away ----------
     function forget() {
@@ -416,13 +431,13 @@
       enter(n) { const v = Math.max(0, Math.floor(Number(n)) || 0); if (v === village) return; if (village) land.leave(); village = v; clock = 0; },
       leave() { if (!village) return; calm(); forget(); plan = null; village = 0; },
       update(dt) {
-        if (dead || !village) return; dt = clamp(dt || 0, 0, 0.1); const p = room(); moving = false; if (p !== plan) { const works = set3 && goal ? set3.items.map(it => it.work).filter(Boolean) : pending; forget(); plan = p; if (works && works.length) pending = works; if (want) much = want; if (p && (want || goal)) warm(); } if (!p) { plain(); ink.mesh.visible = false; return; }
+        if (dead || !village) return; dt = clamp(dt || 0, 0, 0.1); const p = room(); moving = false; if (p !== plan) { const works = set3 && goal ? set3.items.map(it => it.work).filter(Boolean) : pending; forget(); plan = p; born = performance.now(); late = false; if (works && works.length) pending = works; if (want) much = want; if (p && (want || goal)) warm(); } if (!p) { plain(); ink.mesh.visible = false; return; }
         clock += dt; if (!want && !much && shade.warming) shade.step(false); greyed(dt); easeled(dt); bowed(dt);
       },
       get busy() { return !dead && !!village && moving; },
       easels, before, pick, picture: i => (set3 && set3.items[i] && set3.items[i].img) || null, grey, stain, splash, broken: id => much > 0 && broke.broken(id), bow(k) { arch = clamp(Number(k) || 0, 0, 1); if (clock < COMING) arc = arch; },
       get blocks() { return set3 && goal && up > 0.15 && room() ? P.EASELS.map(({ x, z, r }) => ({ x, z, r })) : []; },
-      dispose() { if (dead) return; land.leave(); dead = true; ink.dispose(); shade.dispose(); broke.dispose(); },
+      dispose() { if (dead) return; land.leave(); dead = true; [scene.onBeforeRender, scene.onAfterRender] = sun; ink.dispose(); shade.dispose(); broke.dispose(); },
     };
     if (H.isLocal) land.debug = { shade, stains, ink, broke, get set() { return set3; }, get up() { return up; } };
     return land;
