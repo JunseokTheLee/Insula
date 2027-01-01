@@ -1023,8 +1023,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   waterMembers: false, waterPlayers: 6, waterFirst2: 3, waterFirst4: 5, waterFirst6: 8, waterPart: 1, waterFirstDaily: 3, waterPartDaily: 5, waterMonthly: 100,
   // The blot that eats colours, in the ateliers' village (js/hall-monster-plan.js): updates/0140_monster.sql switches it on. Times a day (0 … 2), the hours (Korea) from which it may come and for
   // how many; minutes it stays, the first of them to gather; how strong (per cent); picture fruits for everybody who helped; hours the village is grey when it was not driven off (0: no penalty); a push to
-  // everybody; messages all of them may cost in a month, in ten thousands
-  monsterEnabled: false, monsterPerDay: 2, monsterNoon: 12, monsterEvening: 19, monsterSpan: 3, monsterMinutes: 10, monsterGather: 3, monsterStrength: 100, monsterFruits: 5, monsterGreyHours: 24, monsterPush: true, monsterMonthly: 50,
+  // everybody; messages all of them may cost in a month, in ten thousands; how many of a hundred come to the garden all of us share instead of a village (updates/0147_monster_garden.sql; before it none does)
+  monsterEnabled: false, monsterGarden: 50, monsterPerDay: 2, monsterNoon: 12, monsterEvening: 19, monsterSpan: 3, monsterMinutes: 10, monsterGather: 3, monsterStrength: 100, monsterFruits: 5, monsterGreyHours: 24, monsterPush: true, monsterMonthly: 50,
   // The tiny blots that stray about the garden and the villages (js/hall-blot-plan.js): updates/0145_tiny_blots.sql switches them on. How many may be about in one place at a time (0 … 5), how many
   // of a hundred are golden (0 … 50), picture fruits all of them bring one member in 24 hours (0 … 100; 0: none)
   blotsEnabled: false, blotsMost: 3, blotsGold: 5, blotsDaily: 10,

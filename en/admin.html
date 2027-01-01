@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/kit.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/base.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/admin.css?v=20270102-004823">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/kit.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/base.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/admin.css?v=20270102-010701">
 </head>
 <body>
 
@@ -174,16 +174,21 @@
 
         <section class="admin-section" id="adminMonsterSection">
           <h2 class="play-kicker"><span class="hi hi-monster" aria-hidden="true"></span>The monster of the village</h2>
-          <p class="admin-help">The Greedy Blot in the atelier village, the last 30 days. Who hit it how often is not shown here either. Messages are estimated from how many members fought and for how long; once the limit is used up, only the squirts of other members are missing until next month ("Site options → Mini games").</p>
+          <p class="admin-help">The Greedy Blot in the atelier villages and in our garden, the last 30 days. Who hit it how often is not shown here either. Messages are estimated from how many members fought and for how long; once the limit is used up, only the squirts of other members are missing until next month ("Site options → Mini games").</p>
           <p class="admin-help admin-settings-unavailable" id="adminMonsterUnavailable" style="display:none;">Not available yet — apply <code>0140 monster</code> on the "DB updates" tab.</p>
           <div id="adminMonsterBody" style="display:none;">
             <p class="admin-help admin-settings-unavailable" id="adminMonsterOff" style="display:none;">The monster is switched off, so it does not come at present ("Site options → Mini games").</p>
+            <div class="admin-flow-days" id="adminMonsterWhere" role="group" aria-label="Where it comes" style="display:none;">
+              <button type="button" class="h-tab" data-monster-where="any" aria-pressed="true"><span class="hi hi-sparkle" aria-hidden="true"></span>By chance</button>
+              <button type="button" class="h-tab" data-monster-where="village" aria-pressed="false"><span class="hi hi-village" aria-hidden="true"></span>Village</button>
+              <button type="button" class="h-tab" data-monster-where="garden" aria-pressed="false"><span class="hi hi-sprout" aria-hidden="true"></span>Garden</button>
+            </div>
             <div class="admin-toolbar">
               <button type="button" class="h-btn small main" id="adminMonsterCall" disabled>Let it come in 3 minutes</button>
-              <a class="h-btn small" id="adminMonsterGo" href="/en/hall?monster" style="display:none;">Go to the village</a>
+              <a class="h-btn small" id="adminMonsterGo" href="/en/hall?monster" style="display:none;">Go and see</a>
               <span class="admin-help" id="adminMonsterNow"></span>
             </div>
-            <p class="admin-sub">Its shadow is in the sea at once, and 3 minutes later it is in the village. This does not count towards the times a day.</p>
+            <p class="admin-sub">Its shadow is in the sea at once, and it comes out 3 minutes later. This does not count towards the times a day.</p>
             <div class="admin-usage" id="adminMonsterTiles"></div>
             <p class="admin-sub" id="adminMonsterMore"></p>
           </div>
@@ -1314,7 +1319,7 @@
             <div data-group="games" class="admin-option-card" id="adminMonsterCard" hidden>
               <h3><span class="hi hi-monster" aria-hidden="true"></span>The monster in the village</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="monsterEnabled" disabled> <strong>The monster in the village</strong> &mdash; a blot that eats colours sometimes comes out of the sea into the ateliers&rsquo; village. The members drive it off together, with water pistols that hold the colours of artworks. Our Garden and the ateliers&rsquo; village have to be on, and database update <code>0140</code> has to be applied. <em>(default: off)</em></label>
+                <label><input type="checkbox" data-setting="monsterEnabled" disabled> <strong>The monster in the village</strong> &mdash; a blot that eats colours sometimes comes out of the sea into the ateliers&rsquo; village or our garden. The members drive it off together, with water pistols that hold the colours of artworks. Our Garden and the ateliers&rsquo; village have to be on, and database update <code>0140</code> has to be applied. <em>(default: off)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="monsterPush" disabled> <strong>Notification</strong> &mdash; all members are told when it comes. Each of them can switch this one off in the menu of the hall. <em>(default: on)</em></label>
@@ -1322,6 +1327,10 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminMonsterPerDay"><strong>How often</strong> a day it comes: 2 at noon and in the evening, 1 in the evening only, 0 never by itself (the button on the dashboard still works). <em>(default: 2)</em></label>
                 <div class="admin-range"><input id="adminMonsterPerDay" type="number" min="0" max="2" step="1" data-setting="monsterPerDay" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterGarden">Chance (%) that it comes to <strong>our garden</strong>: otherwise it comes to an atelier village with a house in it. From the garden it goes on into the main room after a while, and nothing turns grey if it gets away. While members are having a water fight in the garden it goes to a village. At 0 it never comes to the garden by itself. Needs the DB update <code>0147 monster_garden</code>. 0&ndash;100. <em>(default: 50)</em></label>
+                <div class="admin-range"><input id="adminMonsterGarden" type="number" min="0" max="100" step="5" data-setting="monsterGarden" disabled></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminMonsterNoon">The hour (Korea, 0 to 23) from which it may come <strong>at noon</strong>. <em>(default: 12)</em></label>
@@ -1687,26 +1696,26 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20270102-004823"></script>
-<script src="/js/i18n/en.js?v=20270102-004823"></script>
-<script src="/js/common.js?v=20270102-004823"></script>
-<script src="/js/auth.js?v=20270102-004823"></script>
-<script src="/js/guest.js?v=20270102-004823"></script>
-<script src="/js/notifications.js?v=20270102-004823"></script>
-<script src="/js/push.js?v=20270102-004823"></script>
-<script src="/js/color-engine.js?v=20270102-004823"></script>
-<script src="/js/matching.js?v=20270102-004823"></script>
-<script src="/js/admin-roles.js?v=20270102-004823"></script>
-<script src="/js/admin-fruits.js?v=20270102-004823"></script>
-<script src="/js/admin-db.js?v=20270102-004823"></script>
-<script src="/js/admin-cats.js?v=20270102-004823"></script>
-<script src="/js/admin-recent.js?v=20270102-004823"></script>
-<script src="/js/admin-steps.js?v=20270102-004823"></script>
-<script src="/js/admin-monster.js?v=20270102-004823"></script>
-<script src="/js/hall-draw-plan.js?v=20270102-004823"></script>
-<script src="/js/hall-draw-ink.js?v=20270102-004823"></script>
-<script src="/js/admin-drawings.js?v=20270102-004823"></script>
-<script src="/js/admin-deploys.js?v=20270102-004823"></script>
-<script src="/js/admin.js?v=20270102-004823"></script>
+<script src="/js/supabase-client.js?v=20270102-010701"></script>
+<script src="/js/i18n/en.js?v=20270102-010701"></script>
+<script src="/js/common.js?v=20270102-010701"></script>
+<script src="/js/auth.js?v=20270102-010701"></script>
+<script src="/js/guest.js?v=20270102-010701"></script>
+<script src="/js/notifications.js?v=20270102-010701"></script>
+<script src="/js/push.js?v=20270102-010701"></script>
+<script src="/js/color-engine.js?v=20270102-010701"></script>
+<script src="/js/matching.js?v=20270102-010701"></script>
+<script src="/js/admin-roles.js?v=20270102-010701"></script>
+<script src="/js/admin-fruits.js?v=20270102-010701"></script>
+<script src="/js/admin-db.js?v=20270102-010701"></script>
+<script src="/js/admin-cats.js?v=20270102-010701"></script>
+<script src="/js/admin-recent.js?v=20270102-010701"></script>
+<script src="/js/admin-steps.js?v=20270102-010701"></script>
+<script src="/js/admin-monster.js?v=20270102-010701"></script>
+<script src="/js/hall-draw-plan.js?v=20270102-010701"></script>
+<script src="/js/hall-draw-ink.js?v=20270102-010701"></script>
+<script src="/js/admin-drawings.js?v=20270102-010701"></script>
+<script src="/js/admin-deploys.js?v=20270102-010701"></script>
+<script src="/js/admin.js?v=20270102-010701"></script>
 </body>
 </html>
