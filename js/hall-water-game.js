@@ -7,7 +7,8 @@
 //      for (const f of ['core', 'garden-plan', 'water-plan', 'water-game']) vm.runInContext(fs.readFileSync('js/hall-' + f + '.js', 'utf8'), w);
 //      const game = w.Hall.waterGame.create({ rules, land, rng: w.Hall.util.rng(7), players: [{ id: 'me' }, { id: 'salgu', folk: true }] });
 //
-// create({ rules, land, rng, players, late, palettes })
+// create({ rules, land, rng, players, late, palettes, easels, tint })
+//      easels    where a pistol is filled out of doors, waterPlan.EASELS if left out. []: as it was before there were any, the village runs into the hall · tint(i) -> ['#rrggbb', …]      the colours of the picture on easels[i], for the village; without it any of the palettes
 //      players   [{ id, folk, remote, i }], me first with the id 'me'. Among members everybody has i, 0 … 5, their place in TEAM: it is how players are called in the
 //                messages, since 'me' is somebody else on every screen · late: seconds since the others have begun (the three of COUNT are in it) · palettes: [[colour, …], …]
 //                colours of artworks, for what the village brings out of the hall; a few are in here
@@ -34,19 +35,28 @@
   const PALETTES = [['#e86a5c', '#f4b860', '#3f7f93', '#f3e3c8'], ['#4f86c6', '#9ad1d4', '#f2c14e', '#e07a5f'], ['#7a9e4f', '#dfe38e', '#c95d4a', '#3e5c50'], ['#9a6fb0', '#f0a6ca', '#5a7fc0', '#f6d186'],
     ['#ef8354', '#4f5d75', '#bfc9a6', '#f7c59f'], ['#2a9d8f', '#e9c46a', '#e76f51', '#8ab17d'], ['#d1495b', '#edae49', '#66a182', '#2e6f8e']];
   // How the village does, by level: speed m/s · wait: seconds between shots beyond GAP · off: metres they miss by, about · lead: how much of my walking they reckon with ·
-  // dodge: how often they jump aside, and after how long · see: seconds till the first shot at somebody new · mine: so many of them may be after me at once · in: seconds longer in the hall
-  const LEVEL = { 1: { speed: 2.6, wait: [0.5, 1.3], off: 0.54, lead: 0.45, dodge: 0.32, quick: 0.3, see: [0.8, 1.5], mine: 1, in: [9, 13] },
-    2: { speed: 2.9, wait: [0.3, 1], off: 0.45, lead: 0.65, dodge: 0.5, quick: 0.2, see: [0.5, 1.1], mine: 2, in: [7, 11] },
-    3: { speed: 3.1, wait: [0.25, 0.9], off: 0.42, lead: 0.7, dodge: 0.55, quick: 0.18, see: [0.4, 0.8], mine: 2, in: [7, 10] } };
+  // dodge: how often they jump aside, and after how long · see: seconds till the first shot at somebody new · mine: so many of them may be after me at once · in: seconds longer in the hall · rest: seconds more than I need for each filling at an easel
+  const LEVEL = { 1: { speed: 2.6, wait: [0.5, 1.3], off: 0.54, lead: 0.45, dodge: 0.32, quick: 0.3, see: [0.8, 1.5], mine: 1, in: [9, 13], rest: [0.6, 1.6] },
+    2: { speed: 2.95, wait: [0.28, 0.94], off: 0.43, lead: 0.68, dodge: 0.52, quick: 0.19, see: [0.45, 1], mine: 2, in: [7, 11], rest: [0.2, 0.8] },
+    3: { speed: 3.1, wait: [0.25, 0.9], off: 0.41, lead: 0.7, dodge: 0.55, quick: 0.18, see: [0.4, 0.8], mine: 2, in: [7, 10], rest: [0.1, 0.6] } };
   const MERCY = 1.1, FRESH = 1.5;           // seconds somebody is left alone after the shield is gone, and after coming out of the safe place; longer, to KIND more, for whoever is hit again and again and hits nobody
   const KIND = 4;
   const num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi ? v : null;
   const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi ? v : null;
   const cut = v => Math.round(v * 100) / 100;
 
-  function create({ rules, land, rng, players: who, late = 0, palettes, auto }) {
+  function create({ rules, land: ground, rng, players: who, late = 0, palettes, auto, easels: E = P.EASELS || [], tint }) {
     const pick = l => l[Math.min(l.length - 1, Math.floor(rng() * l.length))], between = (a, b) => a + (b - a) * rng(), bell = () => (rng() + rng() + rng() - 1.5) / 0.75;
     const art = (palettes || []).map(l => tidy(l)).filter(l => l.length), pictures = art.length ? art : PALETTES, lv = LEVEL[rules.level] || LEVEL[2];
+    // The ground of the garden knows nothing of the easels, which stand there only now: so they are added to it. One straight way through one of them leads round it instead.
+    const gapOf = (e, a, b) => { const x = b.x - a.x, z = b.z - a.z, t = clamp(((e.x - a.x) * x + (e.z - a.z) * z) / (x * x + z * z || 1), 0, 1); return Math.hypot(a.x + x * t - e.x, a.z + z * t - e.z); };
+    const land = !E.length ? ground : {
+      clear: (a, b) => E.every(e => gapOf(e, a, b) > e.r + 0.28) && ground.clear(a, b),
+      way(a, b) {
+        const l = ground.way(a, b); if (!l || l.length !== 1) return l; const e = E.find(k => gapOf(k, a, b) <= k.r + 0.28); if (!e) return l;
+        const d = Math.hypot(b.x - a.x, b.z - a.z) || 1, u = (b.z - a.z) / d, v = -(b.x - a.x) / d, side = (e.x - a.x) * u + (e.z - a.z) * v > 0 ? -1 : 1, vias = [side, -side].map(k => ({ x: e.x + u * k * (e.r + 0.55), z: e.z + v * k * (e.r + 0.55) })), via = vias.find(q => ground.clear(a, q) && ground.clear(q, b)) || vias[0]; return [via, ...l];
+      },
+    };
     let clock = clamp(Number(late) || 0, 0, P.COUNT + rules.seconds) - P.COUNT;        // seconds of play; below nought it is still being counted
     let phase = 'count', left = rules.seconds, said = P.COUNT + 1, last = rules.seconds < 12, queue = [], events = [], flying = [];
     let fired = 0, run = 0, best = 0; const works = new Map(), used = new Set();
@@ -59,7 +69,7 @@
       const n = whole(q.i, 0, 5); if (q.remote && (n === null || team.has(n))) return false;
       const a = { id: q.id, folk: !!q.folk, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, here: !q.remote, shots: rules.tank, hits: 0, got: 0, slow: 0, shield: 0, safe: false, colors: [], doing: 'idle' };
       const color = n !== null && (q.remote || online(who)) ? P.TEAM[n] : P.COLOR[q.id] || P.TEAM[0];
-      own.set(a, { i: n, remote: !!q.remote, color, tank: [], gap: 0, count: 0, sent: new Map(), log: [], left: false, out: 0, wait: 0, target: null, path: null, pathAt: 0, mood: 0, side: 1, ring: 3.6, dodge: null, held: 0, heldAt: null, turn: 0, away: 0,
+      own.set(a, { i: n, remote: !!q.remote, color, tank: [], gap: 0, count: 0, sent: new Map(), log: [], left: false, out: 0, wait: 0, target: null, path: null, pathAt: 0, mood: 0, side: 1, ring: 3.6, dodge: null, held: 0, heldAt: null, turn: 0, away: 0, easel: null, spot: null, soak: 0, fills: 0,
         sx: 0, sz: 0, news: 99, first: true, heard: 40, warned: 0, down: 0, mercy: 0, skew: 99 });
       if (!q.remote) { load(a, rules.tank, [color]); } else { a.colors = [color]; }
       players.push(a); ids.set(a.id, a); if (n !== null) team.set(n, a); return true;
@@ -261,6 +271,7 @@
       if (!p.here) { o.away -= dt; if (o.away <= 0 && free(DOOR.x, DOOR.z, p, 0.8)) { p.x = DOOR.x; p.z = DOOR.z; p.yaw = 0; p.here = true; p.doing = 'back'; o.path = null; o.goal = null; const l = pick(pictures), k = pick(pictures), j = pick(pictures); for (const c of [l, k, j]) load(p, rules.shots, c); queue.push({ type: 'filled', by: p.id }, { type: 'back', id: p.id }); } return; }
       let want = { x: 0, z: 0 }, speed = lv.speed, look = null;
       if (phase !== 'play' || left <= 0) speed = 0;
+      else if (E.length && (!o.tank.length || p.doing === 'fill' || (p.doing === 'dodge' && o.easel))) ({ want, speed, look } = dip(p, o, dt));
       else if (!o.tank.length || p.doing === 'off') {
         if (p.doing !== 'off') { p.doing = 'off'; o.path = null; o.target = null; queue.push({ type: 'off', id: p.id }); }
         speed = Math.max(speed, 3) * 1.05; want = toward(p, o, DOOR, dt);
@@ -274,15 +285,31 @@
           const d = far(p, t), seen = d < P.AIM.range && land.clear(p, t); p.doing = 'chase';
           if (d > o.ring + 1.2 || !seen) { want = toward(p, o, t, dt); if (d < 6) look = t; }
           else { o.path = null; const ux = (t.x - p.x) / (d || 1), uz = (t.z - p.z) / (d || 1), r = clamp((d - o.ring) * 0.9, -1, 1), s = o.side * 0.8; want = { x: ux * r - uz * s, z: uz * r + ux * s }; look = t; }
-          o.wait -= dt;
-          if (o.wait <= 0 && o.gap <= 0 && d < P.AIM.range - 0.3 && !(t.shield > 0) && own.get(t).mercy <= 0 && Math.abs(turnTo(heading(p.x, p.z, t.x, t.z), p.yaw)) < 0.5) {
-            const a = ahead(p, t, lv.lead), k = lv.off * (0.55 + d / 8), q = { x: a.x + bell() * k, z: a.z + bell() * k };
-            shoot(p, q, t); o.wait = P.GAP + between(...lv.wait);
-          }
+          squirt(p, o, t, d, dt);
         } else { p.doing = 'idle'; speed *= 0.75; if (!o.goal || far(p, o.goal) < 0.6) o.goal = roam(p); want = toward(p, o, o.goal, dt); }
-        const j = o.dodge; if (j) { j.in -= dt; if (j.in <= 0) { p.doing = 'dodge'; want = { x: j.x, z: j.z }; speed = Math.max(speed * 1.2, 3); if ((j.t -= dt) <= 0) o.dodge = null; } }
+        const a = aside(p, o, dt); if (a) { want = a; speed = Math.max(speed * 1.2, 3); }
       }
       walk(p, o, want, speed * (p.slow > 0 ? P.SLOW.speed : 1), look, dt);
+    }
+    function squirt(p, o, t, d, dt) {
+      o.wait -= dt; if (o.wait > 0 || o.gap > 0 || d >= P.AIM.range - 0.3 || t.shield > 0 || own.get(t).mercy > 0 || Math.abs(turnTo(heading(p.x, p.z, t.x, t.z), p.yaw)) >= 0.5) return;
+      const a = ahead(p, t, lv.lead), k = lv.off * (0.55 + d / 8), q = { x: a.x + bell() * k, z: a.z + bell() * k }; shoot(p, q, t); o.wait = P.GAP + between(...lv.wait);
+    }
+    function aside(p, o, dt) { const j = o.dodge; if (!j) return null; j.in -= dt; if (j.in > 0) return null; p.doing = 'dodge'; if ((j.t -= dt) <= 0) o.dodge = null; return { x: j.x, z: j.z }; }
+    // Empty: to an easel, a near one where nobody else is rather, and there from the side they come from. They jump aside there as well, look who is coming, and squirt back as soon as there is something in the pistol.
+    function dip(p, o, dt) {
+      if (!o.easel) {
+        const at = e => players.filter(q => q !== p && q.here && far(q, e) < P.FILL + 1).length; o.easel = E.reduce((a, e) => { const v = far(p, e) + at(e) * 3.5 + rng() * 2; return v < a.v ? { e, v } : a; }, { e: E[0], v: Infinity }).e;
+        o.spot = null; o.path = null; o.target = null; o.soak = -between(...lv.rest); o.fills = rng() < 0.55 ? 3 : 2;
+      }
+      const e = o.easel, near = far(p, e) < P.FILL - 0.15; p.doing = 'fill';
+      if (!o.spot) { const a0 = Math.atan2(p.x - e.x, p.z - e.z); for (let k = 0; k < 16 && !o.spot; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4, q = { x: e.x + Math.sin(a) * 1.35, z: e.z + Math.cos(a) * 1.35 }; if (walks(q.x, q.z) && free(q.x, q.z, p, 0.7)) o.spot = q; } o.spot = o.spot || { ...e.stand }; }
+      let want = { x: 0, z: 0 }, speed = Math.max(lv.speed, 3); const there = near && far(p, o.spot) < 0.4; if (!there) want = toward(p, o, o.spot, dt);
+      if (near && p.slow <= 0) {
+        o.soak += dt; if (o.soak >= rules.soak) { o.soak = -between(...lv.rest); const any = pick(pictures), its = tidy(tint && tint(E.indexOf(e))); load(p, rules.shots, its.length ? its : any); queue.push({ type: 'filled', by: p.id }); if (--o.fills <= 0 || o.tank.length >= rules.tank) { o.easel = o.spot = null; o.path = null; o.mood = 0; p.doing = 'idle'; } }
+      }
+      let look = null, to = null, d0 = 6; if (near) { look = e; for (const q of players) if (q !== p && open(q) && !(q.shield > 0) && far(p, q) < d0) { d0 = far(p, q); look = to = q; } } if (to && o.tank.length && land.clear(p, to)) squirt(p, o, to, d0, dt);
+      const a = o.easel ? aside(p, o, dt) : null; return a ? { want: a, speed: Math.max(speed * 1.2, 3), look } : { want, speed: there ? 0 : speed, look };
     }
     // With nobody to go after: about the middle of the garden, where everybody comes past.
     function roam(p) { for (let k = 0; k < 40; k++) { const x = between(-7, 7), z = between(-4, 9.5); if (calm(x, z) && Math.hypot(x - p.x, z - p.z) > 2 && land.way(p, { x, z })) return { x, z }; } return { x: P.BASKET.stand.x, z: P.BASKET.stand.z }; }
@@ -351,6 +378,9 @@
       if (!wants(work, room)) return 0; const k = key(work); if (used.has(k)) for (const w of room) used.delete(key(w));
       const n = load(me, rules.shots, colors); used.add(k); if (!works.has(k)) works.set(k, work); if (n) queue.push({ type: 'filled', by: me.id }); return n;
     }
+    // At an easel: as often as one likes, and what hangs in the hall is none the worse for it.
+    const full = () => phase === 'over' || mine.tank.length >= rules.tank;
+    function refill(work, colors) { const k = key(work); if (k == null || full()) return 0; const n = load(me, rules.shots, colors); if (!n) return 0; if (!works.has(k)) works.set(k, work); queue.push({ type: 'filled', by: me.id }); return n; }
     function give(n, colors) { if (phase === 'over') return 0; const add = load(me, n, colors); if (add) queue.push({ type: 'filled', by: me.id }); return add; }
     function result() {
       const l = players.map((p, i) => ({ id: p.id, hits: p.hits, got: p.got, i })).sort((a, b) => b.hits - a.hits || a.got - b.got || a.i - b.i);
@@ -360,7 +390,7 @@
 
     setOut(); if (!auto) { const b = P.BASKET.stand; me.x = b.x; me.z = b.z; }
     return {
-      update, aim, fire, wants, fill, give, result, report, tell, heard, gone, join, players,
+      update, aim, fire, wants, fill, refill, give, result, get full() { return full(); }, report, tell, heard, gone, join, players,
       get phase() { return phase; }, get left() { return left; }, get events() { return events; }, get mult() { return me.slow > 0 ? P.SLOW.speed : 1; },
     };
   }

@@ -323,7 +323,8 @@
     // Whether somebody as large as a visitor may stand there for a while and be in nobody's way.
     const stands = (x, z) => fits(x, z) && walks(x, z) && free(x, z, H.BODY_R);
     // Whether something flat can lie there (js/hall-picnic.js): on grass, r metres from all that is or can be there, and from paths and beds.
-    const gifts = town && H.commons ? H.commons.SPOTS : [], lies = (x, z, r = 0) => !(!town && inView(x, z)) && free(x, z, r) && !near(gates, x, z, 2.5) && !played({ x, z }, r + 0.1) && !near(gifts, x, z, r + 0.75) && !near(feet, x, z, r + 0.3) && offBed(x, z) > r + 0.04 && offPath(x, z) > r;
+    // (Nor where the easels come up while there is a water fight: js/hall-water-plan.js, which comes later than this file.)
+    const gifts = town && H.commons ? H.commons.SPOTS : [], easels = () => (!town && zone === 1 && H.waterPlan && H.waterPlan.EASELS) || [], lies = (x, z, r = 0) => !(!town && inView(x, z)) && !near(easels(), x, z, r + 0.95) && free(x, z, r) && !near(gates, x, z, 2.5) && !played({ x, z }, r + 0.1) && !near(gifts, x, z, r + 0.75) && !near(feet, x, z, r + 0.3) && offBed(x, z) > r + 0.04 && offPath(x, z) > r;
     return (land.cats = { spots, way, clear, played, stands, lies });
   }
 
