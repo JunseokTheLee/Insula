@@ -203,7 +203,7 @@ language sql
 immutable
 set search_path = public
 as $fn$
-  select greatest(10, round((150 + 130 * greatest(0, p_fighters - 1)) * p_strength))::integer;
+  select greatest(10, round((80 + 55 * greatest(0, p_fighters - 1)) * p_strength))::integer;
 $fn$;
 revoke execute on function public.monster_need(integer, numeric) from public, anon, authenticated;
 
@@ -568,8 +568,9 @@ begin
       on conflict (event_id, user_id) do update set hits = p.hits + v_more, paid_at = excluded.paid_at;
       if v_event.state = 'here' then
         update public.monster_events e
-           set hits = e.hits + v_more, fighters = e.fighters + case when v_me.hits = 0 then 1 else 0 end,
-               need = public.monster_need(e.fighters + case when v_me.hits = 0 then 1 else 0 end, e.strength)
+           -- (Counted as one who fights from LEAST hits on: whoever tries it once and goes leaves the others no more to do.)
+           set hits = e.hits + v_more, fighters = e.fighters + case when v_me.hits < 10 and v_me.hits + v_more >= 10 then 1 else 0 end,
+               need = public.monster_need(e.fighters + case when v_me.hits < 10 and v_me.hits + v_more >= 10 then 1 else 0 end, e.strength)
          where e.id = p_event returning * into v_event;
         if v_event.hits >= v_event.need then
           update public.monster_events e set state = 'won', ended_at = now() where e.id = p_event returning * into v_event;

@@ -486,10 +486,10 @@
       if (want === 'soon') st.due = now() + 10e3;
       else if (want === 'grey') { const n = params.get('stains') == null ? P.STAINS.length : Math.max(0, Math.min(P.STAINS.length, Number(params.get('stains')) || 0)); bring(3600 + rules.total, { state: 'lost', ended: now() - 3600e3, hits: 90, left: 2 ** n - 1, cleaned: n ? 0 : now() }); }
       else if (want === 'won') { const e = bring(rules.total * 0.7, { state: 'won', ended: now() - 4000 }); for (let i = 0; i < helpers; i++) e.who[`bot-${i}`] = { hits: 40, paid: 0 }; e.hits = 40 * helpers; mineIn(e, 60); e.need = e.hits; }
-      else { const e = bring(want === 'coming' ? 10 : /^\d+$/.test(want) ? Number(want) : rules.gather + 1.2); for (let i = 0; i < helpers; i++) e.who[`bot-${i}`] = { hits: 1, paid: now() }; e.hits = helpers; if (!fixed) e.need = P.need(Math.max(1, helpers), rules.strength); }
+      else { const e = bring(want === 'coming' ? 10 : /^\d+$/.test(want) ? Number(want) : rules.gather + 1.2); for (let i = 0; i < helpers; i++) e.who[`bot-${i}`] = { hits: P.LEAST, paid: now() }; e.hits = P.LEAST * helpers; if (!fixed) e.need = P.need(Math.max(1, helpers), rules.strength); }
       save();
     }
-    const fighters = e => list(e).filter(p => p.hits > 0).length, json = (e, id) => ({ id: e.id, village: e.village, seed: e.seed, age: Math.round(((state(e) === 'here' ? now() : over(e)) - e.came) / 10) / 100, need: e.need, hits: Math.min(e.hits, e.need), fighters: fighters(e), state: state(e), total: e.total, gather: e.gather, mine: (e.who[id] || {}).hits || 0 });
+    const fighters = e => list(e).filter(p => p.hits >= P.LEAST).length, json = (e, id) => ({ id: e.id, village: e.village, seed: e.seed, age: Math.round(((state(e) === 'here' ? now() : over(e)) - e.came) / 10) / 100, need: e.need, hits: Math.min(e.hits, e.need), fighters: fighters(e), state: state(e), total: e.total, gather: e.gather, mine: (e.who[id] || {}).hits || 0 });
     const here = () => st.events.find(e => state(e) === 'here') || null, last = () => [...st.events].sort((a, b) => over(b) - over(a)).find(e => state(e) !== 'here') || null;
     // The village that is grey (v: that one), till the hours are up, all is washed off or the next one is driven off.
     function grey(v = null) {

@@ -9,6 +9,7 @@
 //                        till the colours are back by themselves). id: the appearance's. With it what was put away stays away, also after a reload; without it till the next
 //                        appearance, as far as one can tell. Silent during a round: there the round has its own words
 //   ui.update({ left })  seconds till the end, as game.left; before it lands the clock shows how long till then. stains: how many, or the list of bools
+//                        way: where it is from where the camera looks: 0 ahead, π / 2 to the right; null while it can be seen. on.look() the picture has been tapped
 //   ui.card(rules, wash) once read: true at once, without a card
 //   ui.over(o)           how: also 'clean', the last stain is gone. prize: left out, or monsterFruits 0: no word of fruits
 //                        -> 'wash' (the button of the card after it got away) | 'close'
@@ -103,11 +104,13 @@
     clock.append(clockPic, secs); clock.setAttribute('role', 'timer'); clock.setAttribute('aria-live', 'off'); top.append(clock, stop);
     // It itself, small and round: the colours rise in it. No number for eyes; for ears it is how far we have come.
     const blob = layer('div', 'mst-blob'), face = make('canvas'), crowd = make('span', 'mst-crowd'), crowdN = make('b', '', '1'); face.width = face.height = FACE; face.setAttribute('role', 'progressbar'); face.setAttribute('aria-label', tr('monsterFilled')); face.setAttribute('aria-valuemin', '0'); face.setAttribute('aria-valuemax', '100');
-    crowd.append(icon('people'), crowdN); crowd.setAttribute('role', 'img'); blob.append(face, crowd);
+    crowd.append(icon('people'), crowdN); crowd.setAttribute('role', 'img');
+    // Where it is, while it cannot be seen: an arrow round the picture. A tap on the picture looks there. Washing, it is the nearest stain, and a drop of ink instead of the face.
+    const way = make('i', 'mst-way'), seek = make('button', 'mst-seek'); way.append(make('i')); way.setAttribute('aria-hidden', 'true'); seek.type = 'button'; seek.setAttribute('aria-label', tr('monsterSeek')); seek.append(make('span', 'mst-drop')); seek.onclick = () => (on.look || noop)(); blob.append(way, face, crowd, seek);
     const said = layer('div', 'wtr-news'), saidPic = icon('drop'), saidHead = make('b'), saidText = make('span'), saidBy = make('small'), bar = make('i', 'wtr-bar'), fill = make('i'); said.setAttribute('aria-hidden', 'true'); bar.append(fill); { const w = make('div'), line = make('p'); line.append(saidText, saidBy); w.append(saidHead, line); said.append(saidPic, w, bar); }
     const cat = layer('div', 'wtr-cat'), catText = make('b'); cat.setAttribute('aria-hidden', 'true'); cat.append(icon('cat'), catText);
     const fire = layer('button', 'wtr-fire'), tank = make('canvas'), gun = icon('squirt'), left = make('b', 'wtr-left', '0'); fire.type = 'button'; tank.width = tank.height = TANK; fire.append(tank, make('i', 'wtr-rim'), gun, left); fire.setAttribute('aria-label', tr('waterFire'));
-    const HUD = [top, blob, said, cat, fire], ALL = [...HUD, wet], REACH = [top, fire]; for (const n of REACH) n.inert = true;
+    const HUD = [top, blob, said, cat, fire], ALL = [...HUD, wet], REACH = [top, fire, seek]; for (const n of REACH) n.inert = true;
     let standing = null, rests = 0;
     function stand(yes) { if (standing === yes) return; standing = yes; for (const n of ALL) n.hidden = !yes; if (yes) void top.offsetWidth; }      // (measured once, so that it still fades in)
     function rest() { clearTimeout(rests); rests = setTimeout(() => { if (!playing && !open && start.hidden) stand(false); }, 900); }
@@ -117,8 +120,8 @@
     function play(kind) {
       kind = kind === 'fight' || kind === 'wash' ? kind : null; if (kind === playing) return; const before = playing;
       if (kind) stand(true); else rest(); playing = kind; was = null; told = {}; since = performance.now(); mixed = []; keepTop = null; unsure(); letGo(); hush();
-      stage.classList.toggle('wtr-on', !!kind); stage.classList.toggle('mst-on', !!kind); flag(top, 'wash', kind === 'wash');
-      for (const n of HUD) n.classList.toggle('on', !!kind && n !== said && n !== cat && !(n === blob && kind === 'wash')); cat.mstOn = false; for (const n of REACH) n.inert = !kind;
+      stage.classList.toggle('wtr-on', !!kind); stage.classList.toggle('mst-on', !!kind); flag(top, 'wash', kind === 'wash'); flag(blob, 'wash', kind === 'wash'); if (kind) { attr(seek, 'aria-label', tr(kind === 'wash' ? 'monsterSeekStain' : 'monsterSeek')); face.setAttribute('aria-hidden', String(kind === 'wash')); crowd.setAttribute('aria-hidden', String(kind === 'wash')); }
+      for (const n of HUD) n.classList.toggle('on', !!kind && n !== said && n !== cat); cat.mstOn = false; for (const n of REACH) n.inert = !kind;
       if (kind) { if (!before) { down_(); if (!start.hidden) hide(start, true); } attr(clock, 'aria-label', tr(kind === 'wash' ? 'monsterStains' : 'monsterClock')); pour(tank, TANK, 0, 1, []); fire.mstSign = null; look(0, 1); }
       else { wet.classList.remove('on'); if (fire === document.activeElement || stop === document.activeElement) { const c = document.getElementById('hallCanvas'); if (c) c.focus({ preventScroll: true }); } }
     }
@@ -177,6 +180,7 @@
         attr(face, 'aria-valuenow', Math.round(step * 2.5 / 10) * 10); flag(blob, 'soon', coming);
         const n = Math.max(1, Math.round(s.fighters || 0)); text(crowdN, n); attr(crowd, 'aria-label', tr(n === 1 ? 'monsterCrowd1' : 'monsterCrowd', { n }));
       }
+      flag(way, 'on', s.way != null); if (s.way != null) { const a = s.way.toFixed(2); if (way.mstA !== a) { way.mstA = a; way.style.transform = `translateZ(0) rotate(${a}rad)`; } }
       // The colours come as a new list every time: compared by what is in it.
       const shots = Math.max(0, Math.round(s.shots || 0)), sign = `${shots}/${s.tank}/${(s.colors || []).slice(0, shots).join()}`;
       if (fire.mstSign !== sign) { if (w.shots > shots) { kick(); const c = (w.colors || [])[0]; if (c && !mixed.includes(c)) { mixed.push(c); if (mixed.length > 8) mixed.shift(); } } fire.mstSign = sign; pour(tank, TANK, shots, s.tank, s.colors || []); text(left, shots); flag(fire, 'empty', !shots); }

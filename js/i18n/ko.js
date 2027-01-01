@@ -464,7 +464,7 @@ const T = {
   waterNoOff: '지금은 회원끼리 할 수 없어요', waterNoSignIn: '로그인하면 회원과 함께할 수 있어요', waterNoBusy: '다른 판이 한창이에요. {n}분쯤 뒤에 다시 와 주세요', waterNoFull: '자리가 모두 찼어요. 다음 판에 함께해요', waterNoLate: '이미 시작했어요. 다음 판에 함께해요', waterNoMonth: '이번 달 회원 대전은 모두 마쳤어요. 주민과 연습은 언제든 돼요', waterNoFailed: '연결이 잘 되지 않았어요. 잠시 뒤에 다시 해 주세요',
   waterTeam0: '산호', waterTeam1: '바다', waterTeam2: '새싹', waterTeam3: '해님', waterTeam4: '보라', waterTeam5: '분홍',
   // the blot that eats colours in the village (js/hall-monster-ui.js); what is missing here is among the water fight's, above
-  monsterName: '먹보\u00a0얼룩', monsterArm: '물총 들기', monsterWash: '얼룩 씻기', monsterGo: '마을로 가기', monsterOk: '좋아요',
+  monsterSeekStain: '가까운 얼룩 쪽 보기', monsterSeek: '먹보\u00a0얼룩 쪽 보기', monsterName: '먹보\u00a0얼룩', monsterArm: '물총 들기', monsterWash: '얼룩 씻기', monsterGo: '마을로 가기', monsterOk: '좋아요',
   monsterNews_comeFar: '먹보\u00a0얼룩이 마을로 오고 있어요', monsterNews_comeNear: '바다에서 먹보\u00a0얼룩이 다가와요. 물총을 들고 물감을 채워요', monsterNews_hereFar: '마을에 먹보\u00a0얼룩이 나타났어요', monsterNews_hereNear: '먹보\u00a0얼룩이 잔디에 올라왔어요. 물총으로 함께 물리쳐요!',
   monsterNews_wonFar: '마을에서 먹보\u00a0얼룩을 물리쳤어요!', monsterNews_wonNear: '먹보\u00a0얼룩이 알록달록해져서 바다로 돌아갔어요!', monsterBow: '마을 하늘에 무지개가 떴어요',
   monsterNews_lostFar: '먹보\u00a0얼룩이 마을의 색을 먹고 갔어요', monsterNews_lostNear: '먹보\u00a0얼룩이 배불리 먹고 바다로 돌아갔어요', monsterNews_greyFar: '마을이 지금 잿빛이에요', monsterNews_greyNear: '마을이 잿빛이 되었어요', monsterWashBack: '얼룩을 씻으면 색이 돌아와요',

@@ -30,6 +30,11 @@
 /* It itself: the colours rise in it. Beside it how many of us there are. */
 .mst-blob{--d:78px;left:50%;top:calc(var(--h-top) - 3px);width:var(--d);height:var(--d);margin-left:calc(var(--d) / -2);}
 .mst-blob canvas{display:block;width:100%;height:100%;will-change:transform;}
+/* The arrow goes round with the turning of the box, whose layer is there from the beginning. */
+.mst-way{position:absolute;inset:-18px;opacity:0;transform:translateZ(0);will-change:transform,opacity;transition:opacity .16s linear;} .mst-way.on{opacity:1;}
+.mst-way i{position:absolute;left:50%;top:0;width:32px;height:22px;margin-left:-16px;background:var(--h-milk);clip-path:polygon(50% 0,100% 100%,0 100%);} .mst-way i::after{content:'';position:absolute;inset:5px 6px 3px;background:var(--h-coral);clip-path:polygon(50% 0,100% 100%,0 100%);}
+.mst-seek{position:absolute;inset:-6px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;} .mst-blob.on .mst-seek{pointer-events:auto;} .mst-seek .mst-drop{display:none;}
+.mst-blob.wash :is(canvas,.mst-crowd){opacity:0;} .mst-blob.wash .mst-seek{inset:9px;display:grid;place-items:center;background:var(--h-milk);box-shadow:0 4px 0 var(--h-oat),0 8px 18px var(--h-fall);} .mst-blob.wash .mst-seek .mst-drop{display:block;font-size:calc(var(--d) * .5);} .mst-blob.wash .mst-way{inset:-5px;}
 .mst-crowd{position:absolute;left:calc(100% - 8px);bottom:3px;display:inline-flex;align-items:center;gap:3px;min-height:27px;padding:1px 10px 0 6px;box-sizing:border-box;border-radius:999px;background:var(--h-butter);box-shadow:0 0 0 3px var(--h-milk),0 5px 10px 2px var(--h-fall);--font:var(--h-cute);font-size:calc(16px * var(--tx));line-height:1;white-space:nowrap;}
 .mst-crowd .hi{font-size:21px;}
 .mst.wtr-news{top:calc(var(--h-top) + 86px);}

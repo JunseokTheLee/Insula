@@ -28,7 +28,7 @@
 //   PHASES                 by how much of `need` is done: 1, from 1/3 on 2 (three small blots jump round it, hits on them count as well), from 2/3 on 3 (they are gone, it throws faster)
 //   hits >= need           won, at once for everybody who asks next; age >= total: lost
 // WHERE IT IS FOLLOWS FROM ITS SEED AND AGE ALONE (way, at below): the same on every screen, without a message. Hits, phases and who is there never change its way.
-// need(n) for n fighters (whoever has hit at least once): the database counts; the formula is here for the mock and the words.
+// need(n) for n fighters (whoever has hit LEAST times: one who tries it once and goes leaves nobody more to do): the database counts; the formula is here for the mock and the words.
 // HELPERS   fewer than three fighters: the village's people come and shoot, too: 3 - n of them. They are for company: what they hit is not counted (need is low enough for one alone).
 //
 // ==================== the grey village (the penalty) ====================
@@ -109,11 +109,11 @@
     ...P.rules(s), total: 60 * num(s.monsterMinutes, 5, 20, 10), gather: 60 * num(s.monsterGather, 1, 5, 3), strength: num(s.monsterStrength, 25, 400, 100) / 100,
     fruits: Math.round(num(s.monsterFruits, 0, 30, 5)), greyHours: num(s.monsterGreyHours, 0, 72, 24),
   });
-  const need = (fighters, strength = 1) => Math.max(10, Math.round((150 + 130 * Math.max(0, fighters - 1)) * strength));
+  const need = (fighters, strength = 1) => Math.max(10, Math.round((80 + 55 * Math.max(0, fighters - 1)) * strength));
 
   // Three easels on the green. yaw: as one looks who stands before it; stand: where that is.
   const easel = (x, z, yaw) => Object.freeze({ x, z, yaw, r: 0.5, stand: Object.freeze({ x: x + Math.sin(yaw) * 1.25, z: z + Math.cos(yaw) * 1.25, yaw }) });      // (one looks the way (-sin, -cos): so one stands on the other side)
-  const EASELS = Object.freeze([easel(-7.4, 3.7, Math.PI), easel(7.4, 3.7, Math.PI), easel(0, -2.1, Math.PI)]);
+  const EASELS = Object.freeze([easel(-7.4, 2.5, 0), easel(7.4, 2.5, 0), easel(0, -2.9, 0)]);      // (the pictures to the houses: seen by whoever comes, and the thing and the sea are behind them while one fills up)
 
   // Where it comes down between two hops: each with room for R all round it. y: the edge of the well. Only what is within HOP metres of one another is one hop.
   const R = 1.15, HOP = 5.3, REST = [3.4, 2.2], LEAP = 1.15, RAGE = 120;      // seconds of rest at first and in the last RAGE seconds · seconds in the air
@@ -137,12 +137,12 @@
   }
 
   // The stains of a grey village: where (the same everywhere), and how large.
-  const STAINS = Object.freeze([[0, -8.4, 1.1], [-2.4, -6.2, 0.8], [2.6, -6.3, 0.9], [0.3, -4.1, 0.75], [-5.4, -2.6, 1], [5.7, -2.2, 1.05], [-7.9, -0.9, 1.1], [8, -0.6, 1], [-10.9, 0.7, 1.05], [11, 1, 1.1], [-7.1, 1.6, 0.75], [7, 1.3, 0.8],
+  const STAINS = Object.freeze([[0, -8.4, 1.1], [-2.4, -6.2, 0.8], [2.6, -6.3, 0.9], [0.3, -4.5, 0.75], [-5.4, -2.6, 1], [5.7, -2.2, 1.05], [-7.9, -0.9, 1.1], [8, -0.6, 1], [-10.9, 0.7, 1.05], [11, 1, 1.1], [-6.5, 0.9, 0.75], [6.5, 0.8, 0.8],
     [-12.7, 2.4, 0.9], [13.3, 2.9, 0.95], [-5.2, 3, 0.8], [5.3, 3.1, 0.85], [0.2, 3.6, 0.9], [-0.2, 5.6, 0.75], [-3, -8, 0.8], [3, -8, 0.8]].map(([x, z, r]) => Object.freeze({ x, z, r })));
   const fake = (more = {}) => ({ id: '00000000-0000-4000-8000-000000000140', village: 1, seed: 140, age: 181, need: need(1), hits: 0, fighters: 0, state: 'here', ...more });
 
   H.monsterPlan = Object.freeze({
-    on, rules, need, way, at, fake, EASELS, STOPS, SEA, STAINS, R, LEAP, RAGE, TALL: 1.9, MINION: Object.freeze({ n: 3, r: 0.38, ring: 2, pops: 6 }), STAGES: Object.freeze([1 / 3, 2 / 3]),      // pops: hits after which a small one is gone for a while
+    on, rules, need, way, at, fake, EASELS, STOPS, SEA, STAINS, R, LEAP, RAGE, TALL: 1.9, MINION: Object.freeze({ n: 3, r: 0.38, ring: 2, pops: 3 }), STAGES: Object.freeze([1 / 3, 2 / 3]),      // pops: hits after which a small one is gone for a while
     INK: Object.freeze({ every: [3.6, 2.4], range: 9, t: 1.1, hit: 0.7, slow: 1, speed: 0.5, shield: 2.5 }),      // seconds between two throws (the second in stage 3), how far, in the air, how near is a hit, how long and how slow, then safe for
     LEAST: 10, WASH: 3, FADE: 1.8, BOW: 3600, TELL: 4, SEND: 1.5, HELP: 3, zone: v => V.zone(v), roomOf: v => G.roomId(V.zone(v)),
   });
