@@ -226,7 +226,7 @@
   window.ATELIER_ITEMS = Object.freeze(items);
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home'], ['yard', 'yard']]);
-  // The themes, in this order: [key, ko, en]. What has none goes with all of them.
+  // The themes, in this order: [key, ko, en, the thing whose picture stands for it]. What has none goes with all of them.
   window.ATELIER_THEMES = Object.freeze([['resort', '휴양지', 'Resort'], ['hanok', '한옥', 'Hanok'], ['library', '책방', 'Library'], ['cabin', '겨울 산장', 'Winter cabin'], ['space', '우주', 'Space'], ['fairy', '동화 나라', 'Fairy tale'], ['circus', '축제', 'Carnival'],
     ['music', '음악', 'Music'], ['garden', '꽃집', 'Flower shop'], ['retro', '레트로', 'Retro'], ['forest', '숲속', 'Forest'], ['cafe', '카페', 'Café']]);
   // Its ?v= is part of the address: raise it when the sheets are made again. One file for every `cols` by `rows` things: atelier.webp, atelier2.webp, …

@@ -575,7 +575,7 @@ const T = {
   hallJoinLetter: 'Would you like to invite them?', hallJoinLetterText: 'Sign in and you come back to this room, where you can leave an invitation to an atelier of your own.',
   // [/atelier letters]
   // [atelier shop: getting furniture and arranging the room — js/hall-atelier-shop.js]
-  atelierShop: 'New things', atelierShopKinds: 'Kinds', atelierShopFruits: '{n} picture fruits', atelierShopFruitsNone: 'Picture fruits', atelierShopHave: 'You have {n}', atelierShopFree: 'Yours from the start', atelierShopBasic: 'Yours', atelierShopMine: 'It is yours already',
+  atelierShop: 'New things', atelierShopKinds: 'Kinds', atelierShopThemes: 'Themes', atelierShopBy: 'Show by', atelierShopFruits: '{n} picture fruits', atelierShopFruitsNone: 'Picture fruits', atelierShopHave: 'You have {n}', atelierShopFree: 'Yours from the start', atelierShopBasic: 'Yours', atelierShopMine: 'It is yours already',
   atelierShopBuy: 'Bring it home for {n} fruits', atelierShopSure: 'Use {n} picture fruits?', atelierShopLeft: 'You will have {n} left', atelierShopYes: 'Yes, please', atelierShopNotNow: 'Not now', atelierShopNo: 'Keep looking', atelierShopPut: 'Put it up', atelierShopUse: 'Use this one',
   atelierShopFew: 'You need {n} more · fruits grow in the garden', atelierShopFull: 'You can have up to {n} of these', atelierShopWait: 'Bringing it home', atelierShopCame: '{name} is yours now. It is in your box',
   atelierShopLost: 'No answer came back. Please press once more. No fruit is ever used twice', atelierShopFailed: 'That did not work just now. Please try again in a little while', atelierShopSoon: 'This one is not quite ready yet. Please come back a little later. No fruits were used',

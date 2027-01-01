@@ -569,7 +569,7 @@ const T = {
   hallJoinLetter: '초대장을 남기고 싶다면', hallJoinLetterText: '로그인하면 이 방으로 돌아와, 내 아뜰리에로 놀러 오라는 초대장을 두고 갈 수 있어요.',
   // [/atelier letters]
   // [atelier shop: 가구 데려오기와 방 꾸미기 — js/hall-atelier-shop.js]
-  atelierShop: '가구 데려오기', atelierShopKinds: '종류', atelierShopFruits: '그림열매 {n}개', atelierShopFruitsNone: '그림열매', atelierShopHave: '{n}개 있어요', atelierShopFree: '처음부터 내 것이에요', atelierShopBasic: '기본', atelierShopMine: '이미 내 것이에요',
+  atelierShop: '가구 데려오기', atelierShopKinds: '종류', atelierShopThemes: '테마', atelierShopBy: '고르는 방법', atelierShopFruits: '그림열매 {n}개', atelierShopFruitsNone: '그림열매', atelierShopHave: '{n}개 있어요', atelierShopFree: '처음부터 내 것이에요', atelierShopBasic: '기본', atelierShopMine: '이미 내 것이에요',
   atelierShopBuy: '열매 {n}개로 데려오기', atelierShopSure: '그림열매 {n}개를 쓸까요?', atelierShopLeft: '데려오면 {n}개가 남아요', atelierShopYes: '데려올래요', atelierShopNotNow: '아니요', atelierShopNo: '더 둘러보기', atelierShopPut: '방에 놓기', atelierShopUse: '이것으로 바꾸기',
   atelierShopFew: '열매가 {n}개 더 필요해요 · 정원에서 딸 수 있어요', atelierShopFull: '같은 것은 {n}개까지 데려올 수 있어요', atelierShopWait: '데려오고 있어요', atelierShopCame: '{name} 데려왔어요. 보관함에 있어요',
   atelierShopLost: '답이 오지 않았어요. 한 번 더 눌러 주세요. 열매가 두 번 쓰이지는 않아요', atelierShopFailed: '지금은 데려오지 못했어요. 잠시 뒤에 다시 해 주세요', atelierShopSoon: '아직 준비 중이에요. 조금 뒤에 데려올 수 있어요 · 열매는 그대로예요',
