@@ -90,7 +90,7 @@
     if (data.ok !== true || !place.village || !place.lot) return data.ok === true ? 'error' : why(data.reason);
     ways = data.gates === true && !!PLAN.WAYS; if (data.grows === true && PLAN.sizeFor) larger = true; heard(place, data.yard, began); if (H.commonsData) H.commonsData.heard(data.gifts || {}, began); return true;
   }
-  function save(yard) { const by = me.id, k = have(), y = PLAN ? PLAN.clean({ ...yard, size: Math.max((yard && yard.size) || 0, (k && k.yard.size) || 0) }) : null, turn = line.then(() => send(y, by)); line = turn.catch(() => {}); return turn; }
+  function save(yard) { const by = me.id, k = have(), y = PLAN ? PLAN.clean({ ...yard, size: yard && Number.isInteger(yard.size) ? yard.size : (k && k.yard.size) || 0 }) : null, turn = line.then(() => send(y, by)); line = turn.catch(() => {}); return turn; }
   async function send(y, by) {
     const no = (reason, now = null) => ({ ok: false, yard: now, reason }), mm = v => Math.round(v * 1000) / 1000;
     try {

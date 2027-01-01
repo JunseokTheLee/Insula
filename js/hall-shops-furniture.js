@@ -98,7 +98,7 @@
     async function saveYard(next) { const r = await H.yardData.save(next).catch(() => null); if (!r || !r.ok) return false; yard = H.yard.clean(r.yard || next); if (h.village && h.village() && h.village().mineYard) h.village().mineYard(yard); return true; }
     // Saved without it; no answer, or a no: what is really there is asked, for the next press.
     async function apart(save, was, next) { if (await save(next)) return async () => { const ok = await save(was); if (!ok) await read(true).catch(() => false); return ok; }; await read(true).catch(() => false); return null; }
-    const roomRiders = (list, i) => P.riders(list, i), yardRiders = (list, i) => (H.yardPlace && H.yardPlace.riders ? H.yardPlace.riders({ things: list, house: yard.house }, i) : []);
+    const roomRiders = (list, i) => P.riders(list, i), yardRiders = (list, i) => (H.yardPlace && H.yardPlace.riders ? H.yardPlace.riders({ things: list, house: yard.house, size: yard.size }, i) : []);
     function places(key) {
       const out = [], i = itemOf(key), note = is => (is ? tr('furnRiders') : '');
       if (inRoom(key)) {
@@ -115,7 +115,7 @@
           const was = yard; if (!inYard(key)) return null; const k = BUILT.find(b => was.house[b] === key), n = last(was.things, key, yardRiders);
           if (k) return apart(saveYard, was, { ...was, house: { ...was.house, [k]: k === 'gate' ? 'arch' : null } });
           // (which places are planted is not known here: nothing is put down on any of them)
-          return apart(saveYard, was, { ...was, things: without(was.things, n, (rest, m, t) => H.yardPlace.spot({ things: rest, house: was.house }, m, t, [...Array(H.village.EACH).keys()]), yardRiders) });
+          return apart(saveYard, was, { ...was, things: without(was.things, n, (rest, m, t) => H.yardPlace.spot({ things: rest, house: was.house, size: was.size }, m, t, [...Array(H.village.EACH).keys()]), yardRiders) });
         } });
       }
       if (inVillage(key)) out.push({ chip: tr('furnChipVillage'), name: tr('furnInVillage'), clear: tr('furnClearVillage'), note: '', async take() {
