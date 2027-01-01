@@ -1017,6 +1017,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // …and among members: updates/0139_water_fight.sql switches it on. Players at most; picture fruits for the first of two, of three or four, of five or six, and for
   // everybody else who stays; how often in 24 hours each of the two is given; messages all rounds of a month may cost together, in ten thousands
   waterMembers: false, waterPlayers: 6, waterFirst2: 3, waterFirst4: 5, waterFirst6: 8, waterPart: 1, waterFirstDaily: 3, waterPartDaily: 5, waterMonthly: 100,
+  // The blot that eats colours, in the ateliers' village (js/hall-monster-plan.js): updates/0140_monster.sql switches it on. Times a day (0 … 2), the hours (Korea) from which it may come and for
+  // how many; minutes it stays, the first of them to gather; how strong (per cent); picture fruits for everybody who helped; hours the village is grey when it was not driven off (0: no penalty); a push to
+  // everybody; messages all of them may cost in a month, in ten thousands
+  monsterEnabled: false, monsterPerDay: 2, monsterNoon: 12, monsterEvening: 19, monsterSpan: 3, monsterMinutes: 10, monsterGather: 3, monsterStrength: 100, monsterFruits: 5, monsterGreyHours: 24, monsterPush: true, monsterMonthly: 50,
   // The two shops by the sea (js/hall-shops-plan.js): updates/0136_shops.sql switches them on. shopsOnly: things are bought and sold there and
   // nowhere else. Prices in picture fruits, for one of each; 0: not sold there, or not bought. Whatever they are, the shop pays at most half of
   // what it asks (the database sees to that). Snacks, cat treats, things to wear of tier 1 and of tier 2 (Fine); of tier 3 (Special) it only buys.
