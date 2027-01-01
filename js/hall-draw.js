@@ -334,7 +334,7 @@
     }
     function buildCard() {
       const el = card.el = make('section', 'hallp halllt'), sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'); card.title = make('h2'); card.body = make('div', 'hallp-body');
-      el.hidden = true; el.tabIndex = -1; el.dataset.kind = 'write'; el.style.zIndex = 5; card.title.id = 'hallDrawTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', card.title.id);
+      el.hidden = true; el.tabIndex = -1; el.dataset.kind = 'write'; el.style.zIndex = 6; card.title.id = 'hallDrawTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', card.title.id);
       head.append(card.title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => closeCard(null))); sheet.append(head, card.body); el.append(sheet); mount.append(el);
       let pressed = false; el.addEventListener('pointerdown', e => { pressed = e.target === el; }); el.addEventListener('click', e => { if (pressed && e.target === el) closeCard(null); });
     }
