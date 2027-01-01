@@ -9,7 +9,7 @@
 //                                     No answer for PATIENCE: one may go, and the drawing stays in this browser. An answer that comes later than that is nobody's any more
 //        onDone(strokes, { signal }) -> Promise<bool>      "finished". The pad is locked meanwhile, so that whoever wants to ask something can. true: it closes by itself. false: it stays as it is.
 //                                     No answer for PATIENCE, and one goes on drawing: signal is aborted. What was asked for may still come about; the sheet stays open and goes on by itself
-//        onClose()                             once, however it was closed
+//        onClose({ kept })                     once, however it was closed. kept: a promise of whether this browser has what was drawn last (true as well when nothing was)
 //   pad.close() -> Promise       saves once if need be (leaving: true, for no card will ask again) and is gone, whatever became of that (this browser has the drawing, too) · pad.back() -> true: something inside was open and is shut now
 //   pad.isOpen · pad.debug (localhost)
 //
@@ -225,7 +225,7 @@
       if (!open) return; if (live || busy) { idle(120); return; } const t = now(); for (const f of [base, lens]) while (f && f.ready && f.done < strokes.length) { f.lay(strokes, 5); if (now() - t > 5) { idle(16); return; } } if (lens && lens.ready) glass.classList.add('on');
       if (keptRev !== rev) { keep(); idle(200); return; } count();
     }
-    let kept = false; function keep() { const at = rev; keptRev = at; const D = H.drawData; if (!D || !D.keepDraft) { kept = false; return; } try { Promise.resolve(D.keepDraft(strokes.slice())).then(r => { kept = r !== false && !(r && r.ok === false); }, () => { kept = false; }); } catch (e) { kept = false; console.error('hall draw pad error:', e); } }
+    let kept = false; function keep() { const at = rev; keptRev = at; const D = H.drawData; if (!D || !D.keepDraft) { kept = false; keeping = Promise.resolve(false); return; } try { keeping = Promise.resolve(D.keepDraft(strokes.slice())).then(r => (kept = r !== false && !(r && r.ok === false)), () => (kept = false)); } catch (e) { kept = false; keeping = Promise.resolve(false); console.error('hall draw pad error:', e); } } let keeping = null; const safe = () => kept || !keeping;      // keeping: whether the last one has been kept, a promise; null: nothing has been drawn on this page yet
     async function step(way, quiet) {
       if (busy || locked || !open) return; if (live && !quiet) return; if (way < 0) {
         if (quiet ? !strokes.length : !canUndo()) return; const i = strokes.length - 1, s = strokes.pop(); points -= s.points.length; if (!quiet) ahead.push(s);
@@ -310,13 +310,13 @@
     // late: a finishing that was taken back before its answer came; until it comes nobody knows whether the drawing is in the book, so nothing counts as saved.
     let ask = 0, hung = '', late = null, timers = [];
     function patience(what, ms = PATIENCE) {
-      enough(); timers = [setTimeout(() => show(tr('drawPadSaving')), 350), setTimeout(() => { hung = what; show(tr('drawPadSlow'), tr(kept ? 'drawPadSlowText' : 'drawPadSlowAll'), [kept ? 'out' : 'leave', ...(what === 'finish' ? ['stay'] : [])]); }, ms)]; return ++ask;
+      enough(); timers = [setTimeout(() => show(tr('drawPadSaving')), 350), setTimeout(() => { hung = what; show(tr('drawPadSlow'), tr(safe() ? 'drawPadSlowText' : 'drawPadSlowAll'), [safe() ? 'out' : 'leave', ...(what === 'finish' ? ['stay'] : [])]); }, ms)]; return ++ask;
     }
     function enough() { for (const t of timers) clearTimeout(t); timers = []; hung = ''; }
     function hideCard() { card.classList.remove('on'); card.inert = true; }
     async function leave() {
       if (!open || locked) return; letGo(true); if (!dirty()) { shut(); return; } lock(true); const my = patience('leave', late ? 1500 : PATIENCE); if (keptRev !== rev) keep(); if (late) await late.answer; if (my !== ask) return; const ok = await save(false); if (my !== ask) return; enough(); if (ok) { shut(); return; }
-      show(tr('drawPadLost'), tr(kept ? 'drawPadLostText' : 'drawPadLostAll'), ['again', 'stay', 'leave']);
+      show(tr('drawPadLost'), tr(safe() ? 'drawPadLostText' : 'drawPadLostAll'), ['again', 'stay', 'leave']);
     }
     function answer(what) { if (what === 'again') { hideCard(); lock(false); leave(); } else if (what === 'leave' || what === 'out') shut(); else { if (hung === 'finish' && job) { late = job; job.taken = true; job.control.abort(); } enough(); ask++; hideCard(); lock(false); el.focus({ preventScroll: true }); } }
     async function finish() {
@@ -332,7 +332,7 @@
     let job = null;
     function shut() {
       if (!open) return; turn++; ask++; enough(); late = job = null; open = false; clearTimeout(idleTimer); clearTimeout(passTimer); passing = null; letGo(true); dull(); hideCard(); lock(false); busy = 0; el.removeAttribute('aria-busy'); el.hidden = true; document.documentElement.classList.remove('drawing'); watch.disconnect(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
-      if (base) { base.dispose(); base = null; } paper.width = paper.height = pane.width = pane.height = 1; const done = o; o = null; fingers.clear(); pinch = drag = null; if (before && before.isConnected) before.focus({ preventScroll: true }); before = null; strokes = []; ahead = []; if (done && done.onClose) try { done.onClose(); } catch (e) { console.error('hall draw pad error:', e); }
+      if (base) { base.dispose(); base = null; } paper.width = paper.height = pane.width = pane.height = 1; const done = o; o = null; fingers.clear(); pinch = drag = null; if (before && before.isConnected) before.focus({ preventScroll: true }); before = null; strokes = []; ahead = []; if (done && done.onClose) try { done.onClose({ kept: keeping || Promise.resolve(true) }); } catch (e) { console.error('hall draw pad error:', e); }
     }
     const watch = new ResizeObserver(() => layout());
 

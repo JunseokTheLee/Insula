@@ -104,11 +104,12 @@
     const tell = () => { const net = h.net(); if (den && den.mine && net && net.act) net.act({ type: 'fit' }); };
 
     // ==================== what is mine ====================
+    let edits = 0;                  // one more with everything I change: a list that was on its way meanwhile is asked for once more
     let own = null, picture = null, asking = null;               // own: { by, r } the book as the database has it · picture: { ink, canvas } of the draft
-    async function mine(anew = false) {
+    async function mine(anew = false, last = false) {
       if (!h.member()) return null; const by = me.id; if (own && own.by === by && !anew) return own.r;
-      if (!asking || asking.by !== by || anew) { const p = Promise.resolve(D().mine(anew)).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); asking = { by, p }; p.then(() => { if (asking && asking.p === p) asking = null; }); }
-      const r = await asking.p; if (by !== me.id) return null; if (!r || !r.ok) { trouble = (r && r.reason) || 'error'; return null; } own = { by, r: { ...r, drawings: r.drawings || [] } }; return own.r;
+      if (!asking || asking.by !== by || anew) { const p = Promise.resolve(D().mine(anew)).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); asking = { by, p, edits }; p.then(() => { if (asking && asking.p === p) asking = null; }); }
+      const was = asking.edits, r = await asking.p; if (by !== me.id) return null; if (r && r.ok && was !== edits && !last) return mine(true, true); if (!r || !r.ok) { trouble = (r && r.reason) || 'error'; return null; } own = { by, r: { ...r, drawings: r.drawings || [] } }; return own.r;
     }
     let trouble = '';               // why my book could not be had
     async function easel() {
@@ -124,28 +125,34 @@
     // ==================== the sheet ====================
     let pad = null, step = null, opening = false, session = null, round = 0, waiting = false;      // round: which opening it is · waiting: its card is up
     // session: { by, saving, draft: what has been saved last, strokes: those it was opened with, done: the finished drawing, over: nothing is saved any more, finishing,
-    //     last: one that was finished while drawing went on, since: something has been drawn after that }
+    //     had: whether the database has a draft, null: not known yet, last: one that was finished while drawing went on, since: something has been drawn after that }
     const ready = () => !h.moving() && !h.arranging(), busy1 = () => { if (!h.moving()) say(tr('drawBusy'), 4); };
     function thePad() { if (!pad && H.drawPad && H.drawPad.create) pad = guard(() => H.drawPad.create({ mount, sound, say, reduced })); return pad; }
+    // Have I walked off since? Being led by the hand is not that.
+    function steps() { const { x, z } = m.hop ? m.hop.to : m; return () => !m.led && (m.walking || !!m.path || (!m.hop && Math.hypot(m.x - x, m.z - z) > 0.3)); }
     // from: a finished drawing of mine to go on with, as a copy. fresh: a new sheet.
     async function open({ from = null, fresh = false } = {}) {
       if (opening || (pad && pad.isOpen) || (waiting && card.open)) return; if (!ready()) { busy1(); return; } if (!allowed('draw')) return; if (!thePad()) { say(tr('drawFailed'), 5); return; }
       // over: pressed in the book or on a large one, which then has to be there still. Otherwise I have to stand where I stood.
-      const over = own1(), no = ++round, by = me.id, at = turn, gone = () => no !== round || me.id !== by || at !== turn || !ready() || (over ? !own1() : h.anyOpen() || m.walking || !!m.path || (!m.hop && Math.hypot(m.x - x0, m.z - z0) > 0.3));
-      if (!over) { h.putAway(); if (actors.stop) actors.stop(); } const { x: x0, z: z0 } = m.hop ? m.hop.to : m; opening = true;      // (a hand I hold is let go, and from a bench I get up)
+      const over = own1(), no = ++round, by = me.id, at = turn, gone = () => no !== round || me.id !== by || at !== turn || !ready() || (over ? !own1() : h.anyOpen() || walked());
+      if (!over) { h.putAway(); if (actors.stop) actors.stop(); } const walked = steps(); opening = true;      // (a hand I hold is let go, and from a bench I get up)
       // When it takes its time that is said, with a way to leave it be.
       const slow = setTimeout(() => { if (gone()) { round++; opening = false; return; } waiting = true; choose({ title: tr('drawOpening'), list: [{ id: 'stop', icon: 'close', text: tr('drawStop') }] }).then(() => { if (!waiting) return; waiting = false; if (no === round) { round++; opening = false; } }); }, 600), settle = () => { clearTimeout(slow); if (waiting && no === round) { waiting = false; closeCard(null); } };
       try {
-        const [r, copy] = await Promise.all([mine(true), from ? strokesOf(from) : null]), old = r || trouble === 'error' ? await D().draft() : null; if (no !== round) return; settle(); if (gone()) return; if (old && old.kept) keptOther();
-        let strokes = old && old.strokes.length ? old.strokes : null, mineOnly = !!old && old.from === 'here', had = !!(r && r.draft);
-        if (!r && (!strokes || from || fresh)) { tellNow(trouble); return; } if ((from && !copy) || (had && !old)) { tellNow('error'); return; }
+        // Going on with what lies in this browser does not wait for the list of the others. later: that is still on its way.
+        const all = mine(true); let r = null, copy = null, old = null, later = false;
+        if (from || fresh) { [r, copy] = await Promise.all([all, from ? strokesOf(from) : null]); old = r || trouble === 'error' ? await D().draft() : null; }
+        else { old = await D().draft(); const got = all.then(r => ({ r })), come = await (old && old.from === 'here' ? Promise.race([got, pause(30)]) : got); if (come) r = come.r; else later = true; if (!r && !later && trouble !== 'error') old = null; }
+        if (no !== round) return; settle(); if (gone()) return; if (old && old.kept) keptOther();
+        let strokes = old && old.strokes.length ? old.strokes : null, mineOnly = !!old && old.from === 'here', had = later ? null : !!(r && r.draft);
+        if (!r && !later && (!strokes || from || fresh)) { tellNow(trouble); return; } if ((from && !copy) || (had && !old)) { tellNow('error'); return; }
         // There is one already: what becomes of it is for its artist to say.
         if ((from || fresh) && strokes && strokes.length) {
           const how = await choose({ title: tr('drawHasDraft'), text: tr('drawHasDraftText'), pic: await sketch(strokes), list: [{ id: 'go', icon: 'pencil', text: tr('drawGoOn'), main: true }, { id: 'keep', icon: 'check', text: tr('drawKeepIt'), note: tr('drawKeepItNote') }, { id: 'drop', icon: 'close', text: tr('drawDropIt'), note: tr('drawDropItNote') }] });
           if (!how || gone()) return; if (how === 'keep' && !await putByItself(strokes)) return; if (how === 'drop' && !await drop()) return; if (gone()) return;
           if (how !== 'go') { strokes = copy || []; mineOnly = had = false; }
         } else if (from || fresh) strokes = copy || [];
-        begin(strokes || [], by, { had, mineOnly, copy: !!copy && strokes === copy });
+        const one = begin(strokes || [], by, { had, mineOnly, copy: !!copy && strokes === copy }); if (later) all.then(r => { if (one.had === null) one.had = !!(r && r.draft); if (session !== one) easel(); });
       } catch (e) { console.error('hall draw error:', e); if (no === round) { settle(); tellNow('error'); } } finally { if (no === round) { settle(); opening = false; } }
     }
     // (Over the book what is said below could not be read.)
@@ -160,12 +167,12 @@
 
     // had: the database has a draft · mineOnly: what lies here it does not have yet · copy: of a finished one, and none of it is mine to lose
     function begin(strokes, by, { had, mineOnly, copy }) {
-      const one = session = { by, saving: Promise.resolve(true), draft: null, had, strokes, empty: !strokes.length || copy, done: null, last: null, since: true, over: false };
+      const one = session = { by, saving: Promise.resolve(true), draft: null, had, strokes, copy: !!copy, empty: !strokes.length || copy, done: null, last: null, since: true, over: false };
       h.putAway(); say('', 0); if (nearEasel) m.face = H.util.heading(m.x, m.z, nearEasel.x, nearEasel.z);
       h.cover(); if (card.open) closeCard(null); const was = view && view.isOpen;
       pad.open({ strokes, palette: palette(), title: tr(strokes.length ? 'drawSheetOld' : 'drawSheet'),
-        onSave: (now, how = {}) => save(one, now, how), onDone: (now, { signal } = {}) => finish(one, now, signal), onClose: () => closed(one) });
-      if (was) view.close(); arm(); if (mineOnly) save(one, strokes);
+        onSave: (now, how = {}) => save(one, now, how), onDone: (now, { signal } = {}) => finish(one, now, signal), onClose: how => closed(one, how) });
+      if (was) view.close(); arm(); if (mineOnly) save(one, strokes); return one;
     }
     // Back takes away what is open inside the sheet, and the next one the sheet itself. An entry added without a press would be
     // passed over by the browser, so after the first the next press lays it there anew.
@@ -188,28 +195,28 @@
       return (one.saving = one.saving.then(async () => {
         if (one.over) return !!one.done; if (one.next !== strokes) return one.ok !== false; if (me.id !== one.by) return (one.ok = false);
         try {
-          if (!strokes.length) { if (one.had) { const r = await D().dropDraft(); if (!r.ok) return (one.ok = false); } one.had = false; one.empty = true; known(one, null); return (one.ok = true); }
+          if (!strokes.length) { if (one.had !== false) { const r = await D().dropDraft(); if (!r.ok) return (one.ok = false); } one.had = false; one.empty = true; known(one, null); return (one.ok = true); }
           const w = await ink.write(strokes); if (one.over) return !!one.done; if (one.draft === w.ink) return (one.ok = true); one.empty = false; known(one, w.ink);
           const r = await D().saveDraft(w.ink); if (r.kept) keptOther(); if (r.ok) { one.draft = w.ink; one.had = true; } else if (r.reason !== 'error') console.warn('hall drawing not saved:', r.reason);
           return (one.ok = !!r.ok);
         } catch (e) { console.error('hall draw error:', e); return (one.ok = false); }
       }));
     }
-    function known(one, text) { if (own && own.by === one.by) own.r = { ...own.r, draft: text ? { ink: text, at: Date.now() } : null }; }
-    async function drop() { const r = await Promise.resolve(D().dropDraft()).catch(() => ({ ok: false })); if (!r.ok) { flash(tr('drawFailed')); return false; } if (own) own.r = { ...own.r, draft: null }; easel(); return true; }
+    function known(one, text) { edits++; if (own && own.by === one.by) own.r = { ...own.r, draft: text ? { ink: text, at: Date.now() } : null }; }
+    async function drop() { const r = await Promise.resolve(D().dropDraft()).catch(() => ({ ok: false })); if (!r.ok) { flash(tr('drawFailed')); return false; } edits++; if (own) own.r = { ...own.r, draft: null }; easel(); return true; }
 
-    const NOT = { full: 'drawFull', empty: 'drawEmpty', big: 'drawBig' };
+    const NOT = { full: 'drawFull', empty: 'drawEmpty', big: 'drawBig', many: 'drawFinishMany' };
     // The ticket stays the same for the same drawing, also in the next sheet: when an answer is lost or late, asking again does not make two of it.
     let ticket = null; const ticketOf = text => { if (!ticket || ticket.ink !== text || ticket.by !== me.id) ticket = { by: me.id, ink: text, id: crypto.randomUUID() }; return ticket.id; };
     // quiet(): nobody waits for it any more.
     async function complete(text, quiet = () => false) {
       const r = await Promise.resolve(D().finish(text, ticketOf(text))).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); if (!r.ok || !r.drawing) { if (!quiet()) flash(tr(NOT[r.reason] || 'drawNotFinished', { n: (own && own.r.keep) || settings.drawKeep || 100 })); return null; }
-      const d = { ...r.drawing, ink: r.drawing.ink || text, mine: true }; if (own) own.r = { ...own.r, draft: null, drawings: [d, ...own.r.drawings.filter(k => k.id !== d.id)] }; return d;
+      const d = { ...r.drawing, ink: r.drawing.ink || text, mine: true }; edits++; if (own) own.r = { ...own.r, draft: null, drawings: [d, ...own.r.drawings.filter(k => k.id !== d.id)] }; return d;
     }
     // signal: aborted when it took too long and drawing goes on. The sheet may be gone by then as well, and another one open.
     async function finish(one, strokes, signal) {
       if (one.over || one.finishing) return false; if (!strokes.length) { flash(tr('drawEmpty')); return false; } if (me.id !== one.by) { flash(tr('drawFailed')); return false; }
-      one.finishing = true; one.over = true;
+      one.finishing = true; one.over = true; if (strokes.length !== one.strokes.length || strokes.some((s, i) => s !== one.strokes[i])) one.empty = false;
       try {
         await one.saving; const w = await ink.write(strokes), late = () => session !== one || !!(signal && signal.aborted);
         const d = await complete(w.ink, late); if (!d) { one.over = false; return false; }
@@ -231,11 +238,12 @@
     // The draft goes into the book as it is, to make room for another one.
     async function putByItself(strokes) { try { const w = await ink.write(strokes); return !!await complete(w.ink); } catch (e) { flash(tr('drawNotFinished')); return false; } }
 
-    async function closed(one) {
+    // how.kept: a promise of whether this browser has it, as far as it was drawn (js/hall-draw-pad.js)
+    async function closed(one, how) {
       if (session !== one) return; session = null; unarm(); h.uncover(); if (!one.done && one.last && !one.since) one.done = one.last;
       const at = turn; if (one.done) { easel(); await pause(still() ? 60 : 320); if (at === turn && me.id === one.by && !h.moving()) after(one.done); return; }
-      const waits1 = one.finishing, ok = await one.saving && !waits1; if (me.id !== one.by) return; easel(); if (one.empty && ok) return;
-      say(tr(ok ? (den && den.mine ? 'drawKeptEasel' : 'drawKept') : 'drawKeptHere'), ok ? 5 : 9);
+      const waits1 = one.finishing, ok = await one.saving && !waits1; if (me.id !== one.by) return; easel(); if (one.empty && (ok || one.copy)) return;
+      const here = ok || !how || await how.kept; if (me.id !== one.by) return; say(tr(ok ? (den && den.mine ? 'drawKeptEasel' : 'drawKept') : here ? 'drawKeptHere' : 'drawKeptPage'), ok ? 5 : here ? 9 : 14);
     }
 
     // ==================== what becomes of a finished one ====================
@@ -252,7 +260,7 @@
     }
     // (Something is said where it can be read: over a card or the large view that is the site's own line.)
     const word = (text, s = 5) => { if (own1()) flash(text); else say(text, s); };
-    const update1 = (d, more) => { Object.assign(d, more); if (own) { const k = own.r.drawings.find(q => q.id === d.id); if (k && k !== d) Object.assign(k, more); } const q = list.find(q => q.id === d.id); if (q && q !== d) Object.assign(q, more); };
+    const update1 = (d, more) => { edits++; Object.assign(d, more); if (own) { const k = own.r.drawings.find(q => q.id === d.id); if (k && k !== d) Object.assign(k, more); } const q = list.find(q => q.id === d.id); if (q && q !== d) Object.assign(q, more); };
     async function places(d, size) {
       const s = den && den.mine ? den.state : await (async () => { const r = await Promise.resolve(H.atelierData.mine()).catch(() => null); return r && r.ok ? r.state : null; })(); if (!s) return null;
       const rest = ((own && own.r.drawings) || []).filter(k => k.hung && k.id !== d.id); return guard(() => R().spots && R().spots(s, rest, size)) || [];
@@ -344,12 +352,13 @@
     }
     async function book() {
       if (opening || h.anyOpen()) return; if (!ready()) { busy1(); return; } if (!allowed('draw', 'book')) return; if (!theView()) { open(); return; }
-      const by = me.id, at = turn, slow = setTimeout(() => say(tr('drawOpeningBook'), 6), 400), r = await mine(true); clearTimeout(slow); if (me.id !== by || at !== turn || !ready() || h.anyOpen()) return;
+      if (!m.led && actors.stop) actors.stop(); const by = me.id, at = turn, walked = steps(), gone = () => me.id !== by || at !== turn || !ready() || h.anyOpen() || walked(); let told = false;
+      const slow = setTimeout(() => { if (gone()) return; told = true; say(tr('drawOpeningBook'), 6); }, 400), r = await mine(true); clearTimeout(slow); if (gone()) { if (told && at === turn) say('', 0); return; }
       if (!r) { sorry(trouble); return; }
       // What is newer in this browser belongs to it as well.
-      const local = await D().draft(); if (at !== turn || h.anyOpen() || !own) return; if (local && local.kept) { keptOther(); await mine(true); if (at !== turn || h.anyOpen() || !own || me.id !== by) return; }
+      const local = await D().draft(); if (gone() || !own) return; if (local && local.kept) { keptOther(); await mine(true); if (gone() || !own) return; }
       if (!local || !local.strokes.length) own.r = { ...own.r, draft: null }; else if (local.from === 'here') try { const w = await ink.write(local.strokes); if (own) own.r = { ...own.r, draft: { ink: w.ink, at: local.at } }; } catch (e) { /* it is opened from here all the same */ }
-      if (at !== turn || h.anyOpen() || !ready()) return; h.cover(); inBook = true;
+      if (gone() || !own) return; h.cover(); inBook = true;
       guard(() => view.book({ mine: own ? own.r : { ok: true, draft: null, drawings: [] }, acts, onNew: () => open({ fresh: true }), onClose: () => { inBook = false; unarm(); h.uncover(); } })); if (view.isOpen) arm(view); else h.uncover();
     }
 
