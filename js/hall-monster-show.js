@@ -275,6 +275,8 @@
     function end(how) {
       if (last && how) return last.promise; if (!on) return Promise.resolve(); inks = []; water.ring(null);
       if (!how || !body || !at.known || !out()) { water.end(null); clear(); return Promise.resolve(); }
+      // (In the middle of the door: back before it first, as large as ever.)
+      if (at.in != null) { const g = ground.gate || at, b = ground.from; if (ground.room && b) { at.x = b[0]; at.z = b[1]; } else { const k = Number.isFinite(g.yaw) ? g.yaw : 0; at.x = g.x + sin(k) * 1.8; at.z = g.z + cos(k) * 1.8; } at.y = 0; body.group.scale.setScalar(1); body.visible = true; }
       at.in = null; at.thin = 0; const l = last = { how, t: 0, popped: false, leapt: 0, from: { x: at.x, y: at.y, z: at.z }, done: null }; l.legs = how === 'won' ? [] : off(at.x, at.z); l.over = how === 'won' ? 5 : l.legs[l.legs.length - 1].at + l.legs[l.legs.length - 1].all + 0.6; l.promise = new Promise(done => { l.done = done; });
       for (let i = 0; i < 3; i++) if (kids[i].size > 0.3) popped(i);
       if (how === 'won') body.burst(({ colors }) => pop(l, H.waterPaint.lively(colors).concat(colors))); else water.end(null);
@@ -301,6 +303,7 @@
       }
       // (past the bench by the sea)
       runner = { t: -0.55, k: 0, path: ground.town ? [[x, z], ...(hypot(x, z + 6.3) > 2.5 && z > -6.3 ? [[clamp(x * 0.35, -1.4, 1.4), -5.2], [0, -7.2]] : []), [0, -11.5], [1.9, -14.3], [1.9, -ground.SHORE - 3]] : track(x, z), x, z, yaw: 0, y: 0, colors: colors.slice(0, 2) };
+      const long = runner.path.reduce((sum, p, i, l) => sum + (i ? hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0); runner.pace = ground.town ? 3.1 : clamp(long / 6, 3.1, 4.8);      // (the further the faster)
     }
     // Its way from there: round whatever one walks round; in the garden into the sea, in the hall out by the garden's door.
     function track(x, z) {
@@ -308,7 +311,7 @@
     }
     // The tiny one: pops up out of the last splash, looks round in alarm and is off, hop by hop, over the wall and into the sea.
     function run(dt) {
-      const r = runner; if (!r) return; r.t += dt; if (r.t < 0) { few.hide(3); return; } const pace = 3.1, step = 0.30; if (r.t < 0.8) { const s = smooth(r.t / 0.18); few.set(3, { x: r.x, y: 0, z: r.z, yaw: heading(r.x, r.z, me.x, me.z) + 0.5 * sin(r.t * 14), size: 0.17 * s, squash: 0.5 * cos(r.t * 18) * (1 - r.t), cover: 0, fright: 1 }); shade(r.x, 0, r.z, 0.26 * s); return; }
+      const r = runner; if (!r) return; r.t += dt; if (r.t < 0) { few.hide(3); return; } const pace = r.pace, step = 0.30; if (r.t < 0.8) { const s = smooth(r.t / 0.18); few.set(3, { x: r.x, y: 0, z: r.z, yaw: heading(r.x, r.z, me.x, me.z) + 0.5 * sin(r.t * 14), size: 0.17 * s, squash: 0.5 * cos(r.t * 18) * (1 - r.t), cover: 0, fright: 1 }); shade(r.x, 0, r.z, 0.26 * s); return; }
       const to = r.path[r.k + 1]; if (!to) { few.hide(3); runner = null; return; } const d = hypot(to[0] - r.x, to[1] - r.z), wall = ground.SHORE, over = !ground.room && r.z < -wall + 1.6, door = ground.room && !r.path[r.k + 2], go = min(d, pace * dt); if (d < 0.05) { r.k++; return; }
       r.x += (to[0] - r.x) / d * go; r.z += (to[1] - r.z) / d * go; r.yaw += turnTo(heading(r.x, r.z, ...to), r.yaw) * min(1, dt * 12); const h = (r.t % step) / step; let y = 0.16 * 4 * h * (1 - h); if (over) { const u = clamp((-r.z - wall + 1.6) / 4.4, 0, 1); y = 4 * 1.5 * u * (1 - u) - 0.5 * u; if (u > 0.96 && !r.wet) { r.wet = true; burst(r.x, 0, r.z, [FOAM, '#bfe9f2'], 16, 2.4, [0.04, 0.10], { floor: -0.6 }); } }
       few.set(3, { x: r.x, y, z: r.z, yaw: r.yaw, size: 0.17 * (door ? (beyond(r.x, r.z) > -0.1 && shut() ? 0 : smooth(d / 0.4)) : 1), squash: over ? -0.3 : 0.5 - 1.1 * sin(h * PI), cover: 0, fright: 1 }); if (!over) shade(r.x, y, r.z, 0.24);
