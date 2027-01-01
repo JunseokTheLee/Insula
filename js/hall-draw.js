@@ -130,8 +130,8 @@
     async function open({ from = null, fresh = false } = {}) {
       if (opening || (pad && pad.isOpen) || (waiting && card.open)) return; if (!ready()) { busy1(); return; } if (!allowed('draw')) return; if (!thePad()) { say(tr('drawFailed'), 5); return; }
       // over: pressed in the book or on a large one, which then has to be there still. Otherwise I have to stand where I stood.
-      const over = own1(), no = ++round, by = me.id, at = turn, gone = () => no !== round || me.id !== by || at !== turn || !ready() || (over ? !own1() : h.anyOpen() || m.walking || !!m.path || Math.hypot(m.x - x0, m.z - z0) > 0.3);
-      if (!over && actors.stop) actors.stop(); const x0 = m.x, z0 = m.z; opening = true;
+      const over = own1(), no = ++round, by = me.id, at = turn, gone = () => no !== round || me.id !== by || at !== turn || !ready() || (over ? !own1() : h.anyOpen() || m.walking || !!m.path || (!m.hop && Math.hypot(m.x - x0, m.z - z0) > 0.3));
+      if (!over) { h.putAway(); if (actors.stop) actors.stop(); } const { x: x0, z: z0 } = m.hop ? m.hop.to : m; opening = true;      // (a hand I hold is let go, and from a bench I get up)
       // When it takes its time that is said, with a way to leave it be.
       const slow = setTimeout(() => { if (gone()) { round++; opening = false; return; } waiting = true; choose({ title: tr('drawOpening'), list: [{ id: 'stop', icon: 'close', text: tr('drawStop') }] }).then(() => { if (!waiting) return; waiting = false; if (no === round) { round++; opening = false; } }); }, 600), settle = () => { clearTimeout(slow); if (waiting && no === round) { waiting = false; closeCard(null); } };
       try {
