@@ -130,9 +130,11 @@ window.Hall = window.Hall || {};
     WORK: 220,      // how many times the whole sheet may be gone over (width × (length + width) of all strokes): what takes the time. A sheet filled with patience comes to 70. read() takes a tenth more than write() calls full: the pad counts a moment late
     HANG: 8, SIZES: Object.freeze([0.6, 0.9, 1.2]),                       // metres of a frame's side on an atelier's wall
     SLOTS: 24, WHYS: Object.freeze(['sexual', 'hate', 'violence', 'private', 'copied', 'other']),
-    // The gallery's house in every village: at the end of the upper street, in the corner to the right, its front toward the gate to the garden. There it stands outside the first view
-    // of whoever comes in (the sea stays as it is), 2.6 m and more from every path, present, stain, easel and place of the monster, and no cat and nobody of the village has to give way (measured 2027-01-01).
-    HOUSE: Object.freeze({ x: 14.8, z: -9.2, yaw: 0.3, r: 1.4, w: 2.3, d: 1.6, tall: 2.02, stand: Object.freeze({ x: 14.8 + Math.sin(0.3) * 1.7, z: -9.2 + Math.cos(0.3) * 1.7, yaw: 0.3 + Math.PI }) }),
+    // The gallery's house in every village: the first one beside the gate to the garden, with its back to the stone wall, its front to the green. Outside the first view of whoever comes in (the sea stays
+    // as it is). Measured 2027-01-01 with ALL TEN LOTS AND ALL TWENTY COMMON PLACES TAKEN: plan().blocks of js/hall-garden-land.js knows nothing of the lots, and so this house once stood in that of lot 7.
+    // There is little room: 0.5 m to the fence of lot 7, 0.1 to the wall and to the poles of the gate; the ground behind every yard stays free. Never move or enlarge it without measuring against V.LOTS.
+    // stand: not straight before the door but toward the way to the gate: whoever comes out is put up to 0.7 m to any side of it (js/hall.js), and that must not be inside lot 7's fence.
+    HOUSE: Object.freeze({ x: 17.25, z: -4.5, yaw: -1.62, r: 1.15, w: 2, d: 1.15, tall: 2.02, stand: Object.freeze({ x: 15.75, z: -3.93, yaw: -1.62 + Math.PI }) }),
     ROOM: /^gallery(?:-([1-9]\d?))?$/,
     galleryOf: id => { const m = /^gallery(?:-([1-9]\d?))?$/.exec(String(id)); return m ? +(m[1] || 1) : 0; },
     roomId: n => (n > 1 ? `gallery-${n}` : 'gallery'),

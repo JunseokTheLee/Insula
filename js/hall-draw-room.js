@@ -306,10 +306,10 @@
     // The arch's rim, a mat, the step.
     const rim = new T.Shape(), r1 = door.a + 0.075; rim.moveTo(-r1, 0); rim.lineTo(-r1, spring); rim.absarc(0, spring, r1, Math.PI, 0, true); rim.lineTo(r1, 0); rim.lineTo(door.a, 0); rim.lineTo(door.a, spring); rim.absarc(0, spring, door.a, 0, Math.PI, false); rim.lineTo(-door.a, 0); rim.closePath(); k.add(new T.ExtrudeGeometry(rim, { depth: 0.05, bevelEnabled: false, curveSegments: 9 }), C.mint, 0, 0.1, F);
     k.block(0, 0.04, F + 0.2, 1.05, 0.08, 0.34, 0.025, 0xf0dcbb); k.cyl(0, 0.009, F + 0.62, 0.34, 0.36, 0.018, 0xf0dcbb, { seg: 12 }); k.cyl(0.05, 0.009, F + 1.05, 0.28, 0.3, 0.018, 0xe8d2ae, { seg: 12 });
-    // A drawing on either side of the door, each under a small awning and with a flower box.
-    for (const q of [-1, 1]) {
-      const x = q * (a + door.a) / 2 + q * 0.03, y = 0.86; k.block(x, y, F + 0.02, 0.5, 0.5, 0.05, 0.015, C.wood); box(k, x, y, F + 0.047, 0.42, 0.42, 0.006, 0xfffdf7); DRAWINGS[q < 0 ? 1 : 3](k, x, y, F + 0.053, 0.42);
-      box(k, x, y + 0.31, F + 0.08, 0.58, 0.025, 0.17, q < 0 ? C.butter : C.sky, { rx: 0.42 }); k.block(x, 0.43, F + 0.07, 0.46, 0.13, 0.14, 0.02, C.pale); for (let i = 0; i < 5; i++) { const fx = x + (i - 2) * 0.085; k.ball(fx, 0.515, F + 0.07, 0.06, 0.045, 0.05, C.leaf, { seg: 5 }); k.ball(fx, 0.56 + (i % 2) * 0.02, F + 0.1, 0.034, 0.034, 0.03, [0xff8fb4, 0xffffff, 0xffcf5a][(i + (q > 0)) % 3], { seg: 5 }); }
+    // A drawing on either side of the door, each under a small awning and with a flower box: as wide as there is wall (fit).
+    const fit = Math.min(1, (a + 0.06 - r1) / 0.5); for (const q of [-1, 1]) {
+      const x = q * (r1 + 0.25 * fit), y = 0.86; k.block(x, y, F + 0.02, 0.5 * fit, 0.5 * fit, 0.05, 0.015, C.wood); box(k, x, y, F + 0.047, 0.42 * fit, 0.42 * fit, 0.006, 0xfffdf7); DRAWINGS[q < 0 ? 1 : 3](k, x, y, F + 0.053, 0.42 * fit);
+      box(k, x, y + 0.06 + 0.25 * fit, F + 0.08, 0.58 * fit, 0.025, 0.17, q < 0 ? C.butter : C.sky, { rx: 0.42 }); k.block(x, 0.43, F + 0.07, 0.46 * fit, 0.13, 0.14, 0.02, C.pale); for (let i = 0; i < 5; i++) { const fx = x + (i - 2) * 0.085 * fit; k.ball(fx, 0.515, F + 0.07, 0.06, 0.045, 0.05, C.leaf, { seg: 5 }); k.ball(fx, 0.56 + (i % 2) * 0.02, F + 0.1, 0.034, 0.034, 0.03, [0xff8fb4, 0xffffff, 0xffcf5a][(i + (q > 0)) % 3], { seg: 5 }); }
     }
     // The roof: two slopes of wavy tiles, a skylight in the front one as the hall has a glass roof.
     const top = 1.78, over = 0.13, half = b + over, long = a * 2 + over * 2, rise = top - E - 0.1, lean = Math.atan2(rise, half), full = Math.hypot(rise, half);
@@ -318,11 +318,11 @@
     k.cyl(0, top + 0.03, 0, 0.045, 0.045, long + 0.04, C.edge, { rz: Q, seg: 8 });
     // The sign: a picture frame over the door (its words: below), and a pencil as tall as somebody's doll beside it.
     k.block(0, SIGN.y, SIGN.z - 0.035, SIGN.w + 0.1, SIGN.h + 0.1, 0.05, 0.02, C.wood); box(k, 0, SIGN.y, SIGN.z - 0.007, SIGN.w, SIGN.h, 0.008, 0xfffaf0); for (const q of [-1, 1]) k.bar([[q * 0.5, 1.4, F + 0.02], [q * 0.5, SIGN.y - 0.1, SIGN.z - 0.03]], 0.018, C.dark);
-    k.group(a + 0.02, 0.1, F + 0.13, { rz: -0.05 }, g => { const n = { seg: 6 }; g.cyl(0, 0.13, 0, 0.06, 0.06, 0.16, 0xff9fb0, n); g.cyl(0, 0.235, 0, 0.064, 0.064, 0.05, 0xe8e2d6, n); g.cyl(0, 0.85, 0, 0.062, 0.062, 1.18, C.butter, n); g.cyl(0, 1.54, 0, 0.004, 0.062, 0.2, 0xf6dcae, n); g.cyl(0, 1.605, 0, 0.002, 0.023, 0.075, C.coral, n); });
+    k.group(-a - 0.02, 0.1, F + 0.13, { rz: 0.05 }, g => { const n = { seg: 6 }; g.cyl(0, 0.13, 0, 0.06, 0.06, 0.16, 0xff9fb0, n); g.cyl(0, 0.235, 0, 0.064, 0.064, 0.05, 0xe8e2d6, n); g.cyl(0, 0.85, 0, 0.062, 0.062, 1.18, C.butter, n); g.cyl(0, 1.54, 0, 0.004, 0.062, 0.2, 0xf6dcae, n); g.cyl(0, 1.605, 0, 0.002, 0.023, 0.075, C.coral, n); });
     // A string of little flags in the colours of the crayons, from the sign to the corners.
     for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { const t = (i + 0.6) / 4.4, x = q * (0.56 + t * (a - 0.5)), y = 1.5 - Math.sin(t * Math.PI) * 0.05 - t * 0.03; k.add(new T.CircleGeometry(0.06, 3), [C.coral, C.butter, C.mint, C.lilac][(i + (q > 0 ? 2 : 0)) % 4], x, y - 0.03, F + 0.15, { rz: -Q }); }
-    // An easel before it, for whoever wonders what it is.
-    k.group(-a - 0.02, 0, F + 0.3, { ry: 0.45 }, g => { for (const q of [-1, 1]) g.bar([[q * 0.17, 0, 0.1], [q * 0.04, 0.86, -0.03]], 0.014, C.pale); g.bar([[0, 0, -0.2], [0, 0.82, -0.04]], 0.013, C.dark); box(g, 0, 0.3, 0.07, 0.36, 0.024, 0.06, C.wood); g.group(0, 0.5, 0.05, { rx: -0.16 }, e => { box(e, 0, 0, 0, 0.38, 0.38, 0.02, 0xfffdf7); DRAWINGS[2](e, 0, 0, 0.012, 0.38); }); });
+    // An easel before it, for whoever wonders what it is: on the side of the gate, where there is room.
+    k.group(a + 0.02, 0, F + 0.3, { ry: -0.45 }, g => { for (const q of [-1, 1]) g.bar([[q * 0.17, 0, 0.1], [q * 0.04, 0.86, -0.03]], 0.014, C.pale); g.bar([[0, 0, -0.2], [0, 0.82, -0.04]], 0.013, C.dark); box(g, 0, 0.3, 0.07, 0.36, 0.024, 0.06, C.wood); g.group(0, 0.5, 0.05, { rx: -0.16 }, e => { box(e, 0, 0, 0, 0.38, 0.38, 0.02, 0xfffdf7); DRAWINGS[2](e, 0, 0, 0.012, 0.38); }); });
   }
   const SIGN = { w: 1.24, h: 0.3, y: 1.66, z: P.HOUSE ? P.HOUSE.d / 2 - 0.18 + 0.19 : 0 };
   const HIDE = 'if (gone > 0. && vHigh > .11) { vec2 q = mod(gl_FragCoord.xy, 4.); float d = fract(q.x * .5 + q.y * .25 + floor(q.y * .5) * .375 + floor(q.x * .5) * .1875); if (d < gone) discard; }';
