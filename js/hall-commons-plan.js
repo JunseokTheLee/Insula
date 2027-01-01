@@ -90,7 +90,7 @@
       const one = { things: [{ key: t.key, u: 0, d: 0, yaw: 0 }], house: {} }, c = Math.cos(t.yaw), s = Math.sin(t.yaw), it = itemOf(t.key); if (!it) return;
       for (const b of P.blocks(one)) blocks.push({ x: t.x, z: t.z, w: Math.max(0.08, b.w - 0.04), d: Math.max(0.08, b.l - 0.04), c, s, h: b.h, yard: group, index });
       const seats = P.seats(one); if (!seats.length) return; const id = `g${t.spot}`;
-      benches.push({ kind: 'bench', id, yard: group, thing: index, x: t.x, z: t.z, yaw: H.util.turnTo(t.yaw + PI, 0), w: it.w, d: it.d, seats: seats.map((q, j) => ({ id: `${id}-${j}`, yard: group, thing: index, ...V.at(t, q.u, q.d), yaw: H.util.turnTo(t.yaw + q.yaw * Q + PI, 0), y: H.SEAT_Y, top: H.SEAT_Y + 0.038, near: 0.6, lie: q.lie ? { ...V.at(t, q.lie.u, q.lie.d), y: q.lie.y, feet: q.lie.feet, yaw: H.util.turnTo(t.yaw + q.lie.yaw * Q + PI, 0), only: q.lie.only } : null })) });
+      benches.push({ kind: 'bench', id, yard: group, thing: index, x: t.x, z: t.z, yaw: H.util.turnTo(t.yaw + PI, 0), w: it.w, d: it.d, seats: seats.map((q, j) => ({ id: `${id}-${j}`, yard: group, thing: index, ...V.at(t, q.u, q.d), yaw: H.util.turnTo(t.yaw + q.yaw * Q + PI, 0), y: q.y || H.SEAT_Y, top: (q.y || H.SEAT_Y) + 0.038, near: q.near ?? 0.6, lie: q.lie ? { ...q.lie, ...V.at(t, q.lie.u, q.lie.d), yaw: H.util.turnTo(t.yaw + q.lie.yaw * Q + PI, 0) } : null })) });
     });
     return { blocks, benches };
   }

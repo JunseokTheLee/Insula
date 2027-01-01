@@ -218,7 +218,7 @@ const T = {
   lotNotMine: 'This is somebody else’s garden. Plant in your own', lotNoPlace: 'You can only plant on a free spot in your own garden. Your paint is safe', lotChooseFirst: 'Choose a lot first. Your garden will be in front of the house', lotElsewhere: 'Your garden is in {title}. Let’s go there', lotHintPlant: 'Tap a free spot in your garden to plant, or your plant to water it',
   lotFirstFlower: 'Your first plant is a flower. Choose a spot that twinkles', lotHintFirst: 'Tap a twinkling spot to plant your first flower',
   lotMap: 'Village map', lotMapHome: 'My house', lotMapTap: 'Tap a plant of yours to walk up to it', lotMapEmpty: 'You have no plants in this village yet', lotMapLabel: '{title}, {count} of my plants',
-  hallHintDoor: '{title} — walk in through the door', hallHintDoorIn: '{title} — somebody is in', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
+  hallHintDoor: '{title} — walk in through the door', hallHintDoorIn: '{title} — somebody is in', hallHintSeat: 'Having a good rest. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
   hallSoaked: "The picture's colors have soaked into you", hallFirstSteps: 'Stand before a picture and its colors soak in. Tap anywhere to lead the way',
   hallNeedSignIn: 'Sign in to leave flowers, eat snacks together and wave to other visitors',
   hallFlowerPlaced: 'You left a flower in front of the artwork', hallFlowerAlready: "You've already left a flower here", hallFlowerOwn: "You can't leave a flower for your own artwork",
@@ -600,6 +600,7 @@ const T = {
   yardTabThings: 'Things', yardTabColours: 'Colors', yardTabFront: 'Fence, path', yardTabGate: 'Entrance', yardNothing: 'Nothing to put up yet. Bring something for your yard', yardUp: 'In the yard', yardUpstairs: 'In your atelier', yardUpstairsHow: 'It stands in your atelier. Put it away there and it can stand here: {name}',
   yardFirstLook: 'As it was at first', yardRoof: 'Roof', yardWall: 'Walls', yardDoor: 'Door', yardFence: 'Fence', yardSteps: 'Path', yardPlainFence: 'First fence', yardPlainSteps: 'First path',
   yardHintThings: 'Drag a thing to move it', yardHintFirst: 'Tap a thing to put it in your yard', yardHintColours: 'Tap a color and the house changes at once', yardHintFront: 'Choose a fence and a path you like', yardHintGate: 'Tap one and the entrance changes at once',
+  tentIn: 'Go inside', tentShut: 'The entrance is blocked, so nobody can get in', tentTaken: 'Somebody else is resting in there right now',
   yardMovedLeft: '{name}: {u} metres left of the middle, {d} from the street', yardMovedRight: '{name}: {u} metres right of the middle, {d} from the street', yardThingMine: 'In your yard: {thing}', yardThingOf: '{name}’s yard: {thing}', yardSeatTaken: 'Somebody is sitting there just now',
   // [/yard]
   // [commons: presents to the village — js/hall-commons.js; js/hall-atelier-shop.js and js/hall-yard.js use the first lines, too]

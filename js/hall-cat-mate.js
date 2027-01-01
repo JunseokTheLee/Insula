@@ -334,7 +334,7 @@
     // A free place on a bench. windows: one below a window of the hall.
     function seatNear(m, o, most, windows = false) {
       const free = q => !crowd().some(p => (p.seat && p.seat.id === q.id) || dist(p, q) < 0.7) && !taken(q.id) && cats().every(c => c === m || dist(c, q) > 0.55);
-      for (const q of world.seats.filter(q => dist(q, o) < most && (!windows || q.id[0] === 'w') && free(q)).sort((a, b) => covered(a, o) - covered(b, o) || dist(a, o) - dist(b, o))) { const f = forward(q.yaw), by = { x: q.x + f.x * 0.62, z: q.z + f.z * 0.62 }; if (isFree(by.x, by.z) && !hidden(q)) return { x: q.x, y: q.top, z: q.z, yaw: q.yaw, by, id: q.id }; } return null;
+      for (const q of world.seats.filter(q => q.near !== 0 && dist(q, o) < most && (!windows || q.id[0] === 'w') && free(q)).sort((a, b) => covered(a, o) - covered(b, o) || dist(a, o) - dist(b, o))) { const f = forward(q.yaw), by = { x: q.x + f.x * 0.62, z: q.z + f.z * 0.62 }; if (isFree(by.x, by.z) && !hidden(q)) return { x: q.x, y: q.top, z: q.z, yaw: q.yaw, by, id: q.id }; } return null;
     }
     const inHall = () => !!room && (room.kind === 'main' || room.kind === 'artist');
     const climb = (q, steps) => [{ go: q.by, pace: 1.2 }, { turn: heading(q.by.x, q.by.z, q.x, q.z) }, { jump: { x: q.x, y: q.y, z: q.z }, from: { x: q.by.x, y: 0, z: q.by.z }, seat: q.id }, { turn: q.yaw }, ...steps];

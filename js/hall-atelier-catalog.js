@@ -14,6 +14,11 @@
 //           yaw: which way its head points, 0 toward -z, PI / 2 toward -x. `seats` and the model's k.seat stay as they are: that is
 //           where it climbs up, and where it sits to eat. A fifth number, where it is not flat: so much higher lie the
 //           feet (a hammock). A body is 1.26 m long (Hall.RIG.height) and 0.6 m wide
+//   inside  [x, y, z, yaw]: one crawls into it and looks out of its entrance (a tent). The middle of the head that looks out, as x and
+//           z in the thing's own space; y: how high the ground lies on which it lies on its belly; yaw: which way it looks, PI (or
+//           left out) for the front, +z. Nothing else is needed: how many it takes is `seats` (1 if left out; side by side, 0.78 m
+//           each). The head, 0.41 wide and 0.36 m high from its middle, is outside before the cloth; behind it the body needs
+//           0.9 m, 0.6 m wide and as high. Who eats in there or waves comes out and sits before the entrance
 //   flat    one walks over it
 //   made    made in the workshop (js/hall-workshop-plan.js) and to be had nowhere else: its price is null, and no shop, no treasure, no
 //           present box has it; nobody takes it back either
@@ -59,7 +64,7 @@
     ['bed_cozy', 'floor', 'bed', 80, '포근한 침대', 'Cosy bed', 1.2, 2, 0.94, { seats: 1, lie: [0, 0.42, -0.27, 0] }],
     ['bed_canopy', 'floor', 'bed', 100, '캐노피 침대', 'Canopy bed', 1.44, 2.04, 2.04, { seats: 1, lie: [0, 0.42, -0.29, 0] }],
     ['hammock', 'floor', 'bed', 62, '해먹', 'Hammock', 2.3, 0.86, 1.2, { seats: 1, lie: [-0.08, 0.45, 0, 1.5708, 0.12] }],
-    ['tent', 'floor', 'bed', 70, '놀이 텐트', 'Play tent', 1.28, 1.32, 1.78, {}],
+    ['tent', 'floor', 'bed', 70, '놀이 텐트', 'Play tent', 1.28, 1.32, 1.78, { seats: 1, inside: [0, 0.03, 0.74, 3.1416] }],
     // ---- to keep things in ----
     ['bookcase', 'floor', 'shelf', 45, '책장', 'Bookcase', 0.98, 0.34, 1.66, {}],
     ['drawers', 'floor', 'shelf', 36, '서랍장', 'Chest of drawers', 0.92, 0.5, 0.84, { top: 0.84 }],

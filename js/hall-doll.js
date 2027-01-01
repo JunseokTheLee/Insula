@@ -58,6 +58,8 @@
 //                    lie: { y, feet } on a bed: how high the surface is its back lies on, and how much higher its feet, or null. Once it sits there it lies down, its eyes to the
 //                    ceiling, and breathes; to eat, to wave, for a cat it has to stroke it sits up again by itself. Lying, the middle of
 //                    its body is over the root and its head away from where the root looks: the caller moves the root there by doll.lain
+//                    With `den` (a tent) it is the other way round: on its belly, the root under the middle of it and its face where the root
+//                    looks; k: how far down it is just now, if the caller says so; crawl (0..1): on its way
 //   doll.lain        0 … 1: how far it lies just now
 //   doll.play(name, how)  a one-off gesture -> Promise, resolved when it is over (or was cut short):
 //                    'greet'  a small friendly bow of the head, about 1 s
@@ -1369,20 +1371,35 @@
     const RESTS = new Set([GESTURES.greet, GESTURES.nod, GESTURES.absorb, GESTURES.glad, GESTURES.hiccup, GESTURES.pat]);
     function bedtime(dt, first) {
       if (motion.lie) bed = motion.lie; if (!bed) return;
-      const may = motion.lie && sit === 1 && !knees && !wanted && !held && !(gun && !CALM) && !(nestling === 'arms') && !acts.some(g => !g.cut && !RESTS.has(g.G));
+      if (motion.lie && motion.lie.k != null) { lain = CALM ? 1 : motion.lie.k; settled = 1; return; }      // (on its way into a tent: js/hall-actors.js, crawl)
+      const may = motion.lie && sit === 1 && !(bed.den && nestling) && !knees && !wanted && !held && !(gun && !CALM) && !(nestling === 'arms') && !acts.some(g => !g.cut && !RESTS.has(g.G));
       settled = may ? settled + dt : 0;
       if (CALM || first) lain = may ? 1 : 0; else lain = clamp(lain + (may ? (settled > 0.3 ? dt / 1.15 : 0) : -dt / (motion.seat ? 0.5 : 0.34)), 0, 1);
       if (!lain && !motion.lie) bed = null;
     }
     // On its back: two straight legs a little apart, one hand on its belly, which rises and falls; the head lies somewhat higher.
-    function lying(k, dt) {
+    function lying(k, dt) { if (bed.den) { prone(k, dt); return; }
       const calm = CALM ? 0.4 : 1, b = stance ? 0 : Math.sin(t * 1.35) * calm; swell = (0.012 + 0.022 * b) * k;
       for (const q of ['lean', 'turn', 'roll', 'x', 'y', 'z']) P[q] *= 1 - k; P.tall = lerp(P.tall, 1, k); P.tilt *= 1 - 0.4 * k; P.look *= 1 - 0.3 * k;
       P.bow = lerp(P.bow, 0.20, k); P.hy = lerp(P.hy, 0, k); P.hz = lerp(P.hz, -0.045, k);
       left(k, -0.105, 0.315, -0.296 - 0.010 * b); P.elx -= 0.085 * k; P.elz += 0.040 * k; right(k, 0.392, 0.330, 0.085);
       P.flx = lerp(P.flx, -0.168, k); P.fly = lerp(P.fly, 0.018, k); P.flz = lerp(P.flz, 0.125 - (bed.feet || 0), k); P.fla = lerp(P.fla, -0.06, k);
       P.frx = lerp(P.frx, 0.168, k); P.fry = lerp(P.fry, 0.018, k); P.frz = lerp(P.frz, 0.125 - (bed.feet || 0), k); P.fra = lerp(P.fra, -0.06, k);
-      // Its eyes: a slow blink, or shut for a few breaths.
+      drowse(k, dt);
+    }
+    // On its belly, its head up and looking about, its paws before its chin. (crawl: its arms and legs take turns.)
+    function prone(k, dt) {
+      const calm = CALM ? 0.3 : 1, c = (motion.lie && motion.lie.crawl) || 0, b = stance ? 0 : Math.sin(t * 1.35) * calm, s = stance ? 0 : calm, w = Math.sin(t * 13) * c, far = smooth(Math.sin(t * 0.31) * 1.6 + 0.5) * s * (1 - c); swell = (0.008 + 0.014 * b) * k;
+      for (const q of ['lean', 'turn', 'roll', 'x', 'y', 'z']) P[q] *= 1 - k; P.roll += 0.10 * w * k; P.tall = lerp(P.tall, 1, k);
+      P.bow = lerp(P.bow, -1.60 + 0.02 * b + 0.30 * c, k); P.look = lerp(P.look, P.look * 0.6 + 0.30 * Math.sin(t * 0.47) * far, k); P.tilt = lerp(P.tilt, P.tilt * 0.6 + (stance ? 0.07 : 0.06 * Math.sin(t * 0.39 + 1)), k);
+      P.hx = lerp(P.hx, 0, k); P.hy = lerp(P.hy, 0.215, k); P.hz = lerp(P.hz, -0.165 - 0.012 * b, k);
+      left(k, -0.265, 0.985 + 0.10 * w, -0.215 + 0.05 * Math.max(0, w)); right(k, 0.265, 0.985 - 0.10 * w, -0.215 + 0.05 * Math.max(0, -w));
+      P.flx = lerp(P.flx, -0.155, k); P.fly = lerp(P.fly, 0.03 - 0.09 * w, k); P.flz = lerp(P.flz, -0.145, k); P.fla = lerp(P.fla, -0.9, k);
+      P.frx = lerp(P.frx, 0.155, k); P.fry = lerp(P.fry, 0.03 + 0.09 * w, k); P.frz = lerp(P.frz, -0.145, k); P.fra = lerp(P.fra, -0.9, k); P.wag += c * k;
+      if (!c) drowse(k, dt);
+    }
+    // Its eyes: a slow blink, or shut for a few breaths.
+    function drowse(k, dt) {
       if (stance) return; P.shut *= 1 - k;
       if (k > 0.9) { if (nap > 0) nap -= dt; else if ((napIn -= dt) <= 0) { const long = Math.random() < 0.4; nap = napFor = long ? 3 + Math.random() * 4 : 0.75; napIn = 3 + Math.random() * 4.5; } }
       if (nap > 0) P.shut = Math.max(P.shut, smooth((napFor - nap) / 0.32) * smooth(nap / 0.32) * k);
@@ -1427,7 +1444,7 @@
       sit = chair || stance.name === 'sit' ? 1 : 0; seatY = chair ? stance.seat : RIG.body.bottom; walk = run = airy = bouncy = tubby = jump = 0;
       lain = stance.lie ? 1 : 0; bed = stance.lie; if (sit) sitting(1); POSED[stance.name](low); if (lain) lying(1, 0); if (nestling) nursing(stance.name);
       if (stance.k < 1) { stance.k = Math.min(1, stance.k + dt / 0.28); const k = smooth(stance.k); for (const q in P) P[q] = lerp(stance.from[q], P[q], k); }
-      stance.at = { ...P }; if (gaze && !lain) { P.look += gaze * 0.82; P.turn += gaze * 0.18; } body(0); if (!chair) shadow.position.y = K.shadow.position.y;
+      stance.at = { ...P }; if (gaze && lain && bed.den) P.look += gaze * 0.6; else if (gaze && !lain) { P.look += gaze * 0.82; P.turn += gaze * 0.18; } body(0); if (!chair) shadow.position.y = K.shadow.position.y;
       face(); limbs(); bone.tail.position.x = 0; bone.tail.rotation.set(0, 0, 0); dye.update(dt); cloth.update(dt); shine.value.set(0, 0);
     }
 
@@ -1475,7 +1492,7 @@
       P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
       const to = target ? clamp(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y), -0.96, 0.96) : 0;
       // (lying, its nose points at the ceiling: who stands beside it is to one side, not ahead)
-      turning = ease(turning, lain ? lerp(to, target ? 0.8 * Math.sin(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y)) : 0, smooth(lain)) : to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14 * (1 - lain);
+      turning = ease(turning, lain && !bed.den ? lerp(to, target ? 0.8 * Math.sin(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y)) : 0, smooth(lain)) : to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14 * (1 - lain);
 
       snug = clamp(snug + (nestling ? dt : -dt) / 0.4, 0, 1); if (snug) cuddle(smooth(snug));
       body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); if (tie.on) reach(tie); if (palm.on) reach(palm); if (by) by.reach(reach); limbs(); if (by) by.after(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
@@ -1489,7 +1506,7 @@
       rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + high + 0.13 * jump + airy * (0.19 + (CALM ? 0.01 : 0.035) * Math.sin(t * 1.8)) * (1 - down);
       rig.position.z = 0; rig.rotation.x = 0; if (lain) recline(); rig.rotation.y = P.spin; bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
       bone.trunk.scale.set(slim * (1 + 0.19 * tubby), P.tall, slim * (1 + 0.19 * tubby + (lain ? swell : 0))); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
-      bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
+      bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, lain && bed.den ? 'XYZ' : 'YXZ');      // (on its belly it looks round its own neck, not round its back)
       // the shadow: on the floor, or on the bench, where there is less room for it
       const s = 1 - 0.35 * hop - 0.95 * high - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04), less = seatY > FLOOR ? down : 0;
       shadow.scale.set(s * (1 - 0.28 * less), s * (1 - 0.42 * less), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
@@ -1499,6 +1516,7 @@
     // further down; on something bulky on its back it lies a little higher.
     const SEATED = 0.20, MIDDLE = RIG.height / 2;
     function recline() {
+      if (bed.den) { const k = smooth(lain); rig.rotation.x = -Math.PI / 2 * k; rig.position.y = lerp(rig.position.y, bed.y + RIG.body.r - 0.022, k) + 0.05 * Math.sin(Math.PI * k); rig.position.z = 0.485 * k; return; }
       const k = smooth(lain), a = Math.PI / 2 * k, h = lerp(rig.position.y + SEATED, bed.y + RIG.body.r * (1 + 0.19 * tubby) - 0.022 + bulk, k) + 0.05 * Math.sin(Math.PI * k);
       rig.rotation.x = a; rig.position.y = h - Math.cos(a) * SEATED; rig.position.z = (SEATED - MIDDLE - clamp(top - RIG.height - 0.12, 0, 0.30)) * k - Math.sin(a) * SEATED;
     }

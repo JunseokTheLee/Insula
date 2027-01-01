@@ -199,11 +199,21 @@
     const own = off.every((a, i) => off.every((b, j) => i === j || Math.abs(a - b) > 0.58));
     return off.map(a => { const k = own ? a - mid : 0; return { x: x + k * c, y, z: z - k * s, yaw, feet, only: !own }; });
   }
+  // All the seats of a thing in its own space, each with its `lie`. list: those of its model, or null for the usual ones. What has an
+  // `inside` has seats of its own before its entrance: { x, z, yaw, y, near, lie }. Nobody is sat down there for stopping nearby
+  // (near 0), only who wants to go in; lie.den: there one is on one's belly, looking out (x, z: the middle of the body).
+  const BEFORE = 0.12, BEHIND = 0.34, APART = 0.78, GRASS = 0.012;       // from the middle of the head that looks out, metres; GRASS: Hall.doll.FLOOR
+  function seatsOf(item, list) {
+    const at = item && item.inside; if (!Array.isArray(at) || at.length < 3 || !at.every(Number.isFinite)) { const all = list && list.length ? list : usual(item), l = lies(item, all); return all.map((q, j) => ({ x: q.x, z: q.z, yaw: q.yaw || 0, lie: l[j] })); }
+    const [x, y, z, yaw = Math.PI] = at, f = H.util.forward(yaw), n = Math.max(1, item.seats | 0);
+    return Array.from({ length: n }, (_, j) => { const a = (j - (n - 1) / 2) * APART, u = x - f.z * a, v = z + f.x * a; return { x: u + f.x * BEFORE, z: v + f.z * BEFORE, yaw, y: GRASS, near: 0, lie: { x: u - f.x * BEHIND, y, z: v - f.z * BEHIND, yaw, feet: 0, only: false, den: true } }; });
+  }
+  const usual = i => Array.from({ length: (i && i.seats) || 0 }, (_, j) => ({ x: (j - (i.seats - 1) / 2) * Math.min(0.76, i.w / i.seats), z: Math.max(0, i.d / 2 - 0.26), yaw: Math.PI }));
   // Which of these seats (in the world) somebody is on who is AT (x, z). A photo needs no word for lying: whoever lies is where the
   // middle of their body is, not at the edge of the bed, and that alone says it. { x, z, yaw, y, lie }, lie only for them, or null.
   function seatAt(seats, x, z) {
-    let best = null, near = 0.16; const on = (q, s, lie) => { const d = Math.hypot(q.x - x, q.z - z); if (d < near) { near = d; best = { x: q.x, z: q.z, yaw: lie ? H.util.turnTo(lie.yaw + Math.PI, 0) : s.yaw, y: s.y, lie }; } };
+    let best = null, near = 0.16; const on = (q, s, lie) => { const d = Math.hypot(q.x - x, q.z - z); if (d < near) { near = d; best = { x: q.x, z: q.z, yaw: lie ? H.util.turnTo(lie.yaw + (lie.den ? 0 : Math.PI), 0) : s.yaw, y: s.y, lie }; } };
     for (const s of seats) { on(s, s, null); if (s.lie) on(s.lie, s, s.lie); } return best;
   }
-  H.atelierPlan = Object.freeze({ lies, seatAt, LEVELS, H_WALL, DOOR, MOST_THINGS, SAME, WALL_PHOTOS, ALBUM, POSES, CAT_POSES, levelOf, size, next, toWorld, toRoom, roomId, ownerOf, clean });
+  H.atelierPlan = Object.freeze({ lies, seatsOf, seatAt, LEVELS, H_WALL, DOOR, MOST_THINGS, SAME, WALL_PHOTOS, ALBUM, POSES, CAT_POSES, levelOf, size, next, toWorld, toRoom, roomId, ownerOf, clean });
 })(window.Hall);

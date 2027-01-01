@@ -247,11 +247,10 @@
   function seatsOf(THREE, state) {
     const out = [], P = H.atelierPlan, R = H.atelierRoom;
     for (const t of state.things) {
-      const i = t.wall ? null : (window.ATELIER_ITEMS || []).find(k => k.key === t.key); if (!i || !i.seats) continue;
+      const i = t.wall ? null : (window.ATELIER_ITEMS || []).find(k => k.key === t.key); if (!i || (!i.seats && !i.inside)) continue;
       const m = H.atelierThings && H.atelierThings.build ? H.atelierThings.build(THREE, t.key, {}) : null, own = m && m.userData.seats, p = P.toWorld(state.level, t.x, t.z), ry = R.place ? R.place(state.level, t).ry : t.yaw * Math.PI / 2, c = Math.cos(ry), k = Math.sin(ry);
-      const list = own && own.length ? own : Array.from({ length: i.seats }, (_, j) => ({ x: (j - (i.seats - 1) / 2) * Math.min(0.76, i.w / i.seats), z: Math.max(0, i.d / 2 - 0.26), yaw: Math.PI }));
-      const lies = P.lies ? P.lies(i, list) : [], lie = q => q && { ...q, x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: H.util.turnTo(q.yaw + ry, 0) };
-      list.forEach((q, j) => out.push({ x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: H.util.turnTo((q.yaw || 0) + ry, 0), y: H.SEAT_Y, lie: lie(lies[j]) }));
+      const list = P.seatsOf(i, own), lie = q => q && { ...q, x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: H.util.turnTo(q.yaw + ry, 0) };
+      list.forEach(q => out.push({ x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: H.util.turnTo((q.yaw || 0) + ry, 0), y: q.y || H.SEAT_Y, lie: lie(q.lie) }));
     }
     return out;
   }

@@ -89,11 +89,10 @@
     s.things.forEach((t, n) => {
       const i = itemOf(t.key); if (!i || i.kind !== 'floor' || highOf(s.things, n)) return; const p = place(s.level, t), b = boxOf(t), c = Math.cos(p.ry), k = Math.sin(p.ry);
       if (!i.rolls) blocks.push({ x: p.x, z: p.z, w: Math.max(0.08, b.w - 0.04), d: Math.max(0.08, b.d - 0.04), h: i.h, thing: n });
-      if (!i.seats) return;
-      const seats = seatsAt(t.key) || Array.from({ length: i.seats }, (_, j) => ({ x: (j - (i.seats - 1) / 2) * Math.min(0.76, i.w / i.seats), z: Math.max(0, i.d / 2 - 0.26), yaw: PI }));
-      const lies = A.lies ? A.lies(i, seats) : [], lie = q => q && { ...q, x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: turnTo(q.yaw + p.ry, 0) };
+      if (!i.seats && !i.inside) return;
+      const seats = A.seatsOf(i, seatsAt(t.key)), lie = q => q && { ...q, x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: turnTo(q.yaw + p.ry, 0) };
       benches.push({ kind: 'bench', id: `a${n}`, thing: n, x: p.x, z: p.z, yaw: turnTo(p.ry + PI, 0), w: i.w, d: i.d,
-        seats: seats.map((q, j) => ({ id: `a${n}-${j}`, thing: n, x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: turnTo((q.yaw || 0) + p.ry, 0), y: H.SEAT_Y, top: H.SEAT_Y + PAD, lie: lie(lies[j]) })) });
+        seats: seats.map((q, j) => ({ id: `a${n}-${j}`, thing: n, x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: turnTo((q.yaw || 0) + p.ry, 0), y: q.y || H.SEAT_Y, top: (q.y || H.SEAT_Y) + PAD, ...(q.near != null && { near: q.near }), lie: lie(q.lie) })) });
     });
     return { benches, blocks, seats: benches.flatMap(b => b.seats) };
   }
@@ -318,7 +317,7 @@
       if (it.kind === 'floor') { shades.push([p.x, p.z, b.w * 1.45 + 0.12, b.d * 1.45 + 0.12]); of.push(null); }
       const gaps = { s: d - t.z - b.d / 2, e: w - t.x - b.w / 2, w: t.x - b.w / 2, n: t.z - b.d / 2 }, by = it.h > TALL ? ['s', 'e', 'w', 'n'].find(k => gaps[k] < HUG) : null;
       if (by) { const g = room.walls[by].g; g.updateMatrix(); if (it.kind === 'floor') of[of.length - 1] = g; const lay = k => lots[by].push({ object: k.object, matrix: g.matrix.clone().invert().multiply(k.matrix) }); lay({ object, matrix }); ride.set(i, lay); where.set(i, { parent: g, matrix: lots[by][lots[by].length - 1].matrix }); }
-      else if (it.h > TALL) { const parts = [{ object, matrix }]; tall.push({ parts, x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, bed: !!it.lie, hide: 0, mark: of.length - 1 }); ride.set(i, k => parts.push(k)); where.set(i, { k: tall[tall.length - 1], matrix }); }
+      else if (it.h > TALL) { const parts = [{ object, matrix }]; tall.push({ parts, x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, bed: !!(it.lie || it.inside), hide: 0, mark: of.length - 1 }); ride.set(i, k => parts.push(k)); where.set(i, { k: tall[tall.length - 1], matrix }); }
       else if (rolling && it.rolls) loose.push({ key: t.key, x: p.x, z: p.z, r: it.rolls, mark: of.length - 1, group: new THREE.Group(), turn: p.ry, parts: [{ object, matrix: new THREE.Matrix4().makeTranslation(0, -it.rolls, 0) }] });
       else { lots.all.push({ object, matrix }); ride.set(i, k => lots.all.push(k)); where.set(i, { parent: room.root, matrix }); }
     });
@@ -421,7 +420,7 @@
       room.roof.visible = eye.y < TOP - 0.16; room.under.visible = eye.y > 0.4;
       for (const k of inside.tall) {
         // (Not the bed I lie in: without it I would float in the air.)
-        const mine = k.bed && doll && Math.abs(doll.x - k.x) < k.w / 2 && Math.abs(doll.z - k.z) < k.d / 2, way = doll && !mine && eye.y < k.h + 1.4 && between(k, eye, doll); k.hide = way ? 0.3 : Math.max(0, k.hide - dt); k.group.visible = !k.hide;
+        const mine = k.bed && doll && doll.bed && Math.abs(doll.bed.x - k.x) < k.w / 2 && Math.abs(doll.bed.z - k.z) < k.d / 2, way = doll && !mine && eye.y < k.h + 1.4 && between(k, eye, doll); k.hide = way ? 0.3 : Math.max(0, k.hide - dt); k.group.visible = !k.hide;
       }
       inside.cast();
     }

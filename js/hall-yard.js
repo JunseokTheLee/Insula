@@ -536,9 +536,9 @@
     function tap(hit) {
       if (work) { if (!held) select(-1); return true; }
       if (!room || hit.kind !== 'yard-thing') return false; if (h.garden().pouring) return true;
-      const seat = hit.seat && actors.freeSeat(hit.seat.x, hit.seat.z, 0.9); if (seat) { h.toSeat(seat); return true; }
+      const seat = hit.seat && actors.freeSeat(hit.seat.x, hit.seat.z, 0.9); if (seat && actors.opens(seat)) { if (seat.lie && seat.lie.den) actors.enter(seat, h.walk); else h.toSeat(seat); return true; }
       const m = actors.me, l = (h.village().lots || []).find(k => k.lot === hit.lot), thing = named(hit.key), who = l && l.state === 'mine' ? tr('yardThingMine', { thing }) : l && l.person ? tr('yardThingOf', { name: l.person.name, thing }) : thing;
-      const near = Math.hypot(hit.x - m.x, hit.z - m.z), to = near > 1.3 ? world.settle(hit.x + (m.x - hit.x) * 0.05, hit.z + (m.z - hit.z) * 0.05, H.BODY_R) : null, tellIt = () => { if (thing && !h.anyOpen()) say(hit.seat ? tr('yardSeatTaken') : who, 4); };
+      const near = Math.hypot(hit.x - m.x, hit.z - m.z), to = near > 1.3 ? world.settle(hit.x + (m.x - hit.x) * 0.05, hit.z + (m.z - hit.z) * 0.05, H.BODY_R) : null, tellIt = () => { if (thing && !h.anyOpen()) say(seat ? tr('tentShut') : hit.seat ? tr(hit.seat.lie && hit.seat.lie.den ? 'tentTaken' : 'yardSeatTaken') : who, 4); };
       if (to && Math.hypot(to.x - m.x, to.z - m.z) > 0.25) h.walk({ x: to.x, z: to.z, yaw: H.util.heading(to.x, to.z, hit.x, hit.z) }, tellIt); else { if (!m.seat) m.face = H.util.heading(m.x, m.z, hit.x, hit.z); tellIt(); }
       return true;
     }
