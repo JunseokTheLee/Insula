@@ -40,7 +40,7 @@
     }
     async function tell() {
       if (asking || !game || !event || mode === 'wash') return; asking = true; told = game.mine; asked = performance.now(); const id = event.id;
-      try { const r = await D.tell(id, told); if (r.ok && event && event.id === id) news(r.event); } catch (e) { console.error('hall monster error:', e); } finally { asking = false; asked = performance.now(); }
+      try { const r = await D.tell(id, told); if (r.ok && event && event.id === id) news(r.event, told); } catch (e) { console.error('hall monster error:', e); } finally { asking = false; asked = performance.now(); }
     }
     function learn(r) {
       if (!r || !r.ok) { nextAt = performance.now() + 60000; if (r && r.reason === 'off') nextAt = Infinity; return; }
@@ -51,19 +51,19 @@
       if (come) { come = false; if (alive()) { if (!here()) toIt(); } else if (!grey) say(tr('monsterGone'), 7); else if (!greyHere()) toIt(); }
     }
     // An appearance, as it is just now.
-    function news(e) {
+    function news(e, mine) {
       const same = e && event && e.id === event.id;
       if (!e) { if (game && mode !== 'wash' && !closing) { if (alive()) { end('lost'); } } if (!closing) event = null; return; }
       const before = same ? event.state : null; event = e;
-      if (e.state !== 'here') { if (game && same && before === 'here' && mode !== 'wash') { game.sync(e); end(e.state); } return; }
-      if (!same) begin(); else if (game && mode !== 'wash') game.sync(e);
+      if (e.state !== 'here') { if (game && same && before === 'here' && mode !== 'wash') { game.sync(e, mine); end(e.state); } return; }
+      if (!same) begin(); else if (game && mode !== 'wash') game.sync(e, mine);
       ui.news({ kind: e.age < rules.gather ? 'come' : 'here', left: Math.max(0, rules.total - e.age), far: !here(), id: e.id });
     }
 
     // ==================== it is there ====================
     const rng = () => H.util.rng(Math.floor(Math.random() * 2 ** 31));
     function begin() {
-      if (mode === 'wash') disarm(); turn++; closing = false; used = []; told = 0;
+      if (mode === 'wash') disarm(); turn++; closing = false; used = []; told = event.mine || 0;
       game = H.monsterGame.create({ rules, land: H.gardenLand.catLand(P.zone(event.village)), rng: rng(), event }); game.armed = false;
       if (here()) appear();
     }
@@ -156,7 +156,7 @@
       // ---- asking
       if (!asking && !closing && h.known()) {
         const since = (now - asked) / 1000;
-        if (alive() && game && mode !== 'wash' && game.mine > told && since > P.TELL) tell(); else if (alive() && here() && since > IDLE) ask(); else if (now >= nextAt && (since > 5 || !asked) && !document.hidden) ask();
+        if (alive() && game && mode !== 'wash' && ((game.mine > told && since > P.TELL) || (game.due && since > 1))) tell(); else if (alive() && here() && since > IDLE) ask(); else if (now >= nextAt && (since > 5 || !asked) && !document.hidden) ask();
       }
       const events = []; if (game) {
         // The time goes on whatever my phone is doing. A long sleep is not played back: the game is told how late it is.

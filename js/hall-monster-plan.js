@@ -19,7 +19,7 @@
 //     a pistol in the hall or an atelier: it is put away outside the village
 //
 // ==================== an appearance ====================
-// { id: uuid, village: 1…, seed: int, age: seconds since it came, need: hits it takes, hits, fighters, state: 'here' | 'won' | 'lost' }, from the database.
+// { id: uuid, village: 1…, seed: int, age: seconds since it came, need: hits it takes, hits, fighters, state: 'here' | 'won' | 'lost', mine: hits of mine the database knows of }, from the database.
 // The DATABASE decides when: each day two times, chosen anew every day, one in the hours from monsterNoon on and one from monsterEvening on (monsterSpan hours each, Korea; monsterPerDay 1: the
 // evening only). From that minute till the end of those hours THE FIRST MEMBER IN THE HALL who asks brings it out. So it never comes while nobody is there. Every page in the hall asks when it opens and then
 // again at the moment the answer named (next): thus all of them know within seconds, without a message.
@@ -43,10 +43,11 @@
 //   js/hall-monster-game.js  (B)  Hall.monsterGame.create({ rules, land, rng, event }) -> game      THE FIGHT AS I SEE IT. Pure: no THREE, no DOM, no clock of its own, no Math.random; runs under node
 //        land: Hall.gardenLand.catLand(zone) { stands, way, clear } · rng: () => 0…1 · event: an appearance. Works like js/hall-water-game.js, whose `events` and `players` it imitates so that js/hall-water-show.js can draw the pistols and squirts
 //        game.update(dt, me)      me: { x, z, yaw, vx, vz, here } here: I am in that village. game.events: what happened in this step
-//        game.sync(event)         the database has answered: age (corrected softly, never jumping back more than it must), need, hits, fighters, state. Hits I have and have not told yet are added to what is shown
+//        game.due                 tell the database at once: need is reached, or the time is over
+//        game.sync(event, told)   told: the game.mine this answer already counts (without: event.mine). The database has answered: age (corrected softly, never jumping back more than it must), need, hits, fighters, state. Hits I have and have not told yet are added to what is shown
 //        game.armed = bool        I have a pistol (set by Hall.monster). Not armed: I see everything, am neither aimed at nor able to shoot
 //        game.phase 'coming' | 'here' | 'won' | 'lost' · game.age · game.left seconds till the end · game.stage 1 | 2 | 3 · game.done 0…1 of need · game.fighters
-//        game.monster { x, y, z, yaw, r, hop: 0…1 or null, squash: -1…1, mood: 'coming' | 'rest' | 'hop' | 'throw' | 'hiccup' | 'gone' }      y: how high its foot is
+//        game.monster { x, y, z, yaw, r, hop: 0…1 or null, squash: -1 flat (it lands) … 0 … 1 stretched upward (it leaps), mood ('throw' from half a second before the ink leaves it): 'coming' | 'rest' | 'hop' | 'throw' | 'hiccup' | 'gone' }      y: how high its foot is
 //        game.minions [{ id: 'm0'…'m2', x, y, z, r, on }]
 //        game.players [{ id, folk, x, z, yaw, vx, vz, here, shots, slow, colors, doing }]   me first as 'me', then the helpers by their key (waterPlan.WHO). Never through what cannot be walked through, never closer than they must
 //        game.aim() -> { id: 'monster' | 'm0'…, x, y, z } | null · game.fire() -> bool · game.wants(work, room) · game.fill(work, colors, room) -> shots added · game.give(n, colors) (the cat) · game.mult how fast I may go, 0…1
