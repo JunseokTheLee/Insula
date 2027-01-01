@@ -239,6 +239,7 @@
     await present(gone); if (gone()) return; await christmas(gone); if (gone()) return; const opened = new Promise(r => unpack(0, r));
     if (fruits) { await opened; if (gone()) return; await calm(); if (gone()) return; const f = fruitCard(); if (f.fruits) { cover(); await toAtelier(await join.gift([], f)); if (gone()) return; } }
     if (back) { await calm(); if (gone()) return; await resume(pickUp()); }
+    if (drawings) { await opened; await calm(); if (gone()) return; drawings = false; if (!returned && draw.book) { await draw.book(); await calm(); if (gone()) return; } }
     // Last of all who would like me to come and see them: it leads away from here.
     await opened; await pause(700); if (gone()) return; const all = letters; letters = false; if (atelier.lettersCame) await atelier.lettersCame(gone, all); if (!gone()) { activity.arrived(true); stay.arrived(true); }
   }
@@ -259,6 +260,7 @@
     return { fruits: f.n, use: others ? `${tr('fruitGiftFrom', { n: f.n })} ${use}` : use, go: !!atelier.on && !(back && back.want) && !(room.kind === 'atelier' && room.mine) };
   }
   async function toAtelier(way) { if (way !== 'atelier') return; goTo('atelier'); for (let i = 0; i < 60 && (moving || !(room.kind === 'atelier' && room.mine)); i++) await pause(100); }       // (its door asks the database first)
+  let drawings = params.has('drawings');    // somebody has left a flower for a drawing of mine: that is where their notification leads, to my book of them
   let letters = params.has('letters');      // that is what I have come for: also those I have seen
   async function resume(want) {
     if (!want) return;
@@ -379,10 +381,8 @@
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
     window.signInReturn = comeBack; up = true; document.addEventListener('weavo:authchange', whoAmI); document.addEventListener('weavo:authchange', showPeople);
-    Promise.resolve(window.authReady).catch(() => {}).then(() => { known = true; showLogin(); if (guest() && inCompany() && !moving) net.join(room, myState()); if (letters && guest() && atelier.letters) { letters = false; say(tr('letterSignIn'), 7); } });
+    Promise.resolve(window.authReady).catch(() => {}).then(() => { known = true; showLogin(); if (guest() && inCompany() && !moving) net.join(room, myState()); if (letters && guest() && atelier.letters) { letters = false; say(tr('letterSignIn'), 7); } if (drawings && guest() && draw.book) { drawings = false; if (!returned) pause(1200).then(calm).then(() => { if (guest()) draw.book(); }); } });
     if (soon) { whoAmI(); doorsOpen(); await soon; }
-    // Somebody has left a flower for one of my drawings: that is where their notification leads.
-    if (params.has('drawings') && draw.book) Promise.resolve(window.authReady).catch(() => {}).then(() => pause(1200)).then(calm).then(() => draw.book());
     if (saved && !mine.ready) readMe(); else { whoAmI(); arrive(); }          // the news may have come while the room was being built
   }
   // For looking into it on this computer.
