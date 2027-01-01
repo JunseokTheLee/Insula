@@ -44,7 +44,7 @@
 
   function create(h) {
     const { THREE, world, actors, reduced } = h, me = actors.me, play = h.play || {};
-    let game = null, able = false, tank = 12, clock = 0, since = 0, trip = null, ours = null, turn = Math.floor(Math.random() * PAINT.length);
+    let game = null, able = false, tank = 18, clock = 0, since = 0, trip = null, ours = null, turn = Math.floor(Math.random() * PAINT.length);
     let turned = -99, wetted = -99, seen = new WeakSet(); const warned = new Map(), count = { looks: 0, dodges: 0, gives: 0 };
     // trip: { colors, has: the drop is in its mouth, lays: s into its 'bring', drop: { mesh, how: 'mouth' | 'falls' | 'flies', t, from, at } }
     // ours: the steps we have given it, as long as nothing else has come between

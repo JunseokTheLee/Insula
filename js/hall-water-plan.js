@@ -125,7 +125,7 @@
   const num = (v, lo, hi, usual) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : usual);
   const on = s => !!s && s.waterFight === true && s.gardenEnabled === true && s.folkEnabled === true;
   const rules = s => ({
-    seconds: 60 * num(s.waterMinutes, 1, 5, 3), shots: Math.round(num(s.waterShots, 1, 10, 4)), tank: Math.round(num(s.waterTank, 4, 30, 12)), soak: num(s.waterSoak, 0.5, 5, 1),
+    seconds: 60 * num(s.waterMinutes, 1, 5, 3), shots: Math.round(num(s.waterShots, 1, 10, 6)), tank: Math.round(num(s.waterTank, 4, 30, 18)), soak: num(s.waterSoak, 0.5, 5, 1),
     folk: Math.round(num(s.waterFolk, 1, 3, 3)), level: Math.round(num(s.waterLevel, 1, 3, 2)), cat: s.waterCat !== false && s.catsEnabled === true,
   });
   // On the grass beside the way from the hall to the middle, clear of plots, pads, seats and the view from the hall's door.
@@ -148,6 +148,6 @@
     WHO: Object.freeze(['salgu', 'saesun', 'sopo', 'byeol', 'bopul', 'yeobaek']), COLOR: Object.freeze({ me: '#f08a6c', salgu: '#e9b23c', saesun: '#6fb573', sopo: '#6aa9d8', byeol: '#9d86cf', bopul: '#ea8fa8', yeobaek: '#7a6a5c' }),
     // CATS, by the tricks it has learnt. It looks out from the first day: 'near' of the game, a miaow, a sticker, its head toward them. From `fetch` on it brings paint:
     // every `every` seconds of play, [tricks, seconds], `load` shots, while it is with me in the garden. It is off for a moment and comes back with a drop of paint in its mouth.
-    CATS: Object.freeze({ fetch: 3, load: 3, every: Object.freeze([[3, 40], [8, 30]]) }),
+    CATS: Object.freeze({ fetch: 3, load: 3, every: Object.freeze([[3, 20], [8, 15]]) }),
   });
 })(window.Hall);

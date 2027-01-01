@@ -383,7 +383,7 @@
       const to = c.t > 0 ? c.at : c.id === 'me' && aimed ? (crew.find(k => k.id === aimed) && chest(crew.find(k => k.id === aimed))) : null; g.up = ease(g.up, to ? 1 : 0, to ? 0.12 : 0.35, dt);
       const a = to ? turnTo(heading(place.x, place.z, to.x, to.z), place.yaw) : 0; g.yaw = ease(g.yaw, clamp(a, -1.45, 1.45), 0.10, dt); g.pitch = ease(g.pitch, to ? clamp(0.02 + 0.022 * hypot(to.x - place.x, to.z - place.z), 0, 0.2) : 0, 0.15, dt);
       if (doll.gun) doll.gun(c.armed && out() && !(last && last.t > last.away) ? g : null);
-      if (p) { const l = Array.isArray(p.colors) ? p.colors : [], tank = P.rules(settings).tank || 12; c.fill = ease(c.fill, clamp((Number(p.shots) || 0) / tank, 0, 1), 0.18, dt); if (l.length) { C.set(vivid(l[0])); c.one.lerp(C, 1 - Math.exp(-dt * 12)); C.set(vivid(l.find(k => k !== l[0]) || l[0])); c.two.lerp(C, 1 - Math.exp(-dt * 12)); } }
+      if (p) { const l = Array.isArray(p.colors) ? p.colors : [], tank = P.rules(settings).tank || 18; c.fill = ease(c.fill, clamp((Number(p.shots) || 0) / tank, 0, 1), 0.18, dt); if (l.length) { C.set(vivid(l[0])); c.one.lerp(C, 1 - Math.exp(-dt * 12)); C.set(vivid(l.find(k => k !== l[0]) || l[0])); c.two.lerp(C, 1 - Math.exp(-dt * 12)); } }
       c.glow = ease(c.glow, p && p.shield > 0 && p.here !== false ? min(1, p.shield / 0.35) : 0, 0.14, dt); if (c.glow < 0.01) c.glow = 0;
     }
     function draw(dt) {

@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20270101-114830">
-<link rel="stylesheet" href="/css/kit.css?v=20270101-114830">
-<link rel="stylesheet" href="/css/base.css?v=20270101-114830">
-<link rel="stylesheet" href="/css/admin.css?v=20270101-114830">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20270101-124030">
+<link rel="stylesheet" href="/css/kit.css?v=20270101-124030">
+<link rel="stylesheet" href="/css/base.css?v=20270101-124030">
+<link rel="stylesheet" href="/css/admin.css?v=20270101-124030">
 </head>
 
 <body>
@@ -1191,11 +1191,11 @@
                 <div class="admin-range"><input id="adminWaterMinutes" type="number" min="1" max="5" step="0.5" data-setting="waterMinutes" disabled></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminWaterShots">그림 한 점에서 얻는 <strong>발 수</strong>: 같은 그림은 한 판에 한 번만 쓸 수 있고, 그 방의 그림을 다 쓰면 다시 쓸 수 있습니다. 1~10발. <em>(기본: 4)</em></label>
+                <label for="adminWaterShots">그림 한 점에서 얻는 <strong>발 수</strong>: 같은 그림은 한 판에 한 번만 쓸 수 있고, 그 방의 그림을 다 쓰면 다시 쓸 수 있습니다. 1~10발. <em>(기본: 6)</em></label>
                 <div class="admin-range"><input id="adminWaterShots" type="number" min="1" max="10" step="1" data-setting="waterShots" disabled></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminWaterTank">물총에 담기는 <strong>최대 발 수</strong>: 가득 찬 채로 시작합니다. 4~30발. <em>(기본: 12)</em></label>
+                <label for="adminWaterTank">물총에 담기는 <strong>최대 발 수</strong>: 가득 찬 채로 시작합니다. 4~30발. <em>(기본: 18)</em></label>
                 <div class="admin-range"><input id="adminWaterTank" type="number" min="4" max="30" step="1" data-setting="waterTank" disabled></div>
               </div>
               <div class="admin-setting admin-setting-range">
@@ -1211,7 +1211,7 @@
                 <div class="admin-range"><input id="adminWaterLevel" type="number" min="1" max="3" step="1" data-setting="waterLevel" disabled></div>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="waterCat" disabled> <strong>고양이의 도움</strong> — 데리고 나온 내 고양이가 뒤에서 오는 상대를 알려 주고, 재주를 3개 이상 배웠으면 40초마다(8개부터 30초마다) 물감 3발을 물어 옵니다. 고양이는 물을 맞지 않습니다. <em>(기본: 켜짐)</em></label>
+                <label><input type="checkbox" data-setting="waterCat" disabled> <strong>고양이의 도움</strong> — 데리고 나온 내 고양이가 뒤에서 오는 상대를 알려 주고, 재주를 3개 이상 배웠으면 20초마다(8개부터 15초마다) 물감 3발을 물어 옵니다. 고양이는 물을 맞지 않습니다. <em>(기본: 켜짐)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="waterMembers" disabled> <strong>회원끼리 물총 싸움</strong> — 정원에 있는 회원 두 명 이상이 함께 겨룹니다. 바구니에서 한 사람이 열면 정원에 있는 회원에게 작은 말풍선으로 묻고, 20초 동안 모여 시작합니다. 이름은 보이지 않고 물총 색으로 구분하며, 순위는 그 판의 결과에만 보이고 쌓이지 않습니다. 우리의 정원, 마을 주민, 위치 공유, 그림열매가 켜져 있어야 합니다. DB 업데이트 <code>0139 water_fight</code> 가 적용되면 스스로 켜집니다. <em>(기본: 꺼짐)</em></label>
@@ -1657,22 +1657,22 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20270101-114830"></script>
-<script src="/js/i18n/ko.js?v=20270101-114830"></script>
-<script src="/js/common.js?v=20270101-114830"></script>
-<script src="/js/auth.js?v=20270101-114830"></script>
-<script src="/js/guest.js?v=20270101-114830"></script>
-<script src="/js/notifications.js?v=20270101-114830"></script>
-<script src="/js/push.js?v=20270101-114830"></script>
-<script src="/js/color-engine.js?v=20270101-114830"></script>
-<script src="/js/matching.js?v=20270101-114830"></script>
-<script src="/js/admin-fruits.js?v=20270101-114830"></script>
-<script src="/js/admin-db.js?v=20270101-114830"></script>
-<script src="/js/admin-cats.js?v=20270101-114830"></script>
-<script src="/js/admin-recent.js?v=20270101-114830"></script>
-<script src="/js/admin-steps.js?v=20270101-114830"></script>
-<script src="/js/admin-deploys.js?v=20270101-114830"></script>
-<script src="/js/admin.js?v=20270101-114830"></script>
+<script src="/js/supabase-client.js?v=20270101-124030"></script>
+<script src="/js/i18n/ko.js?v=20270101-124030"></script>
+<script src="/js/common.js?v=20270101-124030"></script>
+<script src="/js/auth.js?v=20270101-124030"></script>
+<script src="/js/guest.js?v=20270101-124030"></script>
+<script src="/js/notifications.js?v=20270101-124030"></script>
+<script src="/js/push.js?v=20270101-124030"></script>
+<script src="/js/color-engine.js?v=20270101-124030"></script>
+<script src="/js/matching.js?v=20270101-124030"></script>
+<script src="/js/admin-fruits.js?v=20270101-124030"></script>
+<script src="/js/admin-db.js?v=20270101-124030"></script>
+<script src="/js/admin-cats.js?v=20270101-124030"></script>
+<script src="/js/admin-recent.js?v=20270101-124030"></script>
+<script src="/js/admin-steps.js?v=20270101-124030"></script>
+<script src="/js/admin-deploys.js?v=20270101-124030"></script>
+<script src="/js/admin.js?v=20270101-124030"></script>
 
 </body>
 </html>

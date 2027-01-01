@@ -187,7 +187,7 @@
     function card(rules, who = null) {
       let known = false; try { known = !!localStorage.getItem(KNOWN); } catch (e) { /* private mode: told again */ }
       const r = rules || {}, tiles = make('ul', `wtr-how${known ? ' known' : ''}`), min = Math.round((r.seconds || 180) / 6) / 10, with_ = make('p', 'wtr-with');
-      const tile = (pic, tint, key) => { const li = make('li'), p = make('span', `wtr-pic ${tint}`); p.append(icon(pic)); li.append(p, make('strong', '', tr(key))); if (!known) li.append(make('span', '', tr(key + 'Text', { n: r.shots || 4 }))); tiles.append(li); };
+      const tile = (pic, tint, key) => { const li = make('li'), p = make('span', `wtr-pic ${tint}`); p.append(icon(pic)); li.append(p, make('strong', '', tr(key))); if (!known) li.append(make('span', '', tr(key + 'Text', { n: r.shots || 6 }))); tiles.append(li); };
       tile('squirt', 'blue', 'waterHow1'); tile('picture', 'pink', 'waterHow2'); if (r.cat) tile('cat', 'mint', 'waterHow3');
       with_.append(icon('clock'), make('span', '', tr(r.seconds < 60 ? 'waterSeconds' : 'waterMinutes', { n: r.seconds < 60 ? Math.round(r.seconds) : min })));
       const list = Array.isArray(who) ? who : who === 'folk' && P ? P.WHO.filter(k => !H.folkPlan || !H.folkPlan.of || H.folkPlan.of(k)).slice(0, Math.max(1, r.folk || 1)) : [];
