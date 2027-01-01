@@ -47,8 +47,8 @@
     for (const i of [0, 1, 3]) {
       const w = walls[i], at = u => w.items.push({ kind: 'drawing', u, wall: w }); at(-COL[1]); at(-COL[0]); const it = { kind: 'window', u: 0, wall: w }; w.items.push(it); windows.push(it); at(COL[0]); at(COL[1]);
     }
-    // Back to the village; and on to the next gallery, or to the one before it, beside that.
-    const near = walls[2], find = id => rooms.find(r => r.id === id), home = rooms.find(r => r.kind === 'garden' && r.village) || rooms.find(r => r.kind === 'garden') || rooms.find(r => r.kind === 'main');
+    // Back to the village one has come from (room.back, js/hall-draw.js); and on to the next gallery, or to the one before it, beside that.
+    const near = walls[2], find = id => rooms.find(r => r.id === id), home = (room.back && find(room.back)) || rooms.find(r => r.kind === 'garden' && r.village) || rooms.find(r => r.kind === 'garden') || rooms.find(r => r.kind === 'main');
     for (const [to, u, tint] of [[n > 1 && find(P.roomId(n - 1)), -3.3, 4], [home, 0, 1], [find(P.roomId(n + 1)), 3.3, 3]]) if (to) { const it = { kind: 'door', u, wall: near, room: to, rank: doors.length, tint, peek: null, ...(u ? {} : { home: true }) }; near.items.push(it); doors.push(it); }
     doors.sort((a, b) => !!b.home - !!a.home);                   // (whoever comes from anywhere else comes in by the first)
     return { W, D, room, n, walls, islands: [], faces: walls.slice(), arts: [], doors, windows, stalls: [], intro: null, foreword: null };
