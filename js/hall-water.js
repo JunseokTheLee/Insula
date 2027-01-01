@@ -5,12 +5,15 @@
 // Hall.water.create(h) -> water      h: as js/hall-cat-plan.js has it, THE SCREENS, and
 //        colorsOf(work) -> ['#rrggbb', …] · put away() what I am at: eating, dancing, a hand, the can · folkBack() the village's people may be seen
 //        again, or not (water.crowd) · showWork(work) seen large · keysOn() the focus came to where it is by the keyboard · paletteOf(img) -> ['#rrggbb', …], left out: one colour a picture
+//        blot() -> null | { left, lands }   the big blot (js/hall-monster-plan.js) is in the garden's appearance: coming, in the garden, or gone on from there into the hall. left: seconds it stays at most; lands: till it is on
+//        the grass, 0 from then on. Asked every frame; left out: there is none. As long as it is there nothing begins, and the practice that is on ends when it lands (the database sees to the rounds among members)
 //   enter(room) · leave()      every room · drop()      out of the round, without a word: another account, somewhere the round cannot go
 //   update(now)                every frame, also while a room is being built: a round among members does not wait for anybody
 //   on                         a round is under way (its countdown, its end): nothing else in the hall begins by itself
 //   crowd                      the village's people are players now, or simply out of the way: js/hall.js hides them
 //   wants() · offer(left) -> 0 | 1     the button at the basket · tap(hit, ev) -> bool     while a round is on it takes nearly every tap
 //   asks                       one of the two small cards before a round is there: no other word comes up in its place · heard(id, act)             somebody opens one: { type: 'water', do: 'open', … } · hint() · keep(above) · busy · isOpen, close()
+//   easeled                    my three easels stand, or are still going down: the blot's are in the same places (waterPlan.EASELS) and wait till this is false
 "use strict";
 (function (H) {
   const { heading } = H.util, P = H.waterPlan, G = H.gardenPlan;
@@ -49,18 +52,20 @@
     // ==================== beginning ====================
     const near = r => outdoors() && Math.hypot(m.x - P.BASKET.x, m.z - P.BASKET.z) < r;
     let shown = false;
-    const wants = () => !round && !m.seat && !m.hop && near(P.BASKET.reach + (shown ? 0.3 : 0)) && !(line && line.lobby);
+    const blot = () => { try { const b = h.blot ? h.blot() : null; return b && b.left > 0 ? b : null; } catch (e) { return null; } }, landed = () => { const b = blot(); return !!b && !(b.lands > 0); };
+    const wants = () => !round && !blot() && !m.seat && !m.hop && near(P.BASKET.reach + (shown ? 0.3 : 0)) && !(line && line.lobby);
     function offer(left) { shown = left > 0 && wants(); return ui.offer(shown) ? 1 : shown ? 1 : 0; }
     // (whoever has no cat with them is not told of one that helps)
     const helps = () => { try { return !!aide && !!h.mates().mine; } catch (e) { return false; } };
     let asking = false;
+    const taken = () => { const b = blot(); if (b) sorry({ reason: 'busy', left: b.left, by: 'monster' }); return !!b; };
     async function start() {
-      if (round || asking || h.moving() || h.anyOpen() || !outdoors() || (line && line.lobby)) return; asking = true; const mark = turn;
+      if (round || asking || h.moving() || h.anyOpen() || !outdoors() || (line && line.lobby)) return; if (taken()) return; asking = true; const mark = turn;
       try {
         let how = 'folk'; h.cover();
         if (canMeet()) { how = await ui.pick(); if (!how || mark !== turn) return; }
         const yes = await ui.card({ ...rules, cat: helps() }, how); if (!yes || mark !== turn) return;
-        h.uncover(); if (how === 'members') await open(); else await practice();
+        h.uncover(); if (taken()) return; if (how === 'members') await open(); else await practice();
       } catch (e) { console.error('hall water error:', e); drop(); } finally { asking = false; h.uncover(); }
     }
     // Up to the basket, and then what its button does.
@@ -69,6 +74,7 @@
     const rng = () => H.util.rng(Math.floor(Math.random() * 2 ** 31));
     const colorOf = id => P.COLOR[id] || P.COLOR.me, nameOf = key => { const f = H.folkPlan.of(key); return f ? H.folkPlan.word(f.name) : key; };
     async function practice() {
+      if (taken()) return;
       const all = P.WHO.filter(k => H.folkPlan.of(k)), who = all.slice(0, Math.max(1, rules.folk)), names = new Map([['me', { name: tr('waterMe'), color: P.COLOR.me }], ...who.map(k => [k, { name: nameOf(k), color: colorOf(k) }])]);
       await begin('folk', [{ id: 'me', folk: false, color: P.COLOR.me }, ...who.map(id => ({ id, folk: true, color: colorOf(id) }))], names, 0, 0, `${Date.now()}`);
     }
@@ -86,9 +92,9 @@
 
     // ==================== among members ====================
     const WHY = { off: 'waterNoOff', signin: 'waterNoSignIn', busy: 'waterNoBusy', full: 'waterNoFull', late: 'waterNoLate', month: 'waterNoMonth', alone: 'waterAlone' };
-    const sorry = r => { if (r.reason !== 'left') say(tr(WHY[r.reason] || 'waterNoFailed', { n: Math.max(1, Math.ceil((r.left || 60) / 60)) }), 6); };
+    const sorry = r => { if (r.reason !== 'left') say(tr(r.by === 'monster' ? 'waterNoBlot' : WHY[r.reason] || 'waterNoFailed', { n: Math.max(1, Math.ceil((r.left || 60) / 60)) }), 6); };
     async function open() { const mark = turn, r = await line.open(); if (mark === turn && !r.ok) sorry(r); }
-    async function join() { if (round || !line || !line.invite) return; const mark = turn; ui.invite(null); const r = await line.join(); if (mark === turn && !r.ok) sorry(r); }
+    async function join() { if (round || !line || !line.invite || taken()) return; const mark = turn; ui.invite(null); const r = await line.join(); if (mark === turn && !r.ok) sorry(r); }
     const seat = lobby => { const p = lobby.players.find(k => k.id === actors.selfId); return p ? p.i : undefined; };
     // Out of it, and not without the last of what I have counted: it is everybody's board.
     function bye() { if (!line) return; if (round && round.kind === 'members' && round.game && !round.over) line.say(round.game.tell(true)); line.leave(); }
@@ -120,7 +126,7 @@
       ui.behind(H.util.turnTo(heading(m.x, m.z, p.x, p.z), heading(c.x, c.z, m.x, m.z)), (round.names.get(id) || {}).color);
     }
     const all = () => world.arts.map(a => a.work);
-    const upright = now => { if (easels) easels.set(outdoors() && round && !round.over && round.works.length ? round.works : null, now); };
+    const upright = now => { if (easels) easels.set(outdoors() && round && !round.over && round.works.length && !landed() ? round.works : null, now); };
     // At an easel: every second as many shots again, whatever I look at, as long as I stand there.
     function dip(dt) {
       const r = round, e = easels && outdoors() && !h.moving() ? easels.before(m.x, m.z) : null; if (!e) return false; if (r.art !== 'e' + e.i) { r.art = 'e' + e.i; r.soak = 0; }
@@ -183,7 +189,7 @@
     function update(now) { try { live(now); } catch (e) { failed(e); } }
     function live(now) {
       if (held && room && !h.moving()) { const { a, at } = held; held = null; beginMembers({ ...a, late: (a.late || 0) + (now - at) / 1000 }); }
-      const gap = Math.max(0, (now - last) / 1000); last = now; const r = round;
+      const gap = Math.max(0, (now - last) / 1000); last = now; if (round && round.kind === 'folk' && !round.over && landed()) { drop(); say(tr('waterBlotEnds'), 7); } const r = round;
       if (r && r.game && !r.over) {
         // Among members the time goes on whatever my phone is doing; practice waits.
         let left = r.kind === 'members' ? Math.min(gap, r.rules.seconds) : gap > LONG ? PAUSED : gap; r.events = [];
@@ -199,7 +205,7 @@
       if (r && r.game && aide && !r.over) aide.update(Math.min(gap, 0.12), r.game);
       if (!r && line) {
         // Somebody has opened one: asked in passing, only while I am at nothing else.
-        const inv = line.lobby ? null : line.invite, quiet = !!inv && inv.left > 1.5 && outdoors() && !h.moving() && !h.anyOpen() && h.quiet() && !m.seat; calm = quiet ? calm + gap : 0; ui.invite(calm > 0.4 ? { left: inv.left, n: inv.n } : null);
+        const inv = line.lobby || blot() ? null : line.invite, quiet = !!inv && inv.left > 1.5 && outdoors() && !h.moving() && !h.anyOpen() && h.quiet() && !m.seat; calm = quiet ? calm + gap : 0; ui.invite(calm > 0.4 ? { left: inv.left, n: inv.n } : null);
         if (line.lobby) { const l = line.lobby; ui.lobby({ left: l.left, players: l.players.map(p => p.i), mine: l.mine, me: seat(l) }); }
       }
       push();
@@ -242,7 +248,7 @@
       enter, leave, drop, update, wants, offer, tap, heard, start: () => practice(),
       hint: () => (round || (line && line.lobby) ? ui.hint() : null), keep: above => (shown && show.keep ? { ...show.keep, top: above } : null), close: () => ui.close(),
       get on() { return !!round; }, get crowd() { return !!round; }, get busy() { return !!round || !!show.busy || !!(easels && easels.busy); }, get asks() { return !!ui.asks; }, get isOpen() { return !!ui.isOpen; },
-      get loft() { return round && outdoors() && !round.over ? 0.36 : 0; }, get game() { return round && round.game; }, get easels() { return easels; }, show, ui, aide, line,
+      get loft() { return round && outdoors() && !round.over ? 0.36 : 0; }, get game() { return round && round.game; }, get easels() { return easels; }, get easeled() { return !!easels && (easels.wanted || easels.up > 0); }, show, ui, aide, line,
     };
   }
 })(window.Hall);
