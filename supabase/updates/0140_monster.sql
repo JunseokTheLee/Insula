@@ -40,10 +40,10 @@
 -- WHAT THE FUNCTIONS ANSWER
 --   monster_look(village | null)   → { ok, reason, event, grey, bow, next, quiet, muted, owed }       guests, too: they change nothing
 --      event   { id, village, seed, age, need, hits, fighters, state: 'here' | 'won' | 'lost', total, gather, mine } or null;
---              for two minutes after it is over as well (age stands still then). mine: how many of the hits are those of whoever asks
+--              for five minutes after it is over as well (age stands still then). mine: how many of the hits are those of whoever asks
 --      grey    { id, village, left, stains: [bool × 20] } · bow { village, left }: of that village, without one the newest there is
 --      next    seconds, or null
---      owed    an appearance of the last day that has been driven off, for which I have not been given anything yet (I had gone before): ask monster_result. Or null
+--      owed    an appearance of the last three days that has been driven off, for which I have not been given anything yet (I had gone before): ask monster_result. Or null
 --   monster_tell(event, hits)      → { ok, reason, event }        hits: all of mine so far
 --   monster_result(event)          → { ok, reason, state, fighters, fruits, have }
 --   monster_wash(event, stain)     → { ok, reason, grey }         'soon': the same member has just washed another one
@@ -476,11 +476,11 @@ begin
     select * into v_event from public.monster_events e where e.state = 'here' order by e.came_at desc limit 1;
   end if;
 
-  -- Just over: it is still told for two minutes.
+  -- Just over: it is still told for five minutes.
   if v_event.id is null then
     select * into v_event from public.monster_events e
-     where e.state <> 'here' and e.ended_at > now() - interval '2 minutes' order by e.ended_at desc limit 1;
-  elsif public.monster_over(v_event) < now() - interval '2 minutes' then
+     where e.state <> 'here' and e.ended_at > now() - interval '5 minutes' order by e.ended_at desc limit 1;
+  elsif public.monster_over(v_event) < now() - interval '5 minutes' then
     v_event := null;
   end if;
 
@@ -514,7 +514,7 @@ begin
     'muted', v_uid is not null and exists (select 1 from public.monster_muted m where m.user_id = v_uid),
     'owed', case when v_member and public.garden_fruit_on() then (
       select e.id from public.monster_players p join public.monster_events e on e.id = p.event_id
-       where p.user_id = v_uid and p.hits >= 10 and p.fruits is null and e.state = 'won' and e.ended_at > now() - interval '1 day'
+       where p.user_id = v_uid and p.hits >= 10 and p.fruits is null and e.state = 'won' and e.ended_at > now() - interval '3 days'
        order by e.ended_at desc limit 1) end);
 end;
 $fn$;
@@ -603,7 +603,7 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'signin');
   end if;
   select * into v_event from public.monster_events e where e.id = p_event;
-  if v_event.id is null or public.monster_over(v_event) < now() - interval '1 day' then
+  if v_event.id is null or public.monster_over(v_event) < now() - interval '3 days' then
     return jsonb_build_object('ok', false, 'reason', 'late');
   end if;
   v_state := public.monster_state(v_event);

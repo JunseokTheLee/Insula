@@ -501,9 +501,9 @@
     const fail = reason => ({ ok: false, reason });
     const rpc = {
       monster_look(id, { p_village: v }) {
-        let e = here(); if (!e && id && st.due && now() >= st.due) { st.due = null; e = bring(); } const l = e ? null : last(), ended = l && now() - over(l) < 12e4 ? l : null, g = grey(v), won = st.events.filter(o => state(o) === 'won' && (v == null || o.village === v)).sort((a, b) => over(b) - over(a))[0], bow = won ? P.BOW - (now() - over(won)) / 1000 : 0;
+        let e = here(); if (!e && id && st.due && now() >= st.due) { st.due = null; e = bring(); } const l = e ? null : last(), ended = l && now() - over(l) < 3e5 ? l : null, g = grey(v), won = st.events.filter(o => state(o) === 'won' && (v == null || o.village === v)).sort((a, b) => over(b) - over(a))[0], bow = won ? P.BOW - (now() - over(won)) / 1000 : 0;
         const next = e ? Math.min((end(e) - now()) / 1000, now() < e.came + e.gather * 1000 ? 30 : 15) : st.due ? (st.due > now() ? Math.max(0.5, Math.min(300, (st.due - now()) / 1000)) : 20) : g && v != null ? 60 : null;
-        return { ok: true, reason: null, event: e ? json(e, id) : ended ? json(ended, id) : null, grey: greyJson(g), bow: bow > 0 ? { village: won.village, left: Math.ceil(bow) } : null, next, quiet: params.has('quiet'), muted: st.muted.includes(id), owed: id && settings.gardenFruitEnabled ? (st.events.filter(o => state(o) === 'won' && now() < over(o) + DAY && o.who[id] && o.who[id].hits >= P.LEAST && o.who[id].fruits == null).sort((a, b) => over(b) - over(a))[0] || {}).id || null : null };
+        return { ok: true, reason: null, event: e ? json(e, id) : ended ? json(ended, id) : null, grey: greyJson(g), bow: bow > 0 ? { village: won.village, left: Math.ceil(bow) } : null, next, quiet: params.has('quiet'), muted: st.muted.includes(id), owed: id && settings.gardenFruitEnabled ? (st.events.filter(o => state(o) === 'won' && now() < over(o) + 3 * DAY && o.who[id] && o.who[id].hits >= P.LEAST && o.who[id].fruits == null).sort((a, b) => over(b) - over(a))[0] || {}).id || null : null };
       },
       monster_tell(id, { p_event: i, p_hits: n }) {
         if (!id) return fail('signin'); const e = st.events.find(o => o.id === i), from = e && e.came + e.gather * 1000; if (!e || now() > over(e) + 10e3 && state(e) !== 'here') return e ? { ok: true, reason: null, event: json(e, id) } : fail('late'); if (now() < from) return { ok: true, reason: null, event: json(e, id) };
@@ -512,7 +512,7 @@
         return { ok: true, reason: null, event: json(e, id) };
       },
       monster_result(id, { p_event: i }) {
-        if (!id) return fail('signin'); const e = st.events.find(o => o.id === i); if (!e || now() > over(e) + DAY) return fail('late'); const p = e.who[id], won = state(e) === 'won', few = won && !(p && p.hits >= P.LEAST), off = won && !few && !settings.gardenFruitEnabled;
+        if (!id) return fail('signin'); const e = st.events.find(o => o.id === i); if (!e || now() > over(e) + 3 * DAY) return fail('late'); const p = e.who[id], won = state(e) === 'won', few = won && !(p && p.hits >= P.LEAST), off = won && !few && !settings.gardenFruitEnabled;
         if (won && !few && !off && p.fruits == null) { p.fruits = rules.fruits; if (id === myId() && H.mockFruit) H.mockFruit({ add: rules.fruits }); } return { ok: true, state: state(e), fighters: fighters(e), fruits: (p && p.fruits) || 0, have: H.mockFruit && id === myId() ? H.mockFruit({}) : 0, reason: few ? 'few' : off ? 'off' : null };
       },
       monster_wash(id, { p_event: i, p_stain: k }) {

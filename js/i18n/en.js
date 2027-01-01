@@ -326,7 +326,7 @@ const T = {
   notifNewMember: 'joined Weavo',
   notifDeploy: 'Deployed',
   // The same words are in supabase/functions/push/index.ts (TEXT, monster).
-  notifMonster: 'The Greedy Blot', notifMonsterHere: 'It has come to the atelier village. Come now and help drive it off with water pistols!', notifMonsterOver: 'It has been to the atelier village. Shall we see how the village is doing?',
+  notifMonster: 'The Greedy Blot', notifMonsterHere: 'It has come to the atelier village. Come now and help drive it off with your squirter!', notifMonsterOver: 'It has been to the atelier village. Shall we see how the village is doing?',
   notifNewArtist: 'joined Weavo as an artist',
   // The same words are in supabase/functions/push/index.ts (CHEER).
   notifCheer: 'Cheers',

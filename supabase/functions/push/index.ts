@@ -183,7 +183,7 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     },
     monster: {
       title: () => "The Greedy Blot",
-      body: () => "It has come to the atelier village. Come now and help drive it off with water pistols!",
+      body: () => "It has come to the atelier village. Come now and help drive it off with your squirter!",
     },
   },
 };
