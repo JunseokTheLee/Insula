@@ -749,7 +749,7 @@
       const turn = ++opening;
       close();
       const next = plan(room, rooms, settings);
-      if (room.kind === 'gallery') { const home = rooms.find(r => r.id === from && r.village), it = next.doors.find(k => k.home); if (home && it) it.room = home; }       // back to the village one has come from
+      if (room.kind === 'gallery' && !room.back) { const home = rooms.find(r => r.id === from && r.village), it = next.doors.find(k => k.home); if (home && it) it.room = home; }       // back to the village one has come from
       if (out && room.kind === 'artist') for (const it of next.doors) { it.out = out; it.peek = null; }
       if (WIN && !windows && next.windows.length) {
         // The sea's picture is asked for once. A slow line must not keep the room shut: the windows are then put in later.
@@ -939,7 +939,8 @@
       const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), off = d => Math.hypot(d.x - back.x, d.z - back.z);
       const arch = (back && world.doors.filter(d => d.side && !d.stand && off(d) < 3).sort((a, b) => off(a) - off(b))[0]) || null, door = arch || world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
       // Out of a house of the garden's lane, or back from where its sign has led: before the same one, even if nobody is at home any more.
-      const near = back && [...world.homes, world.sign, p.gallery].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (world.post && world.post.id === from && world.post.stand) || (door && door.stand);
+      // Out of any of the gallery's rooms: before its house, also for who has begun in there.
+      const near = p.gallery && H.drawPlan.galleryOf(from) ? p.gallery : back && [...world.homes, world.sign, p.gallery].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (world.post && world.post.id === from && world.post.stand) || (door && door.stand);
       const again = to && (!art || artAt(to.x, to.z) === art) ? { ...settle(to.x, to.z), yaw: to.yaw } : null;
       if (again) world.spawn = again;
       else if (art) world.spawn = { ...art.stand };
@@ -1909,7 +1910,7 @@
       for (const k of p.homes || []) { if (veiled('home', k.i) || (p.lots && !built(p.lots[k.i]))) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
       for (const k of p.pots) if (k.kind !== 'xmas' && k.kind !== 'house') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.level) {
-        const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: p.drawn && p.drawn.thing(k.index) ? 'easel' : 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
+        const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t, easel = p.drawn && p.drawn.thing(k.index); take(k.t, { ...easel, kind: easel ? 'easel' : 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       // Something in a yard. x, z: its middle; seat: the place to sit on it that is nearest to the finger, or null.
       if (p.yards && !(v.y < -1e-4 && onRing(o.x - v.x * o.y / v.y, o.z - v.z * o.y / v.y))) {

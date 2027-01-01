@@ -10,7 +10,7 @@
 // there are no artworks in here.
 //   .plan(room, rooms, { face, tall }) -> p      pure numbers, the same for everybody. world furnishes it (benches, plants)
 //   .enter({ THREE, p, root, tools, reduced }) -> drawn      for the gallery and for an atelier, once its walls stand
-//        drawn.at(wall, u, y) what is under the finger there · drawn.easel(index) · .update(dt, camera, me) · .dispose()
+//        drawn.at(wall, u, y) what is under the finger there · .thing(i) -> { stand } if thing i is an easel of mine · .update(dt, camera) · .dispose()
 //   .show(drawings)                     in the gallery: who hangs where. One without a slot of this room is left out
 //   .wall(land, drawings, { mine })     in an atelier (land: world.atelier). mine: furniture keeps clear of them from now on
 //   .easel(land, canvas | null)         my draft on 'easel_mine', seen by me alone. The canvas stays the caller's
@@ -21,7 +21,8 @@
 //                                       clear of windows, furniture, what else hangs there and of others (Drawings or their hung)
 //   .settled(state, drawings) -> [place | null]      where they are seen: where they were hung, or a little aside when a window or a
 //                                       shelf is there now. From the same state and list everybody gets the same
-//   .on(settings) -> bool               the gallery is open · .hut(settings) -> place | null: its house, for the ground plan of a village
+//   .on(settings) -> bool               the gallery is open · .hut(settings) -> place | null: its house, for the ground plan of a village · .doorOf(room) its door
+//   .spotOf(k) -> { wall, u, y }       place k (0 ... SLOTS - 1) on a gallery's walls; ROOM: its size
 //   .house({ THREE }) -> { root, update(dt, now, { night, away }), lamps, dispose() }      metres of its own, front toward +z
 //
 // THE PICTURES. All small ones (and the names under them) are in one sheet: one draw call a wall. The NEAR largest on the
@@ -36,7 +37,7 @@
   let drawn = null;                                                   // those of the room I am in
 
   // ==================== the ground plan ====================
-  const ROOM = { W: 11.4, D: 10.2 }, SIDE = 1.1, ROWS = [1.62, 3.02], COL = [1.75, 3.35], OUT = [1.8, 2.3], ASIDE = [0.3, -0.3];      // (two hang one above the other: one stands on either side, and farther off for the upper one)
+  const ROOM = { W: 11.4, D: 10.2 }, SIDE = 1.1, ROWS = [1.84, 3.24], COL = [1.75, 3.35], OUT = [1.8, 2.3], ASIDE = [0.52, -0.3];      // (two hang one above the other: one stands on either side, and farther off for the upper one)
   // [wall (0 far, 1 right, 3 left), u] of a row, in the order in which it is filled. On the right wall the far end is at the left.
   const ORDER = Object.freeze([[0, -COL[0]], [0, COL[0]], [0, -COL[1]], [0, COL[1]], [1, -COL[0]], [3, COL[0]], [1, -COL[1]], [3, COL[1]], [1, COL[0]], [3, -COL[0]], [1, COL[1]], [3, -COL[1]]]);
   const spotOf = k => { const [wall, u] = ORDER[k % ORDER.length]; return { wall, u, y: ROWS[Math.floor(k / ORDER.length)] }; };
@@ -46,8 +47,8 @@
     for (const i of [0, 1, 3]) {
       const w = walls[i], at = u => w.items.push({ kind: 'drawing', u, wall: w }); at(-COL[1]); at(-COL[0]); const it = { kind: 'window', u: 0, wall: w }; w.items.push(it); windows.push(it); at(COL[0]); at(COL[1]);
     }
-    // Back to the village; and on to the next gallery, or to the one before it, beside that.
-    const near = walls[2], find = id => rooms.find(r => r.id === id), home = rooms.find(r => r.kind === 'garden' && r.village) || rooms.find(r => r.kind === 'garden') || rooms.find(r => r.kind === 'main');
+    // Back to the village one has come from (room.back, js/hall-draw.js); and on to the next gallery, or to the one before it, beside that.
+    const near = walls[2], find = id => rooms.find(r => r.id === id), home = (room.back && find(room.back)) || rooms.find(r => r.kind === 'garden' && r.village) || rooms.find(r => r.kind === 'garden') || rooms.find(r => r.kind === 'main');
     for (const [to, u, tint] of [[n > 1 && find(P.roomId(n - 1)), -3.3, 4], [home, 0, 1], [find(P.roomId(n + 1)), 3.3, 3]]) if (to) { const it = { kind: 'door', u, wall: near, room: to, rank: doors.length, tint, peek: null, ...(u ? {} : { home: true }) }; near.items.push(it); doors.push(it); }
     doors.sort((a, b) => !!b.home - !!a.home);                   // (whoever comes from anywhere else comes in by the first)
     return { W, D, room, n, walls, islands: [], faces: walls.slice(), arts: [], doors, windows, stalls: [], intro: null, foreword: null };
@@ -68,7 +69,7 @@
     function free(p, others) {
       const s = p.size / 2, w = long[p.wall]; if (p.u - s < 0.12 || p.u + s > w - 0.12 || p.y - s < FOOT || p.y + s > CEIL) return false;
       if (wins.some(k => k.side === p.wall && Math.abs(k.u - p.u) < k.w / 2 + s + 0.02 && p.y + s > k.y0 && p.y - s < k.y1)) return false;
-      const b = boxOf(p, state.level); return boxes.every(k => clear(b, k, 0.02)) && others.every(o => o.wall !== p.wall || Math.abs(o.u - p.u) >= (o.size + p.size) / 2 + GAP - 1e-6 || Math.abs(o.y - p.y) >= (o.size + p.size) / 2 + GAP - 1e-6);
+      const b = boxOf(p, state.level); return boxes.every(k => clear(b, k, 0.05)) && others.every(o => o.wall !== p.wall || Math.abs(o.u - p.u) >= (o.size + p.size) / 2 + GAP - 1e-6 || Math.abs(o.y - p.y) >= (o.size + p.size) / 2 + GAP - 1e-6);
     }
     return { long, free, S };
   }
@@ -101,7 +102,7 @@
     const free = []; const keep = x => { free.push(x); return x; };
     const shade = keep(new THREE.MeshBasicMaterial({ map: keep(soft()), transparent: true, depthWrite: false })), picture = map => new THREE.MeshBasicMaterial({ map, toneMapped: false });
     // A square's shadow on a wall, its middle half the square itself.
-    function soft() { const c = canvas(96, 96), g = c.getContext('2d'); g.shadowColor = 'rgba(96,48,12,.9)'; g.shadowBlur = 15; g.shadowOffsetX = 200; for (let i = 0; i < 2; i++) g.fillRect(18 - 200, 18, 60, 60); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+    function soft() { const c = canvas(96, 96), g = c.getContext('2d'); g.shadowColor = 'rgba(112,62,22,.62)'; g.shadowBlur = 15; g.shadowOffsetX = 200; g.fillRect(18 - 200, 18, 60, 60); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
     function clear() { order++; for (const k of parts) { k.mesh.removeFromParent(); for (const x of k.free) x.dispose(); } parts.length = 0; for (const k of places) if (k.near) drop(k); for (const s of sheets) s.dispose(); sheets = []; sheet = null; places = []; }
     function drop(k) { const n = k.near; k.near = null; if (!n || !n.mesh) return; n.mesh.removeFromParent(); n.mesh.geometry.dispose(); n.mesh.material.map.dispose(); n.mesh.material.dispose(); }
     const add = (parent, mesh, ...more) => { mesh.userData.unseen = true; mesh.updateMatrix(); mesh.matrixAutoUpdate = false; parent.add(mesh); parts.push({ mesh, free: more }); return mesh; };
@@ -150,7 +151,7 @@
       for (const w of new Set([...places.map(k => k.wall), ...empty.map(k => k.wall)])) {
         const mineOf = places.filter(k => k.wall === w), s = tools.pair(); for (const k of mineOf) frame(s, k); for (const k of empty) if (k.wall === w) wreath(s, k.x, k.y, k.no); const m = s.mesh(); if (m) add(w.group, m, m.geometry);
         if (!mineOf.length) continue; const under = squares(mineOf.map(k => ({ x: k.x + 0.03, y: k.y - 0.055, s: k.size * 1.6 })), 0.004), o = add(w.group, new THREE.Mesh(under, shade), under); o.renderOrder = 1;
-        const flat = squares([...mineOf.map(k => ({ x: k.x, y: k.y, s: innerOf(k.size), uv: sheet.uv(...sheet.cell(k.no)) })), ...(gallery ? mineOf.map(k => ({ x: k.x, y: k.y - k.size / 2 - 0.105, w: 0.72, h: 0.72 * NAME.h / NAME.w, uv: sheet.uv(...sheet.name(k.no)) })) : [])], 0.03); add(w.group, new THREE.Mesh(flat, sheet.mat), flat);
+        const flat = squares([...mineOf.map(k => ({ x: k.x, y: k.y, s: innerOf(k.size), uv: sheet.uv(...sheet.cell(k.no)) })), ...(gallery ? mineOf.map(k => ({ x: k.x, y: k.y - k.size / 2 - 0.11, w: 0.9, h: 0.9 * NAME.h / NAME.w, uv: sheet.uv(...sheet.name(k.no)) })) : [])], 0.03); add(w.group, new THREE.Mesh(flat, sheet.mat), flat);
       }
       // Those that were large already stay so: nothing flickers when one more is hung.
       for (const k of places) { const n = had.get(k.drawing.id); if (!n) continue; had.delete(k.drawing.id); const map = n.mesh.material.map, mat = n.mesh.material; n.mesh.removeFromParent(); n.mesh.geometry.dispose(); k.near = { mesh: null }; large(k, map, mat); small(k, map.image); }
@@ -164,19 +165,21 @@
     async function inkOf(k) {
       const d = k.drawing; if (d.ink) return d.ink; if (inks.has(d.id)) return inks.get(d.id);
       const want = places.filter(q => !q.drawing.ink && !inks.has(q.drawing.id) && !q.bad).map(q => q.drawing.id), list = [d.id, ...want.filter(id => id !== d.id)].slice(0, 12), got = H.drawData && H.drawData.ink ? await H.drawData.ink(list) : null;
-      for (const id of list) inks.set(id, (got && got.get && got.get(id)) || null); return inks.get(d.id);
+      if (got && got.get) for (const id of list) if (got.get(id)) inks.set(id, got.get(id)); return inks.get(d.id) || null;
     }
     async function made(k, size, signal) {
-      const D = H.drawData, id = k.drawing.id; let c = D && D.kept ? await D.kept(id, size) : null; if (c) return c; const ink = await inkOf(k); if (!ink || !H.drawInk || signal.aborted) return null;
+      const D = H.drawData, id = k.drawing.id; let c = D && D.kept ? await D.kept(id, size) : null; if (c) return c; const ink = await inkOf(k); if (!ink) { k.late = (k.late || 0) + 1; k.after = performance.now() + 4000 * k.late; return null; } if (!H.drawInk || signal.aborted) return null;
       c = await H.drawInk.paint(ink, size, { signal }); if (c && D && D.keep) D.keep(id, size, c); return c;
     }
     let stop = null;
+    // What has not arrived (the line was gone for a moment) is asked for again after a while; the third time it is taken for lost.
     async function next() {
-      if (busy || gone) return; const k = places.find(q => !q.bad && q.near && !q.near.mesh) || places.find(q => !q.bad && !q.small); if (!k) return;
+      if (busy || gone) return; const now = performance.now(), due = q => !q.bad && !(q.after > now), k = places.find(q => due(q) && q.near && !q.near.mesh) || places.find(q => due(q) && !q.small); if (!k) return;
       busy = true; const turn = order, big = !!k.near, a = stop = new AbortController(); let c = null, failed = false;
       try { c = await made(k, big ? LARGE : SMALL, a.signal); failed = !c && !a.signal.aborted; } catch (e) { failed = true; console.warn('hall drawing:', e); }
       busy = false; stop = null; if (gone) return;
       if (turn === order) {
+        if (failed && k.after > now && k.late < 3) { setTimeout(next, 0); return; }
         if (failed) { k.bad = true; k.near = null; lose(); return; }
         if (c) { if (!k.small) small(k, c); if (big && k.near) { const t = new THREE.CanvasTexture(copy(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; large(k, t); } }
       }
@@ -218,8 +221,8 @@
       easel: paintEasel,
       // What is under the finger on a wall: u from its middle, y up.
       at(w, u, y) { const k = places.find(q => q.wall === w && Math.abs(u - q.u) < q.size / 2 + 0.06 && y < q.y + q.size / 2 + 0.06 && y > q.y - q.size / 2 - (gallery ? 0.24 : 0.06)); if (!k) return null; const s = standBefore(k), q = on(w, k.u, 0.3); return { kind: 'drawing', slot: k.slot || null, drawing: k.drawing, x: q.x, z: q.z, ...(s ? { stand: s } : {}) }; },
-      // Whether thing i of my atelier is an easel one can draw at.
-      thing(i) { const t = !gallery && p.room.mine && p.land.state.things[i]; return !!t && mine.includes(t.key); },
+      // Thing i of my atelier, if it is an easel one can draw at: { stand }.
+      thing(i) { const t = !gallery && p.room.mine && p.land.state.things[i]; return t && mine.includes(t.key) ? { stand: easelAt(t).stand } : null; },
       update(dt, cam) { if (gone) return; standEasel(); if (sheet && sheet.dirty && (since += dt) > 0.15) { sheet.dirty = false; sheet.t.needsUpdate = true; } if (!places.length) return; look -= dt; if (look < 0) { look = 0.3; choose(cam); } },
       dispose() { gone = true; if (stop) stop.abort(); clear(); paintEasel(null); for (const x of free) x.dispose(); if (drawn === self) { drawn = null; if (H.atelierPlace && H.atelierPlace.keepClear) H.atelierPlace.keepClear(null); } },
     };
@@ -227,25 +230,25 @@
     if (gallery) try { welcome(); } catch (e) { console.error('hall gallery words error:', e); }
     // On the wall behind whoever comes in, where there is no door: whose drawings these are, and how one's own gets here.
     function welcome() {
-      const w = p.walls[2], u = [3.3, -3.3].find(u => w.items.every(k => Math.abs(k.u - u) > 1)); if (u == null) return; const s = tools.pair(), W = 1.9, h = 1.1, y = 1.75, c = canvas(760, 440), g = c.getContext('2d'), t = tools.texture(c);
+      const w = p.walls[2], u = [3.3, -3.3].find(u => w.items.every(k => Math.abs(k.u - u) > 1)); if (u == null) return; const s = tools.pair(), W = 2.1, h = 2.1 * 440 / 760, y = 2.02, c = canvas(760, 440), g = c.getContext('2d'), t = tools.texture(c);
       s.lit.box(u, y, 0.02, W + 0.14, h + 0.14, 0.036, 0xd9a35c); s.lit.box(u, y, 0.042, W, h, 0.01, 0xfffaf0); const m = s.mesh(); w.group.add(m); m.userData.unseen = true; m.updateMatrix(); m.matrixAutoUpdate = false;
-      const lines = (text, font, wide) => { g.font = font; const out = ['']; for (const part of text.split(/(?<= )/)) { if (out[out.length - 1] && g.measureText(out[out.length - 1] + part.trimEnd()).width > wide) out.push(''); out[out.length - 1] += part; } return out.map(l => l.trim()); };
+      const lines = (text, font, wide) => { g.font = font; const out = ['']; for (const part of text.split(/(?<=[ \n])/)) { if (/\n$/.test(out[out.length - 1]) || (out[out.length - 1] && g.measureText(out[out.length - 1] + part.trimEnd()).width > wide)) out.push(''); out[out.length - 1] += part; } return out.map(l => l.trim()); };
       const write = () => {
-        if (gone) return; g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 760, 440); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#7a4b34'; const head = lines(tr('drawGalleryHead'), '48px Jua, "Pretendard Variable", sans-serif', 680); let y = 92 - (head.length - 1) * 26; for (const l of head) { g.fillText(l, 380, y); y += 56; }
-        g.setLineDash([12, 12]); g.strokeStyle = '#eecb9a'; g.lineWidth = 4; g.beginPath(); g.moveTo(120, y); g.lineTo(640, y); g.stroke(); y += 50; const say = lines(tr('drawGalleryText'), '600 31px "Pretendard Variable", sans-serif', 660); g.fillStyle = '#6b4a3a'; for (const l of say) { g.fillText(l, 380, y); y += 46; } t.needsUpdate = true;
+        if (gone) return; g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 760, 440); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#7a4b34'; const big = '58px Jua, "Pretendard Variable", sans-serif', plain = '600 38px "Pretendard Variable", sans-serif', head = lines(tr('drawGalleryHead'), big, 690), say = lines(tr('drawGalleryText'), plain, 690); let y = 220 - (head.length * 66 + 34 + say.length * 56) / 2 + 33; g.font = big; for (const l of head) { g.fillText(l, 380, y); y += 66; } y -= 16;
+        g.setLineDash([12, 12]); g.strokeStyle = '#eecb9a'; g.lineWidth = 4; g.beginPath(); g.moveTo(120, y); g.lineTo(640, y); g.stroke(); y += 46; g.font = plain; g.fillStyle = '#6b4a3a'; for (const l of say) { g.fillText(l, 380, y); y += 56; } t.needsUpdate = true;
       }; write(); if (H.fontReady) H.fontReady(tr('drawGalleryHead')).then(write, () => {});
       const geo = squares([{ x: u, y, w: W - 0.04, h: (W - 0.04) * 440 / 760 }], 0.05), o = new THREE.Mesh(geo, keep(picture(keep(t)))); keep(geo); o.userData.unseen = true; o.updateMatrix(); o.matrixAutoUpdate = false; w.group.add(o);
     }
     drawn = self; return self;
   }
   // Where one stands to look at it. In an atelier something may be in the way: then wherever one gets to (world.settle does that).
-  function standBefore(k) { const at = drawn && drawn.gallery ? +(k.y > 2.3) : -1, q = on(k.wall, k.u - (at < 0 ? 0 : ASIDE[at]), at < 0 ? 1.15 : OUT[at]); return { ...q, yaw: H.util.turnTo(k.wall.yaw, 0) }; }
+  function standBefore(k) { const at = drawn && drawn.gallery ? +(k.y > 2.5) : -1, q = on(k.wall, k.u - (at < 0 ? 0 : ASIDE[at]), at < 0 ? 1.15 : OUT[at]); return { ...q, yaw: H.util.turnTo(k.wall.yaw, 0) }; }
 
   function show(drawings) {
     const it = drawn; if (!it || !it.gallery) return; const { p } = it, by = new Map(); for (const d of drawings || []) { const q = d && d.slot ? P.placeOf(d.slot) : null; if (q && q.room === p.n && !by.has(q.k)) by.set(q.k, d); }
     const list = () => [...by].sort((a, b) => a[0] - b[0]).map(([k, drawing]) => { const s = spotOf(k); return { drawing, slot: drawing.slot, wall: p.walls[s.wall], u: s.u, x: s.u, y: s.y, size: SIDE }; });
     // (six parts of the walls: left and right of each window)
-    const empty = () => { const has = new Set(list().map(k => `${k.wall.yaw}/${Math.sign(k.u)}`)); let no = 0; return [0, 1, 3].flatMap(i => [-1, 1].map(s => ({ wall: p.walls[i], x: s * (COL[0] + COL[1]) / 2, y: 2.05, no: no++, s }))).filter(k => !has.has(`${k.wall.yaw}/${k.s}`)); };
+    const empty = () => { const has = new Set(list().map(k => `${k.wall.yaw}/${Math.sign(k.u)}`)); let no = 0; return [0, 1, 3].flatMap(i => [-1, 1].map(s => ({ wall: p.walls[i], x: s * (COL[0] + COL[1]) / 2, y: 2.35, no: no++, s }))).filter(k => !has.has(`${k.wall.yaw}/${k.s}`)); };
     it.hang(list, empty);
   }
   function wall(land, drawings, { mine: own = false } = {}) {
@@ -258,15 +261,16 @@
   function near(x, z, yaw) {
     const it = drawn; if (!it || !it.places.length) return null; const f = forward(yaw || 0); let best = null, least = Infinity;
     for (const k of it.places) {
-      const w = k.wall, out = (w.x - x) * w.f.x + (w.z - z) * w.f.z, u = (x - w.x) * w.r.x + (z - w.z) * w.r.z, up = +(k.y > 2.3), off = Math.abs(u - k.u + (it.gallery ? ASIDE[up] : 0)); if (out < 0.1 || out > 2.8 || off > 0.95 || f.x * w.f.x + f.z * w.f.z < 0.5) continue;
+      const w = k.wall, out = (w.x - x) * w.f.x + (w.z - z) * w.f.z, u = (x - w.x) * w.r.x + (z - w.z) * w.r.z, up = +(k.y > 2.5), off = Math.abs(u - k.u + (it.gallery ? ASIDE[up] : 0)); if (out < 0.1 || out > 2.8 || off > 0.95 || f.x * w.f.x + f.z * w.f.z < 0.5) continue;
       const cost = off + Math.abs(out - (it.gallery ? OUT[up] : 1.15)) * 0.15; if (cost < least) { least = cost; best = k; }
     }
     return best ? { drawing: best.drawing, slot: best.slot || null, stand: standBefore(best) } : null;
   }
   function standOf(slot) { const it = drawn, q = slot ? P.placeOf(slot) : null; if (!it || !it.gallery || !q || q.room !== it.p.n) return null; const s = spotOf(q.k), w = it.p.walls[s.wall]; return standBefore({ wall: w, u: s.u, y: s.y }); }
+  const easelAt = t => { const S = A().size(drawn.p.level), q = { x: t.x - S.w / 2, z: t.z - S.d / 2 }; return { ...q, stand: before(q, t.yaw) }; };
   function easelNear(x, z) {
-    const it = drawn, L = it && !it.gallery && it.p.room.mine && it.p.land; if (!L) return null; const S = A().size(it.p.level); let best = null, far = 1.5;
-    L.state.things.forEach((t, index) => { if (!mine.includes(t.key) || t.wall) return; const q = { x: t.x - S.w / 2, z: t.z - S.d / 2 }, d = Math.hypot(q.x - x, q.z - z); if (d < far) { far = d; best = { index, ...q, stand: before(q, t.yaw) }; } }); return best;
+    const it = drawn, L = it && !it.gallery && it.p.room.mine && it.p.land; if (!L) return null; let best = null, far = 1.5;
+    L.state.things.forEach((t, index) => { if (!mine.includes(t.key) || t.wall) return; const q = easelAt(t), d = Math.hypot(q.x - x, q.z - z); if (d < far) { far = d; best = { index, ...q }; } }); return best;
   }
   // Before its front, looking at it. (A thing's front looks to +z, turned in quarters.)
   function before(q, turns) { const a = turns * Q; return { x: q.x + Math.sin(a) * 0.95, z: q.z + Math.cos(a) * 0.95, yaw: H.util.turnTo(a, 0) }; }
@@ -275,41 +279,46 @@
   const on1 = settings => !!(H.drawData && H.drawData.gallery && H.drawData.gallery(settings));
   const PLACE = P.HOUSE ? Object.freeze({ ...P.HOUSE, c: Math.cos(P.HOUSE.yaw), s: Math.sin(P.HOUSE.yaw) }) : null, hut = settings => (on1(settings) ? PLACE : null);
   const C = { wall: 0xfff6e4, shade: 0xf3dfc0, roof: 0xff9fa8, roof2: 0xffb9bb, edge: 0xfffaf0, wood: 0xd39a5c, pale: 0xeac08c, dark: 0xa8703f, mint: 0x8fd0b4, butter: 0xffd76a, sky: 0x9fd4ec, leaf: 0x8cc063, coral: 0xf58a6b, lilac: 0xc3abe0 };
+  const box = (k, x, y, z, w, h, d, color, o) => k.block(x, y, z, w, h, d, 0, color, o);
   const DRAWINGS = [                                                        // what hangs in its window and stands before the door: a child's sun, a flower, a cat, a boat
-    (k, x, y, z, s) => { k.add(new k.THREE.CircleGeometry(0.3 * s, 14), 0xffc43d, x, y, z); for (let i = 0; i < 8; i++) { const t = i * TAU / 8; k.box(x + Math.cos(t) * 0.42 * s, y + Math.sin(t) * 0.42 * s, z, 0.13 * s, 0.035 * s, 0.002, 0xff9b4a, { rz: t }); } },
-    (k, x, y, z, s) => { k.box(x, y - 0.2 * s, z, 0.04 * s, 0.5 * s, 0.002, C.leaf); for (let i = 0; i < 5; i++) { const t = i * TAU / 5 + 0.3; k.add(new k.THREE.CircleGeometry(0.13 * s, 10), 0xff8fb4, x + Math.cos(t) * 0.16 * s, y + 0.14 * s + Math.sin(t) * 0.16 * s, z + 0.001); } k.add(new k.THREE.CircleGeometry(0.1 * s, 10), 0xffd24d, x, y + 0.14 * s, z + 0.003); },
+    (k, x, y, z, s) => { k.add(new k.THREE.CircleGeometry(0.3 * s, 14), 0xffc43d, x, y, z); for (let i = 0; i < 8; i++) { const t = i * TAU / 8; box(k, x + Math.cos(t) * 0.42 * s, y + Math.sin(t) * 0.42 * s, z, 0.13 * s, 0.035 * s, 0.002, 0xff9b4a, { rz: t }); } },
+    (k, x, y, z, s) => { box(k, x, y - 0.2 * s, z, 0.04 * s, 0.5 * s, 0.002, C.leaf); for (let i = 0; i < 5; i++) { const t = i * TAU / 5 + 0.3; k.add(new k.THREE.CircleGeometry(0.13 * s, 10), 0xff8fb4, x + Math.cos(t) * 0.16 * s, y + 0.14 * s + Math.sin(t) * 0.16 * s, z + 0.001); } k.add(new k.THREE.CircleGeometry(0.1 * s, 10), 0xffd24d, x, y + 0.14 * s, z + 0.003); },
     (k, x, y, z, s) => { k.add(new k.THREE.CircleGeometry(0.3 * s, 16), 0xf0a860, x, y - 0.04 * s, z); for (const q of [-1, 1]) { k.add(new k.THREE.CircleGeometry(0.14 * s, 3), 0xf0a860, x + q * 0.2 * s, y + 0.22 * s, z, { rz: Q }); k.add(new k.THREE.CircleGeometry(0.035 * s, 8), 0x4a342a, x + q * 0.11 * s, y, z + 0.002); } },
-    (k, x, y, z, s) => { k.box(x, y - 0.28 * s, z, 0.8 * s, 0.24 * s, 0.002, 0x7cc4e6); k.box(x, y - 0.13 * s, z + 0.001, 0.44 * s, 0.1 * s, 0.002, 0xc9784a); k.add(new k.THREE.CircleGeometry(0.24 * s, 3), 0xfff6e4, x + 0.05 * s, y + 0.1 * s, z + 0.002, { rz: Q }); },
+    (k, x, y, z, s) => { box(k, x, y - 0.28 * s, z, 0.8 * s, 0.24 * s, 0.002, 0x7cc4e6); box(k, x, y - 0.13 * s, z + 0.001, 0.44 * s, 0.1 * s, 0.002, 0xc9784a); k.add(new k.THREE.CircleGeometry(0.24 * s, 3), 0xfff6e4, x + 0.05 * s, y + 0.1 * s, z + 0.002, { rz: Q }); },
   ];
   function build(k, T, glow) {
     const { w, d } = P.HOUSE, a = w / 2 - 0.12, b = d / 2 - 0.18, E = 1.32, F = b, door = { a: 0.44, h: 1.2 };
     k.block(0, 0.05, 0, w - 0.1, 0.1, d - 0.2, 0.03, 0xd8bd98);
     // Walls: the front with an arch one sees a bright room through.
     const s = new T.Shape(), spring = door.h - door.a; s.moveTo(-a, 0); s.lineTo(-door.a, 0); s.lineTo(-door.a, spring); s.absarc(0, spring, door.a, Math.PI, 0, true); s.lineTo(door.a, 0); s.lineTo(a, 0); s.lineTo(a, E); s.lineTo(-a, E); s.closePath(); k.add(new T.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false, curveSegments: 9 }), C.wall, 0, 0.1, F - 0.08);
-    k.box(0, 0.1 + E / 2, -b + 0.03, a * 2, E, 0.06, C.shade); for (const q of [-1, 1]) { k.box(q * (a - 0.03), 0.1 + E / 2, 0, 0.06, E, b * 2, C.wall); k.block(q * a, 0.1 + E / 2, F - 0.02, 0.1, E, 0.1, 0.02, C.pale); }
+    box(k, 0, 0.1 + E / 2, -b + 0.03, a * 2, E, 0.06, C.shade); for (const q of [-1, 1]) { box(k, q * (a - 0.03), 0.1 + E / 2, 0, 0.06, E, b * 2, C.wall); k.block(q * a, 0.1 + E / 2, F - 0.02, 0.1, E, 0.1, 0.02, C.pale); }
     // Inside: a light wall with three small drawings on it, a floor of boards, and nothing more; the glow is the light in there.
-    glow.box(0, 0.75, -b + 0.09, a * 2 - 0.14, 1.28, 0.02, 0xfff1cf); k.box(0, 0.115, 0, a * 2 - 0.1, 0.02, b * 2 - 0.1, 0xe6b878);
-    for (const [i, x, y] of [[0, -0.24, 0.84], [2, 0.24, 0.84]]) { k.box(x, y, -b + 0.115, 0.36, 0.36, 0.03, C.pale); k.box(x, y, -b + 0.132, 0.3, 0.3, 0.006, 0xfffdf7); DRAWINGS[i](k, x, y, -b + 0.139, 0.3); }
+    box(glow, 0, 0.75, -b + 0.09, a * 2 - 0.14, 1.28, 0.02, 0xfff1cf); box(k, 0, 0.115, 0, a * 2 - 0.1, 0.02, b * 2 - 0.1, 0xe6b878);
+    for (const [i, x, y] of [[0, -0.24, 0.84], [2, 0.24, 0.84]]) { box(k, x, y, -b + 0.115, 0.36, 0.36, 0.03, C.pale); box(k, x, y, -b + 0.132, 0.3, 0.3, 0.006, 0xfffdf7); DRAWINGS[i](k, x, y, -b + 0.139, 0.3); }
+    // A round window in each side and behind, and a vine with flowers climbing beside the one behind: nobody sees a bare wall.
+    const pane = (x, y, z, ry) => k.group(x, y, z, { ry }, g => { glow.group(x, y, z, { ry }, e => e.add(new T.CircleGeometry(0.2, 18), 0xffefc4, 0, 0, 0.026)); g.cyl(0, 0, 0.012, 0.245, 0.245, 0.024, C.mint, { rx: Q, seg: 18 }); g.add(new T.TorusGeometry(0.222, 0.026, 5, 20), C.mint, 0, 0, 0.02); for (const r of [0, Q]) box(g, 0, 0, 0.032, 0.4, 0.022, 0.014, C.mint, { rz: r }); });
+    pane(-a, 0.9, 0, -Q); pane(a, 0.9, 0, Q); pane(-0.42, 0.9, -b, Math.PI);
+    for (let i = 0; i < 16; i++) { const y = 0.16 + i * 0.075, x = 0.5 + Math.sin(i * 0.9) * 0.13 + i * 0.012; k.ball(x, y, -b - 0.02, 0.075, 0.05, 0.03, i % 3 ? C.leaf : 0xa6cc6c, { seg: 5, rz: i }); if (i % 3 === 1) k.ball(x + 0.04, y + 0.03, -b - 0.045, 0.04, 0.04, 0.025, [0xff8fb4, 0xffffff][i % 2], { seg: 5 }); }
     // The arch's rim, a mat, the step.
     const rim = new T.Shape(), r1 = door.a + 0.075; rim.moveTo(-r1, 0); rim.lineTo(-r1, spring); rim.absarc(0, spring, r1, Math.PI, 0, true); rim.lineTo(r1, 0); rim.lineTo(door.a, 0); rim.lineTo(door.a, spring); rim.absarc(0, spring, door.a, 0, Math.PI, false); rim.lineTo(-door.a, 0); rim.closePath(); k.add(new T.ExtrudeGeometry(rim, { depth: 0.05, bevelEnabled: false, curveSegments: 9 }), C.mint, 0, 0.1, F);
     k.block(0, 0.04, F + 0.2, 1.05, 0.08, 0.34, 0.025, 0xf0dcbb); k.cyl(0, 0.009, F + 0.62, 0.34, 0.36, 0.018, 0xf0dcbb, { seg: 12 }); k.cyl(0.05, 0.009, F + 1.05, 0.28, 0.3, 0.018, 0xe8d2ae, { seg: 12 });
     // A drawing on either side of the door, each under a small awning and with a flower box.
     for (const q of [-1, 1]) {
-      const x = q * (a + door.a) / 2 + q * 0.03, y = 0.86; k.block(x, y, F + 0.02, 0.5, 0.5, 0.05, 0.015, C.wood); k.box(x, y, F + 0.047, 0.42, 0.42, 0.006, 0xfffdf7); DRAWINGS[q < 0 ? 1 : 3](k, x, y, F + 0.053, 0.42);
-      k.box(x, y + 0.31, F + 0.08, 0.58, 0.025, 0.17, q < 0 ? C.butter : C.sky, { rx: 0.42 }); k.block(x, 0.43, F + 0.07, 0.46, 0.13, 0.14, 0.02, C.pale); for (let i = 0; i < 5; i++) { const fx = x + (i - 2) * 0.085; k.ball(fx, 0.515, F + 0.07, 0.06, 0.045, 0.05, C.leaf, { seg: 5 }); k.ball(fx, 0.56 + (i % 2) * 0.02, F + 0.1, 0.034, 0.034, 0.03, [0xff8fb4, 0xffffff, 0xffcf5a][(i + (q > 0)) % 3], { seg: 5 }); }
+      const x = q * (a + door.a) / 2 + q * 0.03, y = 0.86; k.block(x, y, F + 0.02, 0.5, 0.5, 0.05, 0.015, C.wood); box(k, x, y, F + 0.047, 0.42, 0.42, 0.006, 0xfffdf7); DRAWINGS[q < 0 ? 1 : 3](k, x, y, F + 0.053, 0.42);
+      box(k, x, y + 0.31, F + 0.08, 0.58, 0.025, 0.17, q < 0 ? C.butter : C.sky, { rx: 0.42 }); k.block(x, 0.43, F + 0.07, 0.46, 0.13, 0.14, 0.02, C.pale); for (let i = 0; i < 5; i++) { const fx = x + (i - 2) * 0.085; k.ball(fx, 0.515, F + 0.07, 0.06, 0.045, 0.05, C.leaf, { seg: 5 }); k.ball(fx, 0.56 + (i % 2) * 0.02, F + 0.1, 0.034, 0.034, 0.03, [0xff8fb4, 0xffffff, 0xffcf5a][(i + (q > 0)) % 3], { seg: 5 }); }
     }
     // The roof: two slopes of wavy tiles, a skylight in the front one as the hall has a glass roof.
     const top = 1.78, over = 0.13, half = b + over, long = a * 2 + over * 2, rise = top - E - 0.1, lean = Math.atan2(rise, half), full = Math.hypot(rise, half);
-    for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4; k.box(0, 0.1 + E + rise * (1 - t) + 0.035 - i * 0.003, q * half * t, long, 0.05, full / 4 + 0.03, i % 2 ? C.roof : C.roof2, { rx: q * (lean - 0.07) }); }
-    for (const q of [-1, 1]) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([q * a, 0.1 + E, -b, q * a, 0.1 + E, b, q * a, top - 0.02, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([q, 0, 0, q, 0, 0, q, 0, 0], 3)); g.setIndex(q > 0 ? [1, 0, 2] : [0, 1, 2]); k.add(g, C.shade, 0, 0, 0); }
+    for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4; box(k, 0, 0.1 + E + rise * (1 - t) + 0.035 - i * 0.003, q * half * t, long, 0.05, full / 4 + 0.03, i % 2 ? C.roof : C.roof2, { rx: q * (lean - 0.07) }); }
+    for (const q of [-1, 1]) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([q * a, 0.1 + E, -b, q * a, 0.1 + E, b, q * a, top - 0.02, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([q, 0, 0, q, 0, 0, q, 0, 0], 3)); g.setIndex(q > 0 ? [1, 0, 2] : [0, 1, 2]); k.add(g, C.wall, 0, 0, 0); }
     k.cyl(0, top + 0.03, 0, 0.045, 0.045, long + 0.04, C.edge, { rz: Q, seg: 8 });
     // The sign: a picture frame over the door (its words: below), and a pencil as tall as somebody's doll beside it.
-    k.block(0, SIGN.y, SIGN.z - 0.035, SIGN.w + 0.1, SIGN.h + 0.1, 0.05, 0.02, C.wood); k.box(0, SIGN.y, SIGN.z - 0.007, SIGN.w, SIGN.h, 0.008, 0xfffaf0); for (const q of [-1, 1]) k.bar([[q * 0.5, 1.4, F + 0.02], [q * 0.5, SIGN.y - 0.1, SIGN.z - 0.03]], 0.018, C.dark);
+    k.block(0, SIGN.y, SIGN.z - 0.035, SIGN.w + 0.1, SIGN.h + 0.1, 0.05, 0.02, C.wood); box(k, 0, SIGN.y, SIGN.z - 0.007, SIGN.w, SIGN.h, 0.008, 0xfffaf0); for (const q of [-1, 1]) k.bar([[q * 0.5, 1.4, F + 0.02], [q * 0.5, SIGN.y - 0.1, SIGN.z - 0.03]], 0.018, C.dark);
     k.group(a + 0.02, 0.1, F + 0.13, { rz: -0.05 }, g => { const n = { seg: 6 }; g.cyl(0, 0.13, 0, 0.06, 0.06, 0.16, 0xff9fb0, n); g.cyl(0, 0.235, 0, 0.064, 0.064, 0.05, 0xe8e2d6, n); g.cyl(0, 0.85, 0, 0.062, 0.062, 1.18, C.butter, n); g.cyl(0, 1.54, 0, 0.004, 0.062, 0.2, 0xf6dcae, n); g.cyl(0, 1.605, 0, 0.002, 0.023, 0.075, C.coral, n); });
     // A string of little flags in the colours of the crayons, from the sign to the corners.
     for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { const t = (i + 0.6) / 4.4, x = q * (0.56 + t * (a - 0.5)), y = 1.5 - Math.sin(t * Math.PI) * 0.05 - t * 0.03; k.add(new T.CircleGeometry(0.06, 3), [C.coral, C.butter, C.mint, C.lilac][(i + (q > 0 ? 2 : 0)) % 4], x, y - 0.03, F + 0.15, { rz: -Q }); }
     // An easel before it, for whoever wonders what it is.
-    k.group(-a - 0.02, 0, F + 0.3, { ry: 0.45 }, g => { for (const q of [-1, 1]) g.bar([[q * 0.17, 0, 0.1], [q * 0.04, 0.86, -0.03]], 0.014, C.pale); g.bar([[0, 0, -0.2], [0, 0.82, -0.04]], 0.013, C.dark); g.box(0, 0.3, 0.07, 0.36, 0.024, 0.06, C.wood); g.group(0, 0.5, 0.05, { rx: -0.16 }, e => { e.box(0, 0, 0, 0.38, 0.38, 0.02, 0xfffdf7); DRAWINGS[2](e, 0, 0, 0.012, 0.38); }); });
+    k.group(-a - 0.02, 0, F + 0.3, { ry: 0.45 }, g => { for (const q of [-1, 1]) g.bar([[q * 0.17, 0, 0.1], [q * 0.04, 0.86, -0.03]], 0.014, C.pale); g.bar([[0, 0, -0.2], [0, 0.82, -0.04]], 0.013, C.dark); box(g, 0, 0.3, 0.07, 0.36, 0.024, 0.06, C.wood); g.group(0, 0.5, 0.05, { rx: -0.16 }, e => { box(e, 0, 0, 0, 0.38, 0.38, 0.02, 0xfffdf7); DRAWINGS[2](e, 0, 0, 0.012, 0.38); }); });
   }
   const SIGN = { w: 1.24, h: 0.3, y: 1.66, z: P.HOUSE ? P.HOUSE.d / 2 - 0.18 + 0.19 : 0 };
   const HIDE = 'if (gone > 0. && vHigh > .11) { vec2 q = mod(gl_FragCoord.xy, 4.); float d = fract(q.x * .5 + q.y * .25 + floor(q.y * .5) * .375 + floor(q.x * .5) * .1875); if (d < gone) discard; }';
