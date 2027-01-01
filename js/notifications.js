@@ -173,7 +173,7 @@
     // The hall shows what has been given, on a card, as soon as it is open;
     // and a visitor is met there.
     if (row.type === 'present' || row.type === 'hall_visit') return `/${CURRENT_LANG}/hall`;
-    // To the village, while it is there.
+    // To where it is, while it is there.
     if (row.type === 'monster') return `/${CURRENT_LANG}/hall?monster`;
     // The card with the letters of invitation, from which one goes there.
     if (row.type === 'atelier_letter') return `/${CURRENT_LANG}/hall?letters`;
@@ -352,12 +352,12 @@
     return a;
   }
 
-  // The blot that eats colours has come to the village (monster_look, updates/0140). There
-  // is no actor. preview is 'village:when it is over', in seconds since 1970: after that
+  // The blot that eats colours has come to the village, or to the garden (monster_look, updates/0140 and 0147). There
+  // is no actor. preview is 'village:when it is over' or 'garden:when it is over', in seconds since 1970: after that
   // it says so. Looks like an announcement as well.
   function monsterEl(row) {
-    const m = /^\d+:(\d+)$/.exec(row.preview || ''), over = !m || m[1] * 1000 <= Date.now();
-    const a = announcementEl({ ...row, title: tr('notifMonster'), preview: tr(over ? 'notifMonsterOver' : 'notifMonsterHere') });
+    const m = /^(\d+|garden):(\d+)$/.exec(row.preview || ''), over = !m || m[2] * 1000 <= Date.now(), garden = !!m && (m[1] === 'garden' || m[1] === '0');
+    const a = announcementEl({ ...row, title: tr('notifMonster'), preview: tr((over ? 'notifMonsterOver' : 'notifMonsterHere') + (garden ? 'Garden' : '')) });
     const mark = a.querySelector('.notif-announce-mark'), sticker = document.createElement('span');
     mark.textContent = '';
     mark.classList.add('notif-cheer-mark');

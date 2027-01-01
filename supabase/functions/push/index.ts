@@ -124,12 +124,13 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: () => "새 회원",
       body: (a, p) => (p === "artist" ? `${a}님이 작가로 가입했어요` : `${a}님이 새로 가입했어요`),
     },
-    // To every member: the blot that eats colours has come to the village
-    // (monster_look). preview is 'village:when it is over', see lifeOf. The same
+    // To every member: the blot that eats colours has come to the village, or to
+    // the garden (monster_look). preview is 'village:when it is over' or
+    // 'garden:when it is over', see lifeOf and inGarden. The same
     // words in the bell: notifMonster… (js/i18n/{ko,en}.js).
     monster: {
       title: () => "먹보\u00a0얼룩",
-      body: () => "아뜰리에 마을에 나타났어요. 지금 오면 함께 물총으로 물리칠 수 있어요!",
+      body: (_a, p) => `${inGarden(p) ? "우리의 정원" : "아뜰리에 마을"}에 나타났어요. 지금 오면 함께 물총으로 물리칠 수 있어요!`,
     },
     // The day's first flower for a drawing of the recipient's (drawing_flower).
     // The ones after it are counted in the bell only, so no number here.
@@ -194,7 +195,7 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     },
     monster: {
       title: () => "The Greedy Blot",
-      body: () => "It has come to the atelier village. Come now and help drive it off with your squirter!",
+      body: (_a, p) => `It has come to ${inGarden(p) ? "our garden" : "the atelier village"}. Come now and help drive it off with your squirter!`,
     },
     drawing_flower: {
       title: () => "Flower for a drawing",
@@ -207,6 +208,11 @@ const TEXT: Record<string, Record<string, NotifText>> = {
   },
 };
 const ANON = { ko: "누군가", en: "Someone" };
+
+// The blot: 'garden:…' (updates/0147), not 'village:…'.
+function inGarden(preview: string) {
+  return /^(garden|0):/.test(preview);
+}
 
 // Cheers for an artist (art_cheer): people have taken the colours of their
 // pictures into the garden, or finished games made from them, so and so many
@@ -369,7 +375,7 @@ function messageFor(claim: Claim, lang: string) {
   const body = cheer ? cheer.body : text ? text.body(actor, claim.preview || "") : "";
   // A present is found in the hall, on the card that opens there; a visitor is
   // met there. So are letters of invitation, on a card of their own.
-  // …and the blot: ?monster leads to the village it is in.
+  // …and the blot: ?monster leads to where it is.
   // Drawings: the artist's own book of them, and the admins' list.
   const url = claim.type === "drawing_flower" ? `${SITE_URL}/${l}/hall?drawings`
     : claim.type === "drawing_report" ? `${SITE_URL}/${l}/admin#reports`
@@ -396,7 +402,7 @@ function messageFor(claim: Claim, lang: string) {
 const DAY = 60 * 60 * 24;
 function lifeOf(claim: Claim) {
   if (claim.type !== "monster") return DAY;
-  const until = Number(/^\d+:(\d+)$/.exec(claim.preview || "")?.[1] ?? 0);
+  const until = Number(/^(?:\d+|garden):(\d+)$/.exec(claim.preview || "")?.[1] ?? 0);
   const left = Math.floor(until - Date.now() / 1000);
   return left < 20 ? 0 : Math.min(left, 60 * 60);
 }
