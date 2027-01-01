@@ -1,4 +1,4 @@
-// Hall.shopData and Hall.basket — what the database knows of the two shops by the sea, and what I mean to buy (js/hall-shops-plan.js, "B";
+// Hall.shopData and Hall.basket — what the database knows of the two shops, and what I mean to buy (js/hall-shops-plan.js, "B";
 // 2026-12-31). No drawing. Needs supabase-client.js, common.js, auth.js, hall-core.js, hall-catalog.js, hall-atelier-catalog.js, hall-atelier-plan.js,
 // hall-data.js (who), hall-shops-plan.js. Database: supabase/updates/0136_shops.sql, its rules are written there. With ?mock on a local server
 // js/hall-mock.js answers (H.shopServer), and nothing is written anywhere.

@@ -1,4 +1,4 @@
-// Hall.shopsPlan — THE TWO SHOPS BY THE SEA (2026-12-31): one for small things, one for furniture, in the garden's first zone.
+// Hall.shopsPlan — THE TWO SHOPS (2026-12-31): one for small things by the sea, in the garden's first zone; one for furniture, since 2027-01-01 in the ateliers' village.
 // This file is the agreement: what there is, who makes what. It draws nothing. Needs hall-core.js.
 //
 // WHAT THE SITE OWNER WANTS   "우리의 정원의 바닷가 쪽 양쪽에 소품 상점과 가구 상점." At the shop of small things one buys and sells snacks, cat treats and what a doll wears
@@ -8,7 +8,10 @@
 // NEVER   · real money · running out, "only today", a clock, a price that changes from day to day · a queue, or waiting · a ranking, how much somebody has · a card that opens by itself ·
 //         a push · other people's purchases · grey, gradients, glass, colour emoji
 //
-// 1 THE PLACE   PLACES below: left and right of the way to the sea, inside of the two great trees, fronts toward the hall and a little toward the middle. In the zone 1 only.
+// 1 THE PLACE   SMALL THINGS: by the sea in the garden's zone 1, left of the way there, inside of the great tree (PLACES).
+//     FURNITURE: in every village the same (TOWN), on the green right where one comes in, for what it sells is for the houses there (the site owner's wish, 2027-01-01). It hides neither the sea
+//     nor a lot, and the blot's ways pass it by. While there is no village (gardenData.hasLots) it stands by the sea in the garden, on the right, where it was: PLACES has both.
+//     at(zone, town) says which stand in a zone; town: there are villages. gardenPlan.stalls(zone) is the same for this page. A place says itself by which way one gets there: way, round, from.
 //     What one sees on coming in stays free: the middle of the sea (x -6 … 6). Their ground is blocked for walking, for cats and for the people of the village alike, the same for everybody.
 //     A paved way leads from the round place by the sea to each front. No more than 4 draw calls and 9,000 triangles for each shop, all of it; js/hall-pace.js must not hide them.
 // 2 THE STALLS  small wooden houses like toys: a striped awning (coral and cream left, mint and cream right), a counter, a hanging sign with the name in the page's language, a brass bell. In the open front
@@ -34,10 +37,10 @@
 // WHO MAKES WHAT        h: js/hall-cat-plan.js, THE SCREENS. Every worker has i18n keys of their own prefix, on their own line in js/i18n/{ko,en}.js ("shops: X").
 //   (A) js/hall-shops.js   Hall.shops   [prefix shops]     going there and stepping up; wired into js/hall.js, js/hall-panels.js (menu), js/hall-join.js (the card 'shop'), css/hall-shops.css top part
 //         .on(settings) -> bool · .create(h) -> shops      enter(room) · leave() · update(dt, now) · tap(kind) · wants() · offer(left) -> 0 | 1 ("들어가기"; opens the screen of that shop) · keep(above) · isOpen · close() · busy · resume(kind)
-//         .go(kind)      from anywhere: into the garden's first zone and up to that shop, then its screen. Leaving a room that is being decorated saves it first. Set by create; does nothing before
+//         .go(kind, zone) from anywhere: to where that shop stands (the one where I am, else in the village I live in; zone: that very one) and up to it, then its screen. Leaving a room that is being decorated saves it first. Set by create; does nothing before
 //         .home(where)   'atelier' | 'yard': there, and decorating begins, for the button after buying
 //         the ground: js/hall-garden-plan.js, js/hall-garden-land.js (blocks, paths, rocks out of the way, cats and people of the village walk round), js/hall-world.js world.pick -> { kind: 'shop', shop: 'goods' | 'furniture' },
-//         js/hall-garden-map.js (both on the map, pressed: go there), js/hall-backdrop.js (photographs), the menu's two lines with the number in the basket
+//         js/hall-garden-map.js (on the map, pressed: go there), js/hall-backdrop.js (photographs), the menu's two lines with the number in the basket
 //   (B) js/hall-shops-data.js   Hall.shopData, Hall.basket; updates/0136_shops.sql, js/hall-mock.js, js/common.js, admin pages (options; the flow of fruits), js/guest.js KIND 'shop'   [prefix shopData]
 //         .has(settings) · load() -> Promise<State>, once a visit, never rejects · state: State | null · on(f)
 //             State { goods: Map<key, { buy: n | null, sell: n | null, tier }>, gifted: Map<key, n>, left: how many fruits sales may still bring at full price today, daily, after }       for guests too (gifted empty)
@@ -61,17 +64,22 @@
   const spot = (x, z, turn) => { const c = Math.cos(turn), s = Math.sin(turn), at = (u, d) => ({ x: x + c * u + s * d, z: z - s * u + c * d }); return { x, z, turn, c, s, at }; };
   // turn: as three.js turns things, 0 looks at the hall (+z). w, d: all of its ground. stand: where one stands to buy. A may move them by some centimetres.
   const W = 2.6, D = 1.7;
-  const place = (kind, x, z, turn, name) => { const q = spot(x, z, turn); return Object.freeze({ kind, zone: 1, ...q, w: W, d: D, stand: Object.freeze({ ...q.at(0, D / 2 + 0.55), yaw: turn }), name: Object.freeze(name) }); };
+  // way: the paved way to it, from one that is there already; round: the small round place before the counter; from: where one is put who comes from anywhere, for the last steps.
+  const place = (kind, x, z, turn, name, way, round, from) => { const q = spot(x, z, turn); return Object.freeze({ kind, ...q, w: W, d: D, stand: Object.freeze({ ...q.at(0, D / 2 + 0.55), yaw: turn }), name: Object.freeze(name), way: Object.freeze(way), round: Object.freeze(round), from: Object.freeze(from) }); };
+  const SHOP = [['소품 상점', 'Little Things'], ['가구 상점', 'Furniture']];
   const PLACES = Object.freeze([
-    place('goods', -8, -14.1, 0.32, ['소품 상점', 'Little Things']),
-    place('furniture', 8, -14.1, -0.32, ['가구 상점', 'Furniture']),
+    place('goods', -8, -14.1, 0.32, SHOP[0], [[0, -12], [-3.6, -12.72], [-7.5, -12.72]], { x: -7.5, z: -12.72, r: 1.12 }, { x: -4.56, z: -12.77 }),
+    place('furniture', 8, -14.1, -0.32, SHOP[1], [[0, -12], [3.6, -12.72], [7.5, -12.72]], { x: 7.5, z: -12.72, r: 1.12 }, { x: 4.56, z: -12.77 }),
   ]);
+  // (Measured: 0.8 m and more between it and the nearest street, lot, thing on the common ground, and way of the blot. The ground is V.site's; whatever is moved there is to be measured again.)
+  const TOWN = Object.freeze([place('furniture', 14.5, 1.85, 0.79, SHOP[1], [[16.85, 4.15], [16.2, 3.5], [15.56, 2.88]], { x: 15.56, z: 2.88, r: 1.12 }, { x: 17.7, z: 2.2 })]);
+  const at = (zone, town) => (zone > 100 ? (town ? TOWN : []) : zone === 1 ? (town ? PLACES.filter(p => p.kind !== 'furniture') : PLACES) : []);
   const on = s => !!s && s.shopsEnabled === true && s.gardenEnabled === true && s.gardenFruitEnabled === true && s.hallEnabled !== false;
   const today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);          // the day in Korea, as a number
   // Six things of the shop's own for the display, by the day. Only what stands well on a counter: E says what that is (small).
   function display(kind, day, from) { const r = H.util.rng(H.util.hash(`shop|${kind}|${day}`)), left = from.slice(), out = []; while (left.length && out.length < 6) out.push(left.splice(Math.floor(r() * left.length), 1)[0]); return out; }
   H.shopsPlan = Object.freeze({
-    PLACES, TALL: 2.15, BASKET: 30, DISPLAY: 6, KINDS: Object.freeze(['goods', 'furniture']),
+    PLACES, TOWN, at, TALL: 2.15, BASKET: 30, DISPLAY: 6, KINDS: Object.freeze(['goods', 'furniture']),
     place: kind => PLACES.find(p => p.kind === kind) || null, on, only: s => on(s) && s.shopsOnly === true, today, display,
     say: pair => (pair ? pair[window.CURRENT_LANG === 'ko' ? 0 : 1] : ''),
   });

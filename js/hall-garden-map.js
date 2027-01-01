@@ -9,7 +9,7 @@
 //        onGo(plant)   "take me there": the map is closed already
 //        onTour()      "one after the other": so it is then, too
 //        lotsOf(zone)  -> Promise of the lots of a village [{ lot, state, person }] (Hall.gardenData.zone), for its map
-//        onShop(kind)  one of the two shops by the sea has been pressed (js/hall-shops.js): the map is closed already
+//        onShop(kind, zone)  one of the shops has been pressed, in that zone (js/hall-shops.js): the map is closed already
 //        onBox()       the box of potted plants is to be opened (js/hall-garden-pots.js): the map is closed already. The button is there while
 //                      open() is told how many are in it: potted, a number
 //   map.open({ plants, zone, zones, villages, home, me, tour })      villages: how many there are, home { village, lot } or null: my lot
@@ -94,11 +94,7 @@
     const half = 7.7, front = Z + 0.1;      // the hall's white front with its three arches
     // The little workshop: its striped awning from above.
     const shop = plan.shop ? `<g transform="translate(${plan.shop.x} ${plan.shop.z}) rotate(${n2(-plan.shop.turn * 180 / Math.PI)})">${rect(-1.25, -0.9, 2.5, 1.8, 'rx=".3" fill="#fffdf7" stroke="#b98c5e" stroke-width=".17"')}<path d="M-.75 -.8V.8M0 -.8V.8M.75 -.8V.8" stroke="#ffb9a4" stroke-width=".36"/></g>` : '';
-    // The two shops by the sea, the same way, and the ways that lead to them: over the lawn, under all that stands on it.
-    const trade = plan.shops || [], ways = trade.length ? P.SEASIDE.PATHS.map(l => way(P.curve(l))) : [], lane = (color, wide, more) => `<g fill="none" stroke="${color}" stroke-width="${n2(wide)}" stroke-linecap="round">${ways.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${color}">${[...P.SEASIDE.ROUNDS, P.ROUNDS[1]].map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('')}</g>`;
-    const wares = trade.map(q => `<g transform="translate(${q.x} ${q.z}) rotate(${n2(-q.turn * 180 / Math.PI)})">${rect(-q.w / 2, -q.d / 2, q.w, q.d, 'rx=".3" fill="#fffdf7" stroke="#b98c5e" stroke-width=".17"')}<path d="M-.86 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}M0 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}M.86 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}" stroke="${q.kind === 'goods' ? '#ffa793' : '#93d9b9'}" stroke-width=".42"/></g>`).join('');
-    const seaside = trade.length ? lane('#e3c591', P.WIDE + 0.34, 0.17) + lane('#fbeacb', P.WIDE, 0) + `<g fill="none" stroke="#e8cfa8" stroke-width=".13" stroke-dasharray=".5 .42" stroke-linecap="round"><path d="${way(P.curve(P.PATHS[1]))}"/>${ways.map(d => `<path d="${d}"/>`).join('')}</g>` : '';
-    const things = seaside + shop + wares + plan.pots.map(k => (k.kind === 'house' ? HOUSE(k) : k.kind === 'xmas' ? TREE : k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
+    const things = market(plan.shops, P) + shop + plan.pots.map(k => (k.kind === 'house' ? HOUSE(k) : k.kind === 'xmas' ? TREE : k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
       : `<circle cx="${k.x}" cy="${k.z}" r="${n2(k.r + 0.06)}" fill="${k.kind === 'tub' ? '#a9c45a' : '#c2ab90'}" stroke="${k.kind === 'tub' ? '#8fab43' : '#a1876b'}" stroke-width=".13"/>`)).join('');
     const benches = plan.benches.map(b => { const wide = b.block.w + 0.1, deep = b.block.d + 0.25, along = wide > deep; return `<g transform="translate(${b.x} ${b.z})">${rect(-wide / 2 - (along ? 0 : 0.12), -deep / 2 - (along ? 0.12 : 0), wide + (along ? 0 : 0.24), deep + (along ? 0.24 : 0), 'rx=".24" fill="#d39a5f" stroke="#8a6040" stroke-width=".17"')}<path d="${along ? `M${n2(-wide / 2 + 0.3)} 0H${n2(wide / 2 - 0.3)}` : `M0 ${n2(-deep / 2 + 0.3)}V${n2(deep / 2 - 0.3)}`}" stroke="#f0c998" stroke-width=".17"/></g>`; }).join('');
     const pads = plan.pads.map(k => `<circle cx="${k.x}" cy="${k.z}" r="1.12" fill="#e4d9f6" stroke="#bfade1" stroke-width=".2"/>`).join('');
@@ -106,6 +102,13 @@
       + walls(gates, 7.9, P)
       + rect(-half, front, half * 2, 3.05, 'rx=".35" fill="#fffdf7" stroke="#e8cfa8" stroke-width=".2"') + `<g fill="#ffe3a3">${[-4.7, 0, 4.7].map(x => { const a = x ? 0.95 : 1.15; return `<path d="M${n2(x - a)} ${front + 0.1}V${front + 0.7}A${a} .85 0 0 0 ${n2(x + a)} ${front + 0.7}V${front + 0.1}Z"/>`; }).join('')}</g>`
       + things + (mine ? OAK(mine) : '') + (plan.lane ? SIGN(plan.lane.more) : '') + benches + pads;
+  }
+  // The shops of a zone: their awnings from above, and the ways that lead to them: over the lawn, under all that stands on it. site: whose paths and rounds these join.
+  function market(trade, site) {
+    if (!trade || !trade.length) return ''; const ways = trade.map(q => way(P.curve(q.way))), joins = site.ROUNDS.filter(r => trade.some(q => Math.hypot(q.way[0][0] - r.x, q.way[0][1] - r.z) < r.r)), next = site.PATHS.filter(l => l.some(k => joins.some(r => k[0] === r.x && k[1] === r.z)));
+    const lane = (color, wide, more) => `<g fill="none" stroke="${color}" stroke-width="${n2(wide)}" stroke-linecap="round">${ways.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${color}">${[...trade.map(q => q.round), ...joins].map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('')}</g>`;
+    const wares = trade.map(q => `<g transform="translate(${q.x} ${q.z}) rotate(${n2(-q.turn * 180 / Math.PI)})">${rect(-q.w / 2, -q.d / 2, q.w, q.d, 'rx=".3" fill="#fffdf7" stroke="#b98c5e" stroke-width=".17"')}<path d="M-.86 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}M0 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}M.86 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}" stroke="${q.kind === 'goods' ? '#ffa793' : '#93d9b9'}" stroke-width=".42"/></g>`).join('');
+    return lane('#e3c591', site.WIDE + 0.34, 0.17) + lane('#fbeacb', site.WIDE, 0) + `<g fill="none" stroke="#e8cfa8" stroke-width=".13" stroke-dasharray=".5 .42" stroke-linecap="round">${next.map(l => `<path d="${way(P.curve(l))}"/>`).join('')}${ways.map(d => `<path d="${d}"/>`).join('')}</g>` + wares;
   }
   // The sea with its waves, as wide as the window, the beach, the lawn.
   function shore({ x: x0, y: y0, w, h }, site) {
@@ -122,7 +125,7 @@
     return `<g fill="#b9a187" stroke="#94795f" stroke-width=".13">${stones}</g>` + gate(site.GATES.next, gates.next) + gate(site.GATES.back, gates.back);
   }
   // The village: its streets, and the ten lots as far as they are known already (lots may still be on its way: [] ). mine: my lot's number.
-  function hamlet(gates, box, lots, mine) {
+  function hamlet(gates, box, lots, mine, trade) {
     const S = V.site;
     if (!town) {
       const lines = S.PATHS.map(l => way(P.curve(l))), paths = (color, wide, more) => `<g fill="none" stroke="${color}" stroke-width="${n2(wide)}" stroke-linejoin="round" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${color}">${S.ROUNDS.map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('')}</g>`;
@@ -136,7 +139,7 @@
       return `${at}<path d="${fence}" fill="${state === 'mine' ? '#ffe9a8' : '#cfe6a0'}" stroke="#8a6040" stroke-width=".42" stroke-linejoin="round" stroke-linecap="round"/><path d="${fence}" fill="none" stroke="#fffaf0" stroke-width=".2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 -.2V${-V.HOUSE.d}" stroke="#fbeacb" stroke-width=".9"/></g>${HOUSE(q, state)}`;
     }).join('');
     const well = S.ROUNDS[0] ? `<circle cx="${S.ROUNDS[0].x}" cy="${S.ROUNDS[0].z}" r=".95" fill="#c2ab90" stroke="#a1876b" stroke-width=".16"/><circle cx="${S.ROUNDS[0].x}" cy="${S.ROUNDS[0].z}" r=".55" fill="#bfe3f0"/>` : '';
-    return shore(box, S) + town + walls(gates, 0, S) + well + yards;
+    return shore(box, S) + town + market(trade, S) + walls(gates, 0, S) + well + yards;
   }
   // The lane: my big tree with its little door, the neighbours' houses, the sign at the end. Each stands on its own spot, upright.
   // state: of a lot in the village; mine larger and in another colour, one that is shut dim.
@@ -215,7 +218,7 @@
       const home = v ? (lots(zone).find(l => l.state === 'mine') || (open.home && open.home.village === v ? open.home : { lot: 0 })).lot : 0, oak = zone === 1 && P.LANE && H.atelierRoom && (settings.atelierEnabled === true || H.mockAtelier) ? P.LANE.mine : null, word = n => (v || villageNo(n) ? titleOf(n) : tr('gardenMapZone', { n }));
       shown = v ? TOWN : GARDEN; const edge = site.W / 2 - 2.1, signs = [...(gates.next ? [[word(v ? (v > 1 ? zone - 1 : 1) : zone + 1), edge, site.GATES.next.z]] : []), ...(gates.back ? [[word(v ? zone + 1 : zone > 1 ? zone - 1 : V.zone(1)), -edge, site.GATES.back.z]] : [])];
       title.textContent = v ? tr('lotMap') : tr('gardenMap'); if (v) meet(zone);
-      const trade = (onShop && plan && plan.shops) || []; let laid = null;
+      const trade = (onShop && (v ? P.stalls && P.stalls(zone) : plan.shops)) || []; let laid = null;
       for (let k = 1; ; k *= 1.15) {
         scale = Math.min(vw / shown.across, vh / shown.down) * k; wide = Math.max(vw, Math.floor(shown.across * scale)); tall = Math.max(vh, Math.floor(shown.down * scale));
         if (k < 5 && all.length * GAP * GAP * 0.87 > wide * tall) continue;       // they cannot all find a place, however they move
@@ -226,7 +229,7 @@
       const box = { x: -wide / 2 / scale, y: shown.middle - tall / 2 / scale, w: wide / scale, h: tall / scale }, base = make('div', 'hallg-base'); base.setAttribute('aria-hidden', 'true');
       // Where a sticker had to move away: a stitched line to the place it is about.
       const ties = all.map((p, i) => { const q = px(spot(p)), a = laid.at[i], far = Math.hypot(a.x - q.x, a.y - q.y); return far > 10 ? { q, a } : null; }).filter(Boolean), tie = more => ties.map(({ q, a }) => `<path d="M${n2(q.x)} ${n2(q.y)}L${n2(a.x)} ${n2(a.y)}" ${more}/>`).join('');
-      base.innerHTML = `<svg viewBox="${[box.x, box.y, box.w, box.h].map(n2).join(' ')}" preserveAspectRatio="none">${v ? hamlet(gates, box, lots(zone), home) : ground(plan, gates, box, oak)}</svg>`;
+      base.innerHTML = `<svg viewBox="${[box.x, box.y, box.w, box.h].map(n2).join(' ')}" preserveAspectRatio="none">${v ? hamlet(gates, box, lots(zone), home, trade) : ground(plan, gates, box, oak)}</svg>`;
       heard.textContent = ''; if (v) names(base, home); else for (const k of plan.pads) put(base, icon(`g-${k.key}`), k, 'hallg-toy').style.fontSize = `${n2(Math.max(15, scale * 1.9))}px`;
       put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -site.D / 2 - 1.95 }, 'hallg-word sea'); if (!v) put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
       if (oak) put(base, make('span', '', tr('atelierMine')), { x: oak.x - 0.5, z: oak.z + 2.7 }, 'hallg-word');
@@ -239,9 +242,9 @@
         b.dataset.id = p.id; b.append(pic(p), icon(p.cat ? 'heart' : ripe(p) ? 'fruit' : grown(p) ? 'sparkle' : 'drop')); b.lastChild.classList.add('hallg-mark'); const q = laid.at[i]; b.style.left = `${n2(q.x - SIZE / 2)}px`; b.style.top = `${n2(q.y - SIZE / 2)}px`; me.before(b);
         return { p, ...q, b };
       });
-      // The two shops: a button each, and its name below it.
+      // The shops: a button each, and its name below it.
       for (const q of trade) {
-        const name = H.shopsPlan.say(q.name), b = button({ cls: `hallg-shop ${q.kind}`, label: tr('shopsMapGo', { name }) }, () => { pop(); close(); onShop(q.kind); }), at = px(q); b.append(icon(q.kind === 'goods' ? 'shop' : 'shop-mint')); b.style.left = `${n2(at.x - SHOP / 2)}px`; b.style.top = `${n2(at.y - SHOP / 2)}px`; me.before(b);
+        const name = H.shopsPlan.say(q.name), b = button({ cls: `hallg-shop ${q.kind}`, label: tr('shopsMapGo', { name }) }, () => { pop(); close(); onShop(q.kind, zone); }), at = px(q); b.append(icon(q.kind === 'goods' ? 'shop' : 'shop-mint')); b.style.left = `${n2(at.x - SHOP / 2)}px`; b.style.top = `${n2(at.y - SHOP / 2)}px`; me.before(b);
         put(base, make('span', '', name), { x: q.x, z: q.z + 26 / scale }, 'hallg-word');
       }
       if (trade.length) inSight(base); me.classList.toggle('on', zone === open.zone); where(open.me);

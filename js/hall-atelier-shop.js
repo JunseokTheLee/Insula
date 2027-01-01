@@ -550,7 +550,7 @@
     // While I decorate, and things are bought and sold at the shop only: where that is.
     function guide() {
       const card = make('div', 'hallas-one'), pic = make('div', 'furn-emblem'), words = make('div', 'hallas-say'), row = make('div', 'hallc-row hallas-row'), stay = button({ cls: 'h-btn', text: tr('furnGuideStay') }, () => closeSheet()), go = T.go && button({ cls: 'h-btn main', icon: 'walk', text: tr('furnGuideGo') }, () => { closeSheet(); setTimeout(T.go, 80); });
-      pic.append(window.atelierItemPic('armchair_butter', 104)); words.append(make('strong', 'hallas-called', tr('furnGuide')), make('p', 'h-text hallas-about', tr('furnGuideText'))); row.append(...[go, stay].filter(Boolean)); card.append(pic, words, row);
+      pic.append(window.atelierItemPic('armchair_butter', 104)); words.append(make('strong', 'hallas-called', tr('furnGuide')), make('p', 'h-text hallas-about', tr(H.gardenPlan && H.gardenPlan.stalls && H.gardenPlan.stalls(101).length ? 'furnGuideTown' : 'furnGuideText'))); row.append(...[go, stay].filter(Boolean)); card.append(pic, words, row);
       sheet.back = null; sheet.calm = performance.now() + CALM; sheet.tabs.hidden = true; sheet.el.dataset.step = 'one'; purse(); sheet.body.replaceChildren(card); sheet.body.scrollTop = 0; (go || stay).focus({ preventScroll: true });
     }
     // One of them, large: gone for good, so it is asked once more.

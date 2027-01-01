@@ -528,7 +528,7 @@
       if (ui || !H.gardenUi) return;
       bear();
       if (H.gardenMap) {
-        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onCat: h.life ? () => h.life().find() : null, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null, onBox: H.gardenPots ? openBox : null, onShop: kind => { if (H.shops) H.shops.go(kind); } });
+        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onCat: h.life ? () => h.life().find() : null, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null, onBox: H.gardenPots ? openBox : null, onShop: (kind, n) => { if (H.shops) H.shops.go(kind, n); } });
         map.onClose = () => h.uncover();
       }
       if (H.gardenPots) {

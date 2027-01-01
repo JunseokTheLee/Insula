@@ -17,7 +17,7 @@
 //                'garden'     plant something, or grow it: with the `colors` they have gathered, which stay theirs
 //                'atelier'    go into an atelier of my own
 //                'lot'        build a house in the ateliers' village
-//                'shop'       buy or sell at one of the two shops by the sea
+//                'shop'       buy or sell at one of the two shops
 //                'claim'      make friends with a cat of the garden
 //                'polaroid'   take a photo in the atelier I am visiting
 //                'album'      my photos (js/hall-photo-book.js)

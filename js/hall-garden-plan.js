@@ -263,12 +263,11 @@
   // The workshop, if it stands in that zone just now; otherwise null.
   const shop = (settings, zone) => (SHOP && zone === SHOP.zone && H.workshopPlan.on(settings) && H.workshopTent && H.workshopTent.build ? SHOP : null);
 
-  // THE TWO SHOPS BY THE SEA (js/hall-shops-plan.js, PLACES), in the first zone only. Paved ways lead to them from the round place by the
-  // sea, each with a small round place before the counter. None of it is in PATHS and ROUNDS, which are the garden without them: site(1) has
-  // it while they are open, at the end of its lists. openStalls(settings) says so once, before anybody asks for a ground (hall-garden-land.js, stalls).
-  const SEASIDE = Object.freeze({ PATHS: [[[0, -12], [-3.6, -12.72], [-7.5, -12.72]], [[0, -12], [3.6, -12.72], [7.5, -12.72]]], ROUNDS: [{ x: -7.5, z: -12.72, r: 1.12 }, { x: 7.5, z: -12.72, r: 1.12 }] });
-  let trading = false; const openStalls = settings => { trading = !!(H.shopsPlan && H.shopsPlan.on(settings) && H.shopStalls && H.shopStalls.build); return trading; };
-  const stalls = zone => (trading ? H.shopsPlan.PLACES.filter(q => q.zone === zone) : []);
+  // THE SHOPS (js/hall-shops-plan.js): one by the sea in the first zone, one in every village; without a village both by the sea. A paved way leads to each,
+  // with a small round place before the counter. None of it is in PATHS and ROUNDS, which are the ground without them: site(zone) has it while they are open,
+  // at the end of its lists. openStalls(settings, town) says so, before anybody asks for a ground (hall-garden-land.js, stalls); town: there are villages.
+  let trading = false, inTown = false; const openStalls = (settings, town = !!(H.gardenData && H.gardenData.hasLots && H.gardenData.hasLots(settings))) => { trading = !!(H.shopsPlan && H.shopsPlan.on(settings) && H.shopStalls && H.shopStalls.build); inTown = town; return trading; };
+  const stalls = zone => (trading ? H.shopsPlan.at(zone, inTown) : []);
 
   // What can come up on a plot of each size. 'flower' plots take small and large flowers; a visitor's very first plant
   // is always a small one. hues: the colours that call for it, in degrees; [] = many colours at once.
@@ -301,9 +300,12 @@
   const zoneOf = id => { const m = /^(garden|village)(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[2] || 1) + (m[1] === 'village' ? 100 : 0) : 0; };
   const isVillage = zone => zone > 100, roomId = n => { const name = isVillage(n) ? 'village' : 'garden', k = n % 100; return k > 1 ? `${name}-${k}` : name; };
   const plot = n => (n > 100 ? (H.village ? H.village.plot(n) : null) : PLOTS[n - 1] || null);
-  const OURS = Object.freeze({ village: false, hall: true, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS }), TRADING = Object.freeze({ ...OURS, PATHS: [...PATHS, ...SEASIDE.PATHS], ROUNDS: [...ROUNDS, ...SEASIDE.ROUNDS] });
-  // sold: with the two shops, or without; as it is on this page if nothing is said.
-  const site = (zone, sold = trading) => (isVillage(zone) && H.village ? H.village.site : sold && zone === 1 ? TRADING : OURS);
+  const OURS = Object.freeze({ village: false, hall: true, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS });
+  // sold: the shops that stand in it ([]: none), as it is on this page if nothing is said. The same object for the same ground.
+  const withShops = new Map(), site = (zone, sold = stalls(zone)) => {
+    const own = isVillage(zone) && H.village ? H.village.site : OURS; if (!sold.length) return own; const key = `${own.village ? 'town' : 'garden'} ${sold.map(q => q.kind)}`;
+    if (!withShops.has(key)) withShops.set(key, Object.freeze({ ...own, PATHS: [...own.PATHS, ...sold.map(q => q.way)], ROUNDS: [...own.ROUNDS, ...sold.map(q => q.round)] })); return withShops.get(key);
+  };
 
   // Whose rooms one gets into from here, and what shows them (THE WAY TO THE ARTISTS' ROOMS, above).
   // (While a new version arrives, an older hall-core.js may still be the one that answers: then the arches stay as they were.)
@@ -319,5 +321,5 @@
   }
 
   const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 }), LUSH = Object.freeze({ start: 2, cover: 20, full: 35 });      // TENDING, above
-  H.gardenPlan = Object.freeze({ POSIES, TENDED, LUSH, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, SEASIDE, openStalls, stalls, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, LUSH, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, openStalls, stalls, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
 })(window.Hall);
