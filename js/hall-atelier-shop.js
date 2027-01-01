@@ -527,7 +527,7 @@
     function closeSheet() {
       if (!sheet.open) return; const o = outside; outside = null; sheet.open = false; sheet.back = null; sheet.el.classList.remove('on'); endDialog(sheet.el); sheet.timer = setTimeout(() => { sheet.el.hidden = true; sheet.body.textContent = ''; if (o && o.market) o.market.bar.remove(); }, still() ? 0 : FADE); uncover(); fill(); tell(); if (o && o.onClose) o.onClose();
     }
-    function seeTab() { const b = sheet.tabs.querySelector('[aria-pressed="true"]'); if (b) sheet.tabs.scrollLeft = b.offsetLeft - (sheet.tabs.clientWidth - b.offsetWidth) / 2; }
+    function seeTab() { const b = sheet.tabs.querySelector('[aria-pressed="true"]'); if (!b) return; const r = sheet.tabs.getBoundingClientRect(), q = b.getBoundingClientRect(); sheet.tabs.scrollLeft += q.left - r.left - (r.width - q.width) / 2; }      // (the switch stands before them: offsetLeft would count it)
     // The things for a cat of one's own can be had once the walks with it are there (js/hall-cat-plan.js): until then the database does not know them.
     // So with those that have been made for the village's common ground.
     const later = key => (!!H.catPlan && H.catPlan.THINGS.includes(key) && !(H.catData && H.catData.walks(settings))) || (!!H.commons && H.commons.NEW.includes(key) && !(H.commonsData && H.commonsData.has(settings))) || (key === 'easel_mine' && !(H.drawData && H.drawData.on && H.drawData.on(settings)));
