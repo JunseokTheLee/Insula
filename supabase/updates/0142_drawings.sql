@@ -38,7 +38,7 @@
 -- WHAT THE FUNCTIONS ANSWER. All { ok, reason, … }, and all of them may be asked twice: nothing is done a second time.
 --   drawing_mine(have)               → { draft: { ink, at } | { at, same } | null, drawings, keep, show, showing, blocked, exhibited, now }     have: `at` of the draft the page has: its ink is not sent again
 --   drawing_ink(ids)                 → { inks: [{ id, ink }] }        guests, too. The first twelve ids
---   drawing_save(ink, base)          → { at }                         'changed', with draft: { ink, at }: there is another one than that from `base`, nothing is written · 'soon': not twice within two seconds
+--   drawing_save(ink, base)          → { at }                         'changed', with draft: { ink, at }: there is another one than that from `base`, nothing is written · 'soon': not twice within two seconds, also when it has been thrown away in between
 --   drawing_drop(base)               → { left }
 --   drawing_finish(ink, ticket, base) → { drawing, left }             'full' | 'empty' | 'big' | 'many' (40 in a day, of Korea). One ticket makes one drawing
 --      base: `at` of the draft in here that this one has come from, null: of none. ONLY THAT ONE IS EVER WRITTEN OVER OR DELETED; left: there is another one, from another device,
@@ -55,16 +55,21 @@
 --   a drawing   { id, by: { id, username, name_en }, at, hung: { wall, u, y, size } | null, slot }, and for its artist alone: hidden, stays (an admin has decided that), flowers
 -- Taking down, throwing away and putting the draft away work whatever the options say.
 --
--- REPORTS. The first one tells every admin, once for each drawing. drawHideAt (2) different members who have been here for three days (c_known in drawing_report) hide it at once; what
--- newer accounts report is on the admins' list all the same. An admin puts it back ('back': from then on
--- reports do not hide it any more, but it is on their list again when there are new ones) or keeps it hidden ('hide': it is taken down everywhere).
+-- REPORTS are about the picture: an artist's strokes, by their fingerprint (digest). Copies of it are one picture, and reported, hidden and decided about together. A report stays when the
+-- drawing is thrown away: the same strokes finished once more go on with what was said about them, and nobody can report them twice.
+-- The first one of a drawing tells every admin. drawHideAt (2) different members who have been here for three days (c_known in drawing_report) hide it at once; what
+-- newer accounts report is on the admins' list all the same. An admin puts it back ('back': from then on reports do not hide it any more, but it is on their list again when there are
+-- new ones) or keeps it hidden ('hide': it is taken down everywhere). Reports that have been decided about are `seen`: they count no more.
 -- One at a time, each in admin_audit_log; no function deletes somebody else's drawing, and none is to be made (CLAUDE.md, 13).
--- When one goes that has been reported and nobody has looked at yet, thrown away by its artist or with the whole account, that is written down there, too: who, and what it was
--- reported for (drawings_gone). Nobody is told who has reported something, admins neither. 20 reports in a day (of Korea), counted in drawing_days, where nothing that is thrown away is forgotten.
+-- When the last copy of one goes that has been reported and nobody has looked at yet, thrown away by its artist or with the whole account, that is written down there, too: who, and what
+-- it was reported for (drawings_gone). Nobody is told who has reported something, admins neither. 20 reports in a day (of Korea), counted in drawing_days.
 --
--- NOT BY THE BACK DOOR. What has been hidden is remembered by a fingerprint of its strokes (drawing_marks), also when it has been thrown away, until an admin puts it back: the same strokes
--- are not shown or hung again, and copies that were on show already are hidden and put back together with it. And while something of an artist is hidden and waits to be looked at, they
--- show and hang nothing new. (A drawing changed by one dot has another fingerprint: that is what reports are for.)
+-- NOT BY THE BACK DOOR. drawing_marks remembers what has been hidden, also when it has been thrown away, until an admin puts it back:
+--   the picture itself      is not shown or hung again, however long ago that was
+--   anything else of theirs is not newly shown or hung for three days from when reports have hidden it (drawing_held), whether it has been thrown away since or not, and not longer: two
+--                           members who report must not be able to keep an artist out. Putting it back ends that at once; an admin who keeps it hidden, or hides something nobody
+--                           has hidden yet, makes it neither longer nor shorter
+-- (A drawing changed by one dot has another fingerprint: that is what the three days and the reports are for.)
 --
 -- PLACES IN THE GALLERY. The lowest free number, given under one lock for everybody, so two at the same moment never get the same one; the unique index would refuse it
 -- besides. It is kept while the drawing is hidden, in case it is put back. 99 rooms of 24 at most.
@@ -72,7 +77,7 @@
 -- LOCKS   save, drop, finish and hang: the member's own line ('drawing', member). exhibit: the line of the gallery. Then the drawing's row. Whoever holds a row never waits for a line, but for flower, which
 -- changes no drawing. A report and a decision lock the row, and those of its copies, by number, before they count: two at the same moment are counted as two.
 --
--- NOTIFICATIONS   'drawing_report' to admins: preview is the number of the drawing. While there is one they have not read, it is changed and no other one is made. 'drawing_flower' to the artist: one in a day (of Korea), with the day's first flower; the others only change
+-- NOTIFICATIONS   'drawing_report' to admins: preview is the number of the drawing. One they have not read is changed while it is younger than an hour, and after that gives way to a new one, which is pushed again: one an hour at most. It goes when nothing waits any more. 'drawing_flower' to the artist: one in a day (of Korea), with the day's first flower; the others only change
 -- the number in it, preview, which the bell shows. Neither has an actor. What goes wrong with them is a warning in the log, and the rest is done all the same.
 --
 -- DEFINED AGAIN HERE: the list of notification types (0140); the two policies for the members' rooms in the hall (0093) and hall_open_may (0123), each with the gallery beside
@@ -131,33 +136,37 @@ create index if not exists drawing_flowers_user_idx on public.drawing_flowers (u
 alter table public.drawing_flowers enable row level security;
 revoke all on public.drawing_flowers from anon, authenticated;
 
+-- One of a member for a picture. seen: an admin has decided about it since.
 create table if not exists public.drawing_reports (
-  drawing_id  bigint not null references public.drawings(id) on delete cascade,
-  user_id     uuid not null references auth.users(id) on delete cascade,
-  why         text not null check (why in ('sexual', 'hate', 'violence', 'private', 'copied', 'other')),
-  at          timestamptz not null default now(),
-  primary key (drawing_id, user_id)
+  author_id  uuid not null references auth.users(id) on delete cascade,
+  digest     bytea not null,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  why        text not null check (why in ('sexual', 'hate', 'violence', 'private', 'copied', 'other')),
+  at         timestamptz not null default now(),
+  seen       boolean not null default false,
+  primary key (author_id, digest, user_id)
 );
-create index if not exists drawing_reports_user_idx on public.drawing_reports (user_id, at);
+create index if not exists drawing_reports_user_idx on public.drawing_reports (user_id);
 alter table public.drawing_reports enable row level security;
 revoke all on public.drawing_reports from anon, authenticated;
 
--- The pictures of an artist that are hidden, or were when they were thrown away.
+-- The pictures of an artist that are hidden, or were when they were thrown away. at: when reports have hidden it; null: an admin has, without that.
 create table if not exists public.drawing_marks (
   author_id  uuid not null references auth.users(id) on delete cascade,
   digest     bytea not null,
-  at         timestamptz not null default now(),
+  at         timestamptz,
   primary key (author_id, digest)
 );
 alter table public.drawing_marks enable row level security;
 revoke all on public.drawing_marks from anon, authenticated;
 
--- How many drawings somebody has finished in a day (of Korea), and how many they have reported: today's and yesterday's.
+-- How many drawings somebody has finished in a day (of Korea), how many they have reported, and when they saved a draft last: today's and yesterday's.
 create table if not exists public.drawing_days (
   user_id  uuid not null references auth.users(id) on delete cascade,
   day      date not null,
   made     integer not null default 0,
   reports  integer not null default 0,
+  saved    timestamptz,
   primary key (user_id, day)
 );
 alter table public.drawing_days enable row level security;
@@ -204,6 +213,8 @@ alter table public.notifications add constraint notifications_type_check
     'medal_changed', 'pixel_complete', 'flower', 'present', 'hall_visit', 'new_artwork',
     'new_member', 'atelier_letter', 'art_cheer', 'deploy', 'monster', 'drawing_report', 'drawing_flower'
   ));
+-- (There since supabase_push.sql; drawing_report writes it.)
+alter table public.notifications add column if not exists pushed_at timestamptz;
 
 -- ── 3. Small helpers, for the functions below only ──────────────────────
 -- As Hall.drawData.on(settings) and .gallery(settings) in js/hall-draw-data.js. A missing key is a no.
@@ -269,6 +280,27 @@ end;
 $fn$;
 revoke execute on function public.drawing_count(uuid, integer, integer) from public, anon, authenticated;
 
+-- A draft is about to be written, or false: the last one was less than two seconds ago. (Called in the member's own line.)
+create or replace function public.drawing_pace(p_user uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_today date := (now() at time zone 'Asia/Seoul')::date;
+begin
+  if exists (select 1 from public.drawing_days t where t.user_id = p_user and t.saved > clock_timestamp() - interval '2 seconds') then
+    return false;
+  end if;
+  insert into public.drawing_days as t (user_id, day, saved) values (p_user, v_today, clock_timestamp())
+  on conflict (user_id, day) do update set saved = excluded.saved;
+  delete from public.drawing_days t where t.user_id = p_user and t.day < v_today - 1;
+  return true;
+end;
+$fn$;
+revoke execute on function public.drawing_pace(uuid) from public, anon, authenticated;
+
 create or replace function public.drawing_barred(p_user uuid)
 returns boolean
 language sql
@@ -292,7 +324,7 @@ as $fn$
       or (d.hidden_at is null
           and exists (select 1 from public.profiles p where p.id = d.author_id and btrim(coalesce(p.username, '')) <> '' and not p.upload_blocked)
           and not public.hall_blocked(d.author_id, p_user)
-          and not exists (select 1 from public.drawing_reports r where r.drawing_id = d.id and r.user_id = p_user)
+          and not exists (select 1 from public.drawing_reports r where r.author_id = d.author_id and r.digest = d.digest and r.user_id = p_user)
           and ((d.slot is not null and public.drawing_gallery_on())
                or (d.hung is not null and public.atelier_may(d.author_id, p_user))));
 $fn$;
@@ -367,7 +399,7 @@ as $fn$
 $fn$;
 revoke execute on function public.drawing_ink_text(bytea) from public, anon, authenticated;
 
--- Something new of this artist's is to be shown or hung: not now, when the same has been hidden before, or while anything of theirs is hidden and waits for an admin.
+-- Something new of this artist's is to be shown or hung: not when the same is hidden or was, and not within three days of reports having hidden something of theirs.
 create or replace function public.drawing_held(d public.drawings)
 returns boolean
 language sql
@@ -375,11 +407,11 @@ stable
 security definer
 set search_path = public
 as $fn$
-  select public.drawing_marked(d) or exists (select 1 from public.drawings o where o.author_id = d.author_id and o.hidden_at is not null and o.judged is null);
+  select public.drawing_marked(d) or exists (select 1 from public.drawing_marks m where m.author_id = d.author_id and m.at > now() - interval '3 days');
 $fn$;
 revoke execute on function public.drawing_held(public.drawings) from public, anon, authenticated;
 
--- Reported, and nobody has looked at it since.
+-- Reported or hidden, and nobody has looked at it since.
 create or replace function public.drawing_waits(d public.drawings)
 returns boolean
 language sql
@@ -389,9 +421,32 @@ set search_path = public
 as $fn$
   select d.judged is distinct from 'hide'
      and ((d.hidden_at is not null and d.judged is null)
-          or exists (select 1 from public.drawing_reports r where r.drawing_id = d.id and r.at > coalesce(d.judged_at, '-infinity')));
+          or exists (select 1 from public.drawing_reports r where r.author_id = d.author_id and r.digest = d.digest and not r.seen));
 $fn$;
 revoke execute on function public.drawing_waits(public.drawings) from public, anon, authenticated;
+
+-- When nothing waits for an admin any more, what they have not read about it goes. p_but: the drawing that is being thrown away. Then the line stays in the bell as read, without a
+-- number, for an hour: reporting and throwing away in turns must not push again and again (drawing_report).
+create or replace function public.drawing_calm(p_but bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+begin
+  if exists (select 1 from public.drawings d where d.hidden_at is not null and d.judged is null and d.id is distinct from p_but)
+     or exists (select 1 from public.drawing_reports r join public.drawings d on d.author_id = r.author_id and d.digest = r.digest
+                 where not r.seen and d.judged is distinct from 'hide' and d.id is distinct from p_but) then
+    return;
+  end if;
+  if p_but is null then
+    delete from public.notifications n where n.type = 'drawing_report' and n.read_at is null;
+  else
+    update public.notifications n set read_at = now(), preview = null where n.type = 'drawing_report' and n.read_at is null;
+  end if;
+end;
+$fn$;
+revoke execute on function public.drawing_calm(bigint) from public, anon, authenticated;
 
 create or replace function public.drawing_room_count()
 returns integer
@@ -454,11 +509,14 @@ begin
   perform pg_advisory_xact_lock(hashtext('drawing'), hashtext(v_uid::text));
   select * into v_old from public.drawing_drafts f where f.user_id = v_uid;
   if v_old.user_id is null then
+    if not public.drawing_pace(v_uid) then
+      return jsonb_build_object('ok', false, 'reason', 'soon');
+    end if;
     insert into public.drawing_drafts as f (user_id, ink, at) values (v_uid, v_ink, clock_timestamp()) returning * into v_old;
   elsif v_old.ink <> v_ink then                             -- (the same: it has been asked twice)
     if v_old.at is distinct from p_base then
       return jsonb_build_object('ok', false, 'reason', 'changed', 'draft', jsonb_build_object('ink', public.drawing_ink_text(v_old.ink), 'at', v_old.at));
-    elsif v_old.at > clock_timestamp() - interval '2 seconds' then
+    elsif not public.drawing_pace(v_uid) then
       return jsonb_build_object('ok', false, 'reason', 'soon');
     end if;
     update public.drawing_drafts f set ink = v_ink, at = clock_timestamp() where f.user_id = v_uid returning * into v_old;
@@ -523,18 +581,18 @@ revoke execute on function public.drawing_finish(text, uuid, timestamptz) from p
 grant execute on function public.drawing_finish(text, uuid, timestamptz) to authenticated;
 
 -- What it was reported for: { why: how many }.
-create or replace function public.drawing_whys(p_id bigint)
+create or replace function public.drawing_whys(p_author uuid, p_digest bytea)
 returns jsonb
 language sql
 stable
 security definer
 set search_path = public
 as $fn$
-  select coalesce(jsonb_object_agg(w.why, w.n), '{}'::jsonb) from (select r.why, count(*) as n from public.drawing_reports r where r.drawing_id = p_id group by r.why) w;
+  select coalesce(jsonb_object_agg(w.why, w.n), '{}'::jsonb) from (select r.why, count(*) as n from public.drawing_reports r where r.author_id = p_author and r.digest = p_digest group by r.why) w;
 $fn$;
-revoke execute on function public.drawing_whys(bigint) from public, anon, authenticated;
+revoke execute on function public.drawing_whys(uuid, bytea) from public, anon, authenticated;
 
--- One that has been reported goes before anybody has looked at it: thrown away, or together with its artist's account. Whatever goes wrong in here, it may go.
+-- The last copy of one that has been reported goes before anybody has looked at it: thrown away, or together with its artist's account. Whatever goes wrong in here, it may go.
 -- (With the account: auth.users has no such row any more, and the log could not point to it. Nor may there be a profile.)
 create or replace function public.drawings_gone()
 returns trigger
@@ -544,10 +602,11 @@ set search_path = public
 as $fn$
 begin
   begin
-    if old.told_at is not null and public.drawing_waits(old) then
+    if (old.told_at is not null or old.hidden_at is not null) and public.drawing_waits(old) and not exists (select 1 from public.drawings d where d.author_id = old.author_id and d.digest = old.digest and d.id <> old.id) then
+      perform public.drawing_calm(old.id);
       insert into public.admin_audit_log (actor_id, actor_name, action, target_type, target_id, detail)
       values ((select u.id from auth.users u where u.id = old.author_id), coalesce((select p.username from public.profiles p where p.id = old.author_id), old.told_name),
-              'drawing_removed', 'drawing', old.id::text, jsonb_strip_nulls(jsonb_build_object('why', public.drawing_whys(old.id), 'hidden', old.hidden_at is not null,
+              'drawing_removed', 'drawing', old.id::text, jsonb_strip_nulls(jsonb_build_object('why', public.drawing_whys(old.author_id, old.digest), 'hidden', old.hidden_at is not null,
                 'left', case when not exists (select 1 from auth.users u where u.id = old.author_id) then true end)));
     end if;
   exception when others then
@@ -860,7 +919,7 @@ begin
       when p_why is null or p_why not in ('sexual', 'hate', 'violence', 'private', 'copied', 'other') then 'error'
       when v_row.id is null then 'gone'
       when v_row.author_id = v_uid then 'mine'
-      when exists (select 1 from public.drawing_reports r where r.drawing_id = p_id and r.user_id = v_uid) then 'already'
+      when exists (select 1 from public.drawing_reports r where r.author_id = v_row.author_id and r.digest = v_row.digest and r.user_id = v_uid) then 'already'
       when not public.drawing_seen(v_row, v_uid) then 'gone'
       when not public.drawing_count(v_uid, 0, 1) then 'many'
     end;
@@ -869,22 +928,27 @@ begin
     return jsonb_build_object('ok', false, 'reason', v_no);
   end if;
 
-  -- (clock_timestamp: one that has waited here for an admin's decision is later than it, and comes onto their list again.)
-  insert into public.drawing_reports (drawing_id, user_id, why, at) values (p_id, v_uid, p_why, clock_timestamp());
+  -- (One that has waited here for an admin's decision is not seen, and comes onto their list again.)
+  insert into public.drawing_reports (author_id, digest, user_id, why) values (v_row.author_id, v_row.digest, v_uid, p_why);
   v_hide := v_row.judged is null and v_row.hidden_at is null
     and (select count(*) from public.drawing_reports r join auth.users u on u.id = r.user_id
-          where r.drawing_id = p_id and u.created_at < now() - c_known) >= round(public.hall_number('drawHideAt', 2, 1, 20));
+          where r.author_id = v_row.author_id and r.digest = v_row.digest and not r.seen and u.created_at < now() - c_known) >= round(public.hall_number('drawHideAt', 2, 1, 20));
   if v_hide then
     update public.drawings d set hidden_at = coalesce(d.hidden_at, now()) where d.author_id = v_row.author_id and d.digest = v_row.digest and d.judged is null;
-    insert into public.drawing_marks (author_id, digest) values (v_row.author_id, v_row.digest) on conflict do nothing;
+    insert into public.drawing_marks (author_id, digest, at) values (v_row.author_id, v_row.digest, now()) on conflict do nothing;
   end if;
   if v_row.told_at is null then
-    update public.drawings d set told_at = now(), told_name = (select p.username from public.profiles p where p.id = d.author_id) where d.id = p_id;
+    update public.drawings d set told_at = now(), told_name = (select p.username from public.profiles p where p.id = d.author_id) where d.author_id = v_row.author_id and d.digest = v_row.digest and d.told_at is null;
     begin
-      update public.notifications n set preview = p_id::text, created_at = now()
+      -- (Its age stays what it was: however many more come, after an hour the next one is a new one. pushed_at: claim_push sends none that has it. It is
+      -- handed on from the one that was pushed, so that the hour ends.)
+      delete from public.notifications n where n.type = 'drawing_report' and (n.read_at is null or n.preview is null) and n.created_at < now() - interval '1 hour';
+      update public.notifications n set preview = p_id::text
        where n.type = 'drawing_report' and n.read_at is null and exists (select 1 from public.profiles p where p.id = n.recipient_id and p.is_admin);
-      insert into public.notifications (recipient_id, actor_id, type, preview)
-      select p.id, null, 'drawing_report', p_id::text from public.profiles p
+      insert into public.notifications (recipient_id, actor_id, type, preview, pushed_at)
+      select p.id, null, 'drawing_report', p_id::text, (select max(coalesce(n.pushed_at, n.created_at)) from public.notifications n
+                where n.recipient_id = p.id and n.type = 'drawing_report' and n.preview is null and coalesce(n.pushed_at, n.created_at) > now() - interval '1 hour')
+        from public.profiles p
        where p.is_admin and not exists (select 1 from public.notifications n where n.recipient_id = p.id and n.type = 'drawing_report' and n.read_at is null);
     exception when others then
       raise warning 'drawing_report(%): %', p_id, sqlerrm;
@@ -898,10 +962,9 @@ grant execute on function public.drawing_report(bigint, text) to authenticated;
 
 -- ── 8. For the admin page ───────────────────────────────────────────────
 -- admin_drawings(done, skip) → { ok, open, done, more, drawings: [{ id, by: { id, username, name_en, upload_blocked, hidden }, at, ink, reports, whys: { why: n }, last, slot, hung, hidden, judged, judged_at }] }
---   Six at a time. done false: those nobody has decided about yet, or that have been reported again since they were put back; the hidden ones first, then
+--   Six at a time, each picture once: the copy an admin has decided about or that can be seen stands for the others. done false: those nobody has decided about yet, or that have been reported again since they were put back; the hidden ones first, then
 --   those with the most reports. done true: the others, the last decision first. open, done: how many there are of each.
 --   Who has reported them is not in it. by.hidden: how many pictures of theirs are hidden, or were when they threw them away. skip -1: the two numbers alone.
---   Copies of the same picture that nobody has reported are in it once, and only if none of them has been.
 create or replace function public.admin_drawings(p_done boolean default false, p_skip integer default 0)
 returns jsonb
 language plpgsql
@@ -917,11 +980,12 @@ begin
   if not exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin) then
     raise exception 'admin only';
   end if;
-  with r as (select r.drawing_id, count(*) as n, max(r.at) as last from public.drawing_reports r group by r.drawing_id),
-       d as (select d.id, d.hidden_at, d.judged_at, coalesce(r.n, 0) as n, r.last, not (d.judged is distinct from 'hide' and ((d.hidden_at is not null and d.judged is null) or coalesce(r.last > coalesce(d.judged_at, '-infinity'), false))) as done
-             from (select d.*, row_number() over (partition by d.author_id, d.digest order by r.n desc nulls last, d.id) as c
-                     from public.drawings d left join r on r.drawing_id = d.id where r.drawing_id is not null or d.judged is not null or d.hidden_at is not null) d
-             left join r on r.drawing_id = d.id where r.drawing_id is not null or d.c = 1)
+  with r as (select r.author_id, r.digest, count(*) as n, max(r.at) as last, bool_or(not r.seen) as fresh from public.drawing_reports r group by r.author_id, r.digest),
+       c as (select d.id, d.author_id, d.digest, d.hidden_at, d.judged, d.judged_at, d.slot, d.hung, coalesce(r.n, 0) as n, r.last,
+                    d.judged is distinct from 'hide' and ((d.hidden_at is not null and d.judged is null) or coalesce(r.fresh, false)) as waits          -- drawing_waits
+             from public.drawings d left join r on r.author_id = d.author_id and r.digest = d.digest where r.author_id is not null or d.judged is not null or d.hidden_at is not null),
+       d as (select distinct on (c.author_id, c.digest) c.*, not c.waits as done from c
+              order by c.author_id, c.digest, c.waits desc, c.judged is not null desc, (c.slot is not null or c.hung is not null) desc, c.id)
   select count(*) filter (where not d.done), count(*) filter (where d.done),
          (select array_agg(t.id order by t.k) from (
             select e.id, row_number() over (order by case when p_done then e.judged_at end desc nulls last, e.hidden_at is not null desc, e.n desc, e.last desc nulls last, e.id) as k
@@ -932,8 +996,9 @@ begin
         'id', d.id, 'at', d.made_at, 'ink', public.drawing_ink_text(d.ink), 'slot', d.slot, 'hung', d.hung is not null, 'hidden', d.hidden_at is not null, 'judged', d.judged, 'judged_at', d.judged_at,
         'by', (select jsonb_build_object('id', p.id, 'username', p.username, 'name_en', p.name_en, 'upload_blocked', p.upload_blocked,
                  'hidden', (select count(*) from public.drawing_marks m where m.author_id = p.id)) from public.profiles p where p.id = d.author_id),
-        'reports', (select count(*) from public.drawing_reports r where r.drawing_id = d.id), 'last', (select max(r.at) from public.drawing_reports r where r.drawing_id = d.id),
-        'whys', public.drawing_whys(d.id)) order by i.k), '[]'::jsonb)
+        'reports', (select count(*) from public.drawing_reports r where r.author_id = d.author_id and r.digest = d.digest),
+        'last', (select max(r.at) from public.drawing_reports r where r.author_id = d.author_id and r.digest = d.digest),
+        'whys', public.drawing_whys(d.author_id, d.digest)) order by i.k), '[]'::jsonb)
     from unnest(v_ids[1:6]) with ordinality as i (id, k) join public.drawings d on d.id = i.id));
 end;
 $fn$;
@@ -964,7 +1029,8 @@ begin
   elsif v_row.judged is not distinct from v_to and not public.drawing_waits(v_row) then
     return jsonb_build_object('ok', true, 'reason', null, 'again', true);
   end if;
-  -- The picture, that is all copies of it. (clock_timestamp: later than every report that has been counted in this line.)
+  -- The picture, that is all copies of it, and all that has been said about it so far.
+  update public.drawing_reports r set seen = true where r.author_id = v_row.author_id and r.digest = v_row.digest and not r.seen;
   update public.drawings d
      set judged = v_to, judged_at = clock_timestamp(), hidden_at = case when p_hide then coalesce(d.hidden_at, now()) end,
          slot = case when not p_hide then d.slot end, hung = case when not p_hide then d.hung end
@@ -974,11 +1040,9 @@ begin
   else
     delete from public.drawing_marks m where m.author_id = v_row.author_id and m.digest = v_row.digest;
   end if;
-  if not exists (select 1 from public.drawings d where (d.told_at is not null or d.hidden_at is not null) and public.drawing_waits(d)) then
-    delete from public.notifications n where n.type = 'drawing_report' and n.read_at is null;
-  end if;
+  perform public.drawing_calm(null);
   perform public.admin_log_action('drawing_' || v_to, 'drawing', p_id::text, jsonb_build_object(
-    'name', (select p.username from public.profiles p where p.id = v_row.author_id), 'why', public.drawing_whys(p_id)));
+    'name', (select p.username from public.profiles p where p.id = v_row.author_id), 'why', public.drawing_whys(v_row.author_id, v_row.digest)));
   return jsonb_build_object('ok', true, 'reason', null, 'again', false);
 end;
 $fn$;
