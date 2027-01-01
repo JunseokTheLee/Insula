@@ -19,7 +19,7 @@
 // An appearance that is over when this is made: the phase says so from the start, and there is no event for it.
 "use strict";
 (function (H) {
-  const M = H.monsterPlan, P = H.waterPlan; if (!M || !P) return;
+  const M = H.monsterPlan, P = H.waterPlan; if (!M || !P) return; const SHORE = H.village.site.D / 2;
   const { TAU, clamp, turnTo, forward, heading, smooth } = H.util, { R, TALL, LEAP, INK, MINION } = M;
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), fly = d => P.FLY.base + P.FLY.per * d;
   const STEP = 1 / 30, NAP = 1;             // a frame is taken in steps no longer than this · longer than that I have been away: what was in between is left out
@@ -120,7 +120,7 @@
     function place(dt) {
       const q = at(upto(age));
       if (!q) {
-        const k = smooth(clamp(age / gather, 0, 1)), w = 1 - k; monster.x = M.SEA.x + Math.sin(age * 0.31) * 1.6 * w; monster.z = M.SEA.z + (-H.gardenPlan.D / 2 - 1.5 - M.SEA.z) * k; monster.y = -1.2 + 0.6 * k;
+        const k = smooth(clamp(age / gather, 0, 1)), w = 1 - k; monster.x = M.SEA.x + Math.sin(age * 0.31) * 1.6 * w; monster.z = M.SEA.z + (-SHORE - 1.5 - M.SEA.z) * k; monster.y = -1.2 + 0.6 * k;
         monster.yaw = Math.PI; monster.hop = null; monster.squash = 0.06 * Math.sin(age * 2); monster.mood = ended() ? 'gone' : 'coming'; high = 9; return;
       }
       const leg = legs[q.k], a = leg.from < 0 ? -0.6 : M.STOPS[leg.from][2], b = M.STOPS[leg.to][2]; monster.x = q.x; monster.y = q.y; monster.z = q.z; monster.hop = q.hop;
@@ -229,7 +229,7 @@
     function heard(id, shots) {
       if (typeof id !== 'string' || !id || id.length > 64 || id === 'me' || id === 'monster' || ids.has(id) || !Array.isArray(shots) || ended()) return false;
       let o = others.get(id); if (!o) { if (others.size >= 40) return false; others.set(id, o = { id, x: 0, z: 0, at: -99, may: KEEP + 2, seen: mono }); }
-      o.may = Math.min(KEEP + 2, o.may + (mono - o.seen) / P.GAP * 1.3); o.seen = mono; const good = [], W = H.gardenPlan.W / 2, D = H.gardenPlan.D / 2;
+      o.may = Math.min(KEEP + 2, o.may + (mono - o.seen) / P.GAP * 1.3); o.seen = mono; const good = [], W = H.village.site.W / 2, D = SHORE;
       for (let i = 0; i < Math.min(shots.length, KEEP) && o.may >= 1; i++) {
         const s = shots[i]; if (!Array.isArray(s)) continue; const x = num(s[0], -W, W), z = num(s[1], -D, D), tx = num(s[2], -W - 9, W + 9), ty = num(s[3], -1, 7), tz = num(s[4], -D - 9, D + 9), ago = num(s[5], 0, 6);
         if (x === null || z === null || tx === null || ty === null || tz === null || ago === null || typeof s[6] !== 'string' || !HEX.test(s[6]) || Math.hypot(tx - x, tz - z) > P.AIM.range + R + 3) continue;

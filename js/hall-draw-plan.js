@@ -130,10 +130,10 @@ window.Hall = window.Hall || {};
     HANG: 8, SIZES: Object.freeze([0.6, 0.9, 1.2]),                       // metres of a frame's side on an atelier's wall
     SLOTS: 24, WHYS: Object.freeze(['sexual', 'hate', 'violence', 'private', 'copied', 'other']),
     // The gallery's house in every village: the first one beside the gate to the garden, with its back to the stone wall, its front to the green. Outside the first view of whoever comes in (the sea stays
-    // as it is). Measured 2027-01-01 with ALL TEN LOTS AND ALL TWENTY COMMON PLACES TAKEN: plan().blocks of js/hall-garden-land.js knows nothing of the lots, and so this house once stood in that of lot 7.
-    // There is little room: 0.5 m to the fence of lot 7, 0.1 to the wall and to the poles of the gate; the ground behind every yard stays free. Never move or enlarge it without measuring against V.LOTS.
-    // stand: not straight before the door but toward the way to the gate: whoever comes out is put up to 0.7 m to any side of it (js/hall.js), and that must not be inside lot 7's fence.
-    HOUSE: Object.freeze({ x: 17.25, z: -4.5, yaw: -1.62, r: 1.15, w: 2, d: 1.15, tall: 2.02, stand: Object.freeze({ x: 15.75, z: -3.93, yaw: -1.62 + Math.PI }) }),
+    // as it is). Measured 2027-01-01 with ALL TEN LOTS AND ALL TWENTY COMMON PLACES TAKEN, and every yard as large as it may become (Hall.village.DEEP): plan().blocks of js/hall-garden-land.js knows nothing
+    // of the lots, and so this house once stood in that of lot 7. 0.9 m to the yard of lot 7, 0.5 to the wall, 0.7 to the way. Never move or enlarge it without measuring against V.LOTS.
+    // stand: whoever comes out is put up to 0.7 m to any side of it (js/hall.js), and that must not be inside a fence.
+    HOUSE: Object.freeze({ x: 18.25, z: -4.65, yaw: -1.1, r: 1.4, w: 2.3, d: 1.6, tall: 2.02, stand: Object.freeze({ x: 18.25 - Math.sin(1.1) * 1.7, z: -4.65 + Math.cos(1.1) * 1.7, yaw: -1.1 + Math.PI }) }),
     ROOM: /^gallery(?:-([1-9]\d?))?$/,
     galleryOf: id => { const m = /^gallery(?:-([1-9]\d?))?$/.exec(String(id)); return m ? +(m[1] || 1) : 0; },
     roomId: n => (n > 1 ? `gallery-${n}` : 'gallery'),

@@ -46,9 +46,10 @@
   const SIZE = 44, GAP = SIZE + 3;                        // px: a sticker, and from the middle of one to the next
   const SHOP = 44;                                        // px: the button of a shop by the sea
   const FAR = 96;                                         // px a sticker may stand from where its plant is
-  const ACROSS = P.W + 3.6, DOWN = P.D + 6.4, MIDDLE = 0.25;      // metres the map shows: a little sea above, the hall's front below
+  // Metres the map shows, and what is in its middle: a little sea above, below it the hall's front (in a village, which is larger than the garden, only the wall).
+  const SHOWN = (site, hall) => ({ across: site.W + 3.6, down: site.D + (hall ? 6.4 : 4.6), middle: hall ? 0.25 : -0.8 }), GARDEN = SHOWN(P, true);
   H.gardenMap = { create, spread };
-  const V = H.village && P.site ? H.village : null, villageNo = n => (V ? V.of(n) : 0), titleOf = n => (villageNo(n) ? (villageNo(n) > 1 ? tr('lotVillageN', { n: villageNo(n) }) : tr('lotVillage')) : n > 1 ? tr('hallGardenN', { n }) : tr('hallGarden'));
+  const V = H.village && P.site ? H.village : null, TOWN = V ? SHOWN(V.site, false) : GARDEN, villageNo = n => (V ? V.of(n) : 0), titleOf = n => (villageNo(n) ? (villageNo(n) > 1 ? tr('lotVillageN', { n: villageNo(n) }) : tr('lotVillage')) : n > 1 ? tr('hallGardenN', { n }) : tr('hallGarden'));
 
   const grown = p => p.stage >= p.max, sizeOf = p => P.plot(p.plot).size;
   const line = p => (grown(p) ? tr('gardenMapGrownLine') : p.max - p.stage === 1 ? tr('gardenLeftOne') : tr('gardenLeft', { n: p.max - p.stage }));
@@ -101,24 +102,24 @@
       : `<circle cx="${k.x}" cy="${k.z}" r="${n2(k.r + 0.06)}" fill="${k.kind === 'tub' ? '#a9c45a' : '#c2ab90'}" stroke="${k.kind === 'tub' ? '#8fab43' : '#a1876b'}" stroke-width=".13"/>`)).join('');
     const benches = plan.benches.map(b => { const wide = b.block.w + 0.1, deep = b.block.d + 0.25, along = wide > deep; return `<g transform="translate(${b.x} ${b.z})">${rect(-wide / 2 - (along ? 0 : 0.12), -deep / 2 - (along ? 0.12 : 0), wide + (along ? 0 : 0.24), deep + (along ? 0.24 : 0), 'rx=".24" fill="#d39a5f" stroke="#8a6040" stroke-width=".17"')}<path d="${along ? `M${n2(-wide / 2 + 0.3)} 0H${n2(wide / 2 - 0.3)}` : `M0 ${n2(-deep / 2 + 0.3)}V${n2(deep / 2 - 0.3)}`}" stroke="#f0c998" stroke-width=".17"/></g>`; }).join('');
     const pads = plan.pads.map(k => `<circle cx="${k.x}" cy="${k.z}" r="1.12" fill="#e4d9f6" stroke="#bfade1" stroke-width=".2"/>`).join('');
-    return shore(box) + land + `<path d="M0 ${Z}V${Z + 1}" stroke="#fbeacb" stroke-width="${P.WIDE}"/>`
-      + walls(gates, 7.9)
+    return shore(box, P) + land + `<path d="M0 ${Z}V${Z + 1}" stroke="#fbeacb" stroke-width="${P.WIDE}"/>`
+      + walls(gates, 7.9, P)
       + rect(-half, front, half * 2, 3.05, 'rx=".35" fill="#fffdf7" stroke="#e8cfa8" stroke-width=".2"') + `<g fill="#ffe3a3">${[-4.7, 0, 4.7].map(x => { const a = x ? 0.95 : 1.15; return `<path d="M${n2(x - a)} ${front + 0.1}V${front + 0.7}A${a} .85 0 0 0 ${n2(x + a)} ${front + 0.7}V${front + 0.1}Z"/>`; }).join('')}</g>`
       + things + (mine ? OAK(mine) : '') + (plan.lane ? SIGN(plan.lane.more) : '') + benches + pads;
   }
   // The sea with its waves, as wide as the window, the beach, the lawn.
-  function shore({ x: x0, y: y0, w, h }) {
-    const X = P.W / 2, Z = P.D / 2; let waves = ''; for (let y = -Z - 1.75, k = 0; y > y0; y -= 1.15, k++) for (let x = x0 - 1 + (k % 2) * 1.9; x < x0 + w; x += 3.8) waves += `M${n2(x)} ${n2(y)}q.45 -.5 .9 0t.9 0`;
-    return rect(x0, y0, w, h, 'fill="#cfe3a8"') + rect(x0, y0, w, -Z - 0.9 - y0, 'fill="#bfe3f0"') + `<path d="${waves}" fill="none" stroke="#fffdf7" stroke-width=".2" stroke-linecap="round"/>` + rect(x0, -Z - 1, w, 1.05, 'fill="#f8e8cc"') + rect(-X, -Z, P.W, P.D, 'rx=".6" fill="#dcebbb"');
+  function shore({ x: x0, y: y0, w, h }, site) {
+    const X = site.W / 2, Z = site.D / 2; let waves = ''; for (let y = -Z - 1.75, k = 0; y > y0; y -= 1.15, k++) for (let x = x0 - 1 + (k % 2) * 1.9; x < x0 + w; x += 3.8) waves += `M${n2(x)} ${n2(y)}q.45 -.5 .9 0t.9 0`;
+    return rect(x0, y0, w, h, 'fill="#cfe3a8"') + rect(x0, y0, w, -Z - 0.9 - y0, 'fill="#bfe3f0"') + `<path d="${waves}" fill="none" stroke="#fffdf7" stroke-width=".2" stroke-linecap="round"/>` + rect(x0, -Z - 1, w, 1.05, 'fill="#f8e8cc"') + rect(-X, -Z, site.W, site.D, 'rx=".6" fill="#dcebbb"');
   }
   // The wall round it, with its gaps. hall: how far from the middle it begins on the near side, where the hall stands; 0 in the village.
-  function walls(gates, hall) {
-    const X = P.W / 2, Z = P.D / 2; let stones = ''; const stone = (x, z, i) => { stones += `<circle cx="${n2(x)}" cy="${n2(z)}" r="${i % 3 ? 0.36 : 0.44}"/>`; };
+  function walls(gates, hall, site) {
+    const X = site.W / 2, Z = site.D / 2; let stones = ''; const stone = (x, z, i) => { stones += `<circle cx="${n2(x)}" cy="${n2(z)}" r="${i % 3 ? 0.36 : 0.44}"/>`; };
     for (let x = -X, i = 0; x <= X + 0.01; x += 0.75, i++) { stone(x, -Z, i); if (Math.abs(x) >= hall) stone(x, Z, i); }
-    for (let z = -Z + 0.75, i = 0; z < Z; z += 0.75, i++) for (const [side, g] of [[-1, P.GATES.back], [1, P.GATES.next]]) if (Math.abs(z - g.z) > 1.35) stone(side * X, z, i);
+    for (let z = -Z + 0.75, i = 0; z < Z; z += 0.75, i++) for (const [side, g] of [[-1, site.GATES.back], [1, site.GATES.next]]) if (Math.abs(z - g.z) > 1.35) stone(side * X, z, i);
     // A gate that leads on is an arch of flowers, one that does not yet a low white one.
     const gate = (g, open) => { const x = g.x, a = g.z - 1.2, b = g.z + 1.2; return open ? `<path d="M${x} ${a}V${b}" stroke="#f0b0ac" stroke-width="1.05"/><path d="M${x} ${a}V${b}" stroke="#ffd6d3" stroke-width=".68"/>${[a, g.z, b].map(z => `<circle cx="${x}" cy="${n2(z)}" r=".34" fill="#fffdf7"/>`).join('')}` : `<path d="M${x} ${a}V${b}" stroke="#d9bd92" stroke-width=".72"/><path d="M${x} ${a}V${b}" stroke="#fffdf7" stroke-width=".42"/>`; };
-    return `<g fill="#b9a187" stroke="#94795f" stroke-width=".13">${stones}</g>` + gate(P.GATES.next, gates.next) + gate(P.GATES.back, gates.back);
+    return `<g fill="#b9a187" stroke="#94795f" stroke-width=".13">${stones}</g>` + gate(site.GATES.next, gates.next) + gate(site.GATES.back, gates.back);
   }
   // The village: its streets, and the ten lots as far as they are known already (lots may still be on its way: [] ). mine: my lot's number.
   function hamlet(gates, box, lots, mine) {
@@ -127,14 +128,15 @@
       const lines = S.PATHS.map(l => way(P.curve(l))), paths = (color, wide, more) => `<g fill="none" stroke="${color}" stroke-width="${n2(wide)}" stroke-linejoin="round" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${color}">${S.ROUNDS.map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('')}</g>`;
       town = paths('#e3c591', S.WIDE + 0.34, 0.17) + paths('#fbeacb', S.WIDE, 0) + `<g fill="none" stroke="#e8cfa8" stroke-width=".13" stroke-dasharray=".5 .42" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g>`;
     }
-    const w = V.YARD.w / 2, d = V.YARD.d, g = V.YARD.gap / 2, fence = `M${-g} 0H${-w}V${-d}H${w}V0H${g}`;
+    const w = V.YARD.w / 2, g = V.YARD.gap / 2;
     const yards = V.LOTS.map(l => {
-      const state = l.n === mine ? 'mine' : (lots.find(k => k.lot === l.n) || {}).state || '', c = Math.cos(l.yaw), s = Math.sin(l.yaw), q = V.home(l), at = `<g transform="matrix(${[c, -s, s, c, l.x, l.z].map(v => +v.toFixed(4)).join(' ')})">`;
+      const known = lots.find(k => k.lot === l.n) || {}, d = V.deep ? V.deep(known.yard ? known.yard.size : 0) : V.YARD.d, fence = `M${-g} 0H${-w}V${-d}H${w}V0H${g}`;      // (as far back as it has grown)
+      const state = l.n === mine ? 'mine' : known.state || '', c = Math.cos(l.yaw), s = Math.sin(l.yaw), q = V.home(l), at = `<g transform="matrix(${[c, -s, s, c, l.x, l.z].map(v => +v.toFixed(4)).join(' ')})">`;
       if (state === 'free') { const m = V.at(l, 0, 2.3); return `${at}<rect x="${-w}" y="${-d}" width="${2 * w}" height="${d}" rx=".5" fill="#e6f1cc" stroke="#8fab43" stroke-width=".2" stroke-dasharray=".6 .5" stroke-linecap="round"/></g><g transform="translate(${n2(m.x)} ${n2(m.z)})" fill="#8fbf4c" stroke="#5f8a35" stroke-width=".13" stroke-linejoin="round"><path fill="none" stroke-width=".22" d="M0 .9V-.1"/><path d="M0 0C-1 .05 -1.3 -.5 -1.3 -1 -.5 -1.1 0 -.7 0 0ZM0 0C1 .05 1.3 -.5 1.3 -1 .5 -1.1 0 -.7 0 0Z"/></g>`; }
       return `${at}<path d="${fence}" fill="${state === 'mine' ? '#ffe9a8' : '#cfe6a0'}" stroke="#8a6040" stroke-width=".42" stroke-linejoin="round" stroke-linecap="round"/><path d="${fence}" fill="none" stroke="#fffaf0" stroke-width=".2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 -.2V${-V.HOUSE.d}" stroke="#fbeacb" stroke-width=".9"/></g>${HOUSE(q, state)}`;
     }).join('');
     const well = S.ROUNDS[0] ? `<circle cx="${S.ROUNDS[0].x}" cy="${S.ROUNDS[0].z}" r=".95" fill="#c2ab90" stroke="#a1876b" stroke-width=".16"/><circle cx="${S.ROUNDS[0].x}" cy="${S.ROUNDS[0].z}" r=".55" fill="#bfe3f0"/>` : '';
-    return shore(box) + town + walls(gates, 0) + well + yards;
+    return shore(box, S) + town + walls(gates, 0, S) + well + yards;
   }
   // The lane: my big tree with its little door, the neighbours' houses, the sign at the end. Each stands on its own spot, upright.
   // state: of a lot in the village; mine larger and in another colour, one that is shut dim.
@@ -192,7 +194,7 @@
     let open = null, zone = 1, picked = null, hideTimer = 0, scale = 1, wide = 0, tall = 0, spots = [];      // spots: what is on the map now, { p, x, y, b }
     const me = make('span', 'hallg-me'), nose = make('i'); me.setAttribute('aria-hidden', 'true'); me.append(nose, svg('0 0 50 50', FACE));
     const map = { open: show, close, me: where, get isOpen() { return !!open; }, onClose: null };
-    const px = q => ({ x: wide / 2 + q.x * scale, y: tall / 2 + (q.z - MIDDLE) * scale }), here = n => open.plants.filter(p => p.zone === n);
+    let shown = GARDEN; const px = q => ({ x: wide / 2 + q.x * scale, y: tall / 2 + (q.z - shown.middle) * scale }), here = n => open.plants.filter(p => p.zone === n);
     // The cat I am making friends with (js/hall-cat-life.js) is among the stickers, where it is just now. onCat: to it.
     const friends = n => (onCat && H.catBody && H.catBody.picture ? open.cats || [] : []).filter(c => c.zone === n).map(c => ({ id: `cat-${c.kind}`, cat: c.kind, zone: n, x: c.x, z: c.z })), spot = p => (p.cat ? p : P.plot(p.plot));
     const called = p => (p.cat ? H.catPlan.say(H.catPlan.kind(p.cat)) : words.title(p)), what2 = p => (p.cat ? tr('catLifeOnMap') : about(p)), pic = p => (p.cat ? H.catBody.picture(p.cat, 96) : sticker(p));
@@ -209,24 +211,24 @@
       const held = field.contains(document.activeElement) ? document.activeElement.dataset.id : null;
       if (harvest) { harvest.hidden = zone !== open.zone || !here(zone).some(ripe); el.classList.toggle('ripe', !harvest.hidden); }
       root.style.setProperty('--tall', `${root.clientHeight}px`); const vw = view.clientWidth, vh = view.clientHeight; if (!vw || !vh) return;
-      const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), all = [...mine, ...friends(zone)], v = villageNo(zone), gates = v ? { next: true, back: v < open.villages } : { next: zone < open.zones, back: zone > 1 || open.villages > 0 }, plan = v ? null : H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
+      const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), all = [...mine, ...friends(zone)], v = villageNo(zone), site = v ? V.site : P, gates = v ? { next: true, back: v < open.villages } : { next: zone < open.zones, back: zone > 1 || open.villages > 0 }, plan = v ? null : H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
       const home = v ? (lots(zone).find(l => l.state === 'mine') || (open.home && open.home.village === v ? open.home : { lot: 0 })).lot : 0, oak = zone === 1 && P.LANE && H.atelierRoom && (settings.atelierEnabled === true || H.mockAtelier) ? P.LANE.mine : null, word = n => (v || villageNo(n) ? titleOf(n) : tr('gardenMapZone', { n }));
-      const signs = [...(gates.next ? [[word(v ? (v > 1 ? zone - 1 : 1) : zone + 1), 15.9, P.GATES.next.z]] : []), ...(gates.back ? [[word(v ? zone + 1 : zone > 1 ? zone - 1 : V.zone(1)), -15.9, P.GATES.back.z]] : [])];
+      shown = v ? TOWN : GARDEN; const edge = site.W / 2 - 2.1, signs = [...(gates.next ? [[word(v ? (v > 1 ? zone - 1 : 1) : zone + 1), edge, site.GATES.next.z]] : []), ...(gates.back ? [[word(v ? zone + 1 : zone > 1 ? zone - 1 : V.zone(1)), -edge, site.GATES.back.z]] : [])];
       title.textContent = v ? tr('lotMap') : tr('gardenMap'); if (v) meet(zone);
       const trade = (onShop && plan && plan.shops) || []; let laid = null;
       for (let k = 1; ; k *= 1.15) {
-        scale = Math.min(vw / ACROSS, vh / DOWN) * k; wide = Math.max(vw, Math.floor(ACROSS * scale)); tall = Math.max(vh, Math.floor(DOWN * scale));
+        scale = Math.min(vw / shown.across, vh / shown.down) * k; wide = Math.max(vw, Math.floor(shown.across * scale)); tall = Math.max(vh, Math.floor(shown.down * scale));
         if (k < 5 && all.length * GAP * GAP * 0.87 > wide * tall) continue;       // they cannot all find a place, however they move
         const still = signs.map(([, x, z]) => ({ ...px({ x, z }), r: 17 })); if (zone === open.zone) still.push({ ...px(open.me), r: 17 }); for (const q of trade) { const at = px(q); still.push({ ...at, r: SHOP / 2 }, ...[-20, 0, 20].map(x => ({ x: at.x + x, y: at.y + 28, r: 9 }))); }       // (with its name)
         laid = spread([...(v && home ? before(mine.length, home) : mine.map(p => px(spot(p)))), ...friends(zone).map(px)], still, wide, tall); if (laid.fits || k > 5) break;
       }
       field.style.width = `${wide}px`; field.style.height = `${tall}px`; view.classList.toggle('larger', wide > vw || tall > vh);
-      const box = { x: -wide / 2 / scale, y: MIDDLE - tall / 2 / scale, w: wide / scale, h: tall / scale }, base = make('div', 'hallg-base'); base.setAttribute('aria-hidden', 'true');
+      const box = { x: -wide / 2 / scale, y: shown.middle - tall / 2 / scale, w: wide / scale, h: tall / scale }, base = make('div', 'hallg-base'); base.setAttribute('aria-hidden', 'true');
       // Where a sticker had to move away: a stitched line to the place it is about.
       const ties = all.map((p, i) => { const q = px(spot(p)), a = laid.at[i], far = Math.hypot(a.x - q.x, a.y - q.y); return far > 10 ? { q, a } : null; }).filter(Boolean), tie = more => ties.map(({ q, a }) => `<path d="M${n2(q.x)} ${n2(q.y)}L${n2(a.x)} ${n2(a.y)}" ${more}/>`).join('');
       base.innerHTML = `<svg viewBox="${[box.x, box.y, box.w, box.h].map(n2).join(' ')}" preserveAspectRatio="none">${v ? hamlet(gates, box, lots(zone), home) : ground(plan, gates, box, oak)}</svg>`;
       heard.textContent = ''; if (v) names(base, home); else for (const k of plan.pads) put(base, icon(`g-${k.key}`), k, 'hallg-toy').style.fontSize = `${n2(Math.max(15, scale * 1.9))}px`;
-      put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -P.D / 2 - 1.95 }, 'hallg-word sea'); if (!v) put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
+      put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -site.D / 2 - 1.95 }, 'hallg-word sea'); if (!v) put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
       if (oak) put(base, make('span', '', tr('atelierMine')), { x: oak.x - 0.5, z: oak.z + 2.7 }, 'hallg-word');
       // (Below my marker, where I have just come in at one.)
       for (const [text, x, z] of signs) put(base, make('span', '', text), { x, z: zone === open.zone && Math.abs(open.me.x - x) < 8 && Math.abs(open.me.z - z) * scale < 32 ? open.me.z + 33 / scale : z }, 'hallg-word gate');

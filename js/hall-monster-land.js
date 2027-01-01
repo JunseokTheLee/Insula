@@ -49,7 +49,7 @@
 
   // ==================== grey ====================
   // The chart: how grey each spot is, a point every 70 cm. Round the village it ends: the hills beyond the walls keep their colours.
-  const CHART = { w: 64, h: 60, x: G.W / 2 + 5, z: G.D / 2 + 5 }, SOFT = 1.9;
+  const W = V.site.W, D = V.site.D, CHART = { w: 72, h: 68, x: W / 2 + 5, z: D / 2 + 5 }, SOFT = 1.9;
   const spot = (i, j) => [((i + 0.5) / CHART.w * 2 - 1) * CHART.x, ((j + 0.5) / CHART.h * 2 - 1) * CHART.z];
   // To which stains a spot belongs: the nearest three, softly. Worked out once.
   let near = null;
@@ -59,7 +59,7 @@
       const [x, z] = spot(i, j), all = P.STAINS.map((s, k) => [Math.hypot(s.x - x, s.z - z), k]).sort((a, b) => a[0] - b[0]).slice(0, 3); let sum = 0;
       all.forEach(([d, k], q) => { const w = Math.exp((all[0][0] ** 2 - d * d) / 5); who[t * 3 + q] = k; far[t * 3 + q] = d; much[t * 3 + q] = w; sum += w; });
       for (let q = 0; q < 3; q++) { much[t * 3 + q] /= sum; if (much[t * 3 + q] > 0.02) reach[who[t * 3 + q]] = Math.max(reach[who[t * 3 + q]], far[t * 3 + q]); }
-      edge[t] = 1 - smooth((Math.max(Math.abs(x) - G.W / 2, Math.abs(z) - G.D / 2) - 0.2) / 3.6);
+      edge[t] = 1 - smooth((Math.max(Math.abs(x) - W / 2, Math.abs(z) - D / 2) - 0.2) / 3.6);
     }
     return (near = { who, much, far, edge, reach });
   }
@@ -89,7 +89,7 @@
   `;
   // The things that break: which one a spot belongs to (a point every 25 cm), and how each of them stands just now, four points a thing:
   // x, z, cos, sin · half its width and depth, how grey, how cracked · the way it leans, sin and cos of how far · what it turns over, how high it is, turned by, squeezed to.
-  const CELLS = { w: 184, h: 168 }, MANY = 32;
+  const CELLS = { w: 200, h: 192 }, MANY = 32;
   const HEAD = 'uniform float uGreyK; uniform sampler2D uGreyCells; uniform sampler2D uGreyHow;\n';
   // A drawing in pencil that was never coloured in: light paper, soft grey, a few strokes where it is darker.
   const GREYED = `
