@@ -31,7 +31,7 @@
   // ==================== a canvas of the drawing, and how it has come about ====================
   // view: { x, y, k } the unit at its upper left corner, pixels per unit; none: the whole sheet.
   function surface(Ink, canvas, w, h, view) {
-    canvas.width = w; canvas.height = h; const front = view ? Ink.sheet(canvas, { view }) : Ink.sheet(canvas), states = new Map(), cost = new Map(); let gone = false, all = 0;      // states: how it looked with so many strokes on it; cost: bytes that go with it
+    canvas.width = w; canvas.height = h; const front = view ? Ink.sheet(canvas, { view }) : Ink.sheet(canvas), states = new Map(), cost = new Map(); let gone = false, all = 0, part = 0;      // states: how it looked with so many strokes on it; cost: bytes that go with it
     function forget(i) { all -= cost.get(i) || 0; cost.delete(i); states.delete(i); }
     // They share what has not changed: each weighs as much as what the next stroke has painted over.
     function note(i) {
@@ -42,11 +42,12 @@
       canvas, front, view: view || { x: 0, y: 0, k: w / SIDE }, done: 0, ready: false, w, h,        // done: how many strokes are on it
       sharp: !view || !!front.view,
       seal(i) { note(i + 1); me.done = i + 1; },                 // stroke number i has just been drawn on it, bit by bit
-      lay(i, s) { front.n = i; front.stroke(s); me.seal(i); },
-      undo(i) { const x = states.get(i); if (!x) return false; for (const k of [...states.keys()]) if (k > i) forget(k); all -= cost.get(i) || 0; cost.delete(i); front.restore(x); front.n = i; me.done = i; return true; },
+      // The next stroke of the list, for so many ms: true when all of it is there. What has been begun goes on the next time.
+      lay(list, ms) { const i = me.done, s = list[i], t = now(); if (!part) { front.n = i; front.begin({ ...s, points: [] }); part = 1; } do { front.more(s.points.slice(part - 1, part + 31)); part += 32; if (part > s.points.length) { front.end(); part = 0; me.seal(i); return true; } } while (now() - t < ms); return false; },
+      undo(i) { if (part) { front.cancel(); part = 0; } if (me.done <= i) return true; const x = states.get(i); if (!x) return false; for (const k of [...states.keys()]) if (k > i) forget(k); all -= cost.get(i) || 0; cost.delete(i); front.restore(x); front.n = i; me.done = i; return true; },
       // All of it anew, a little at a time; it is shown when it is done. rest(): gives way. The list may get longer meanwhile.
       async paint(strokes, rest, keep = 12) {
-        me.ready = false; for (const i of [...states.keys()]) forget(i); front.hold(); let t = now(); const pause = async () => { if (now() - t > 6) { await rest(); t = now(); } return gone; };
+        me.ready = false; if (part) { front.cancel(); part = 0; } for (const i of [...states.keys()]) forget(i); front.hold(); let t = now(); const pause = async () => { if (now() - t > 6) { await rest(); t = now(); } return gone; };
         try {
           front.clear(); for (let i = 0; i < strokes.length; i++) { const s = strokes[i]; if (i >= strokes.length - keep) note(i); front.n = i; front.begin({ ...s, points: [] }); for (let k = 0; k < s.points.length; k += 48) { front.more(s.points.slice(k, k + 48)); if (await pause()) return false; } front.end(); if (await pause()) return false; }
           note(strokes.length); me.done = strokes.length;
@@ -91,6 +92,7 @@
     const $ = s => el.querySelector(s), stage = $('.halldr-stage'), paper = $('.halldr-sheet'), glass = $('.halldr-glass'), pane = glass.firstElementChild, ring = $('.halldr-ring'), eye = $('.halldr-eye'), eye2 = eye.firstElementChild.getContext('2d'), eyeRing = eye.lastElementChild, hint = $('.halldr-hint'), fitBtn = $('.halldr-fit'), card = $('.halldr-card'), undoBtn = $('.halldr-undo'), redoBtn = $('.halldr-redo'), doneBtn = $('.halldr-done'), swapBtn = $('.halldr-swap');
     const play = (name, gain) => { try { if (sound) sound.play(name, gain); } catch (e) { /* an older sound file does not have it */ } };
 
+    eye2.arc(88, 88, 87, 0, 2 * PI); eye2.clip();
     let open = false, o = null, before = null, strokes = [], ahead = [], rev = 0, savedRev = 0, keptRev = 0, locked = false, busy = 0, turn = 0;      // ahead: undone, the next one last; rev: which state of the drawing this is
     let base = null, lens = null, lensTurn = 0, lensTimer = 0;
     const room = { w: 0, h: 0, left: 0, top: 0, s: 0.3, d: 1 }, view = { z: 1, x: 0, y: 0 };         // s: css px per unit when not enlarged; d: pixels per css px. view: how much larger, and where the sheet's corner is on the stage
@@ -140,7 +142,7 @@
       const ok = await mine.paint(strokes, async () => { do await breath(); while (live && mark === lensTurn); }, 6).catch(e => { console.error('hall draw pad error:', e); return false; }); if (!ok || mark !== lensTurn) return; glass.classList.add('on');
     }
     // The ink makes its paper when it is first needed: now, not under the first line.
-    function warm(f) { f.front.begin({ tool: pen.tool, color: [0, 0, 0], width: 4, points: [] }); f.front.cancel(); }
+    function warm(f) { eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); f.front.begin({ tool: pen.tool, color: [0, 0, 0], width: 4, points: [] }); f.front.cancel(); }
     const breath = () => new Promise(done => { const t = setTimeout(done, 40); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); done(); }, 0)); });
 
     // ==================== a line under the finger ====================
@@ -215,17 +217,17 @@
     const canUndo = () => strokes.length > 0 && ahead.length < STEPS;
     function changed() { rev++; rows(); tellFull(); idle(); }
     // The other canvas gets what the one under the finger has had; what has been drawn is kept in this browser. All of it while no finger is down.
-    function catchUp(f) { while (f.done < strokes.length) f.lay(f.done, strokes[f.done]); }
+    function catchUp(f) { while (f.done < strokes.length) f.lay(strokes, 1e9); }
     let idleTimer = 0; function idle(ms = 60) { clearTimeout(idleTimer); idleTimer = setTimeout(rest, ms); }
     function rest() {
-      if (!open) return; if (live || busy) { idle(120); return; } const t = now(); for (const f of [base, lens]) while (f && f.ready && f.done < strokes.length) { f.lay(f.done, strokes[f.done]); if (now() - t > 6) { idle(16); return; } }
+      if (!open) return; if (live || busy) { idle(120); return; } const t = now(); for (const f of [base, lens]) while (f && f.ready && f.done < strokes.length) { f.lay(strokes, 5); if (now() - t > 5) { idle(16); return; } }
       if (keptRev !== rev) { keep(); idle(200); return; } count();
     }
     let kept = false; function keep() { const at = rev; keptRev = at; const D = H.drawData; if (!D || !D.keepDraft) { kept = false; return; } try { Promise.resolve(D.keepDraft(strokes.slice())).then(r => { kept = r !== false && !(r && r.ok === false); }, () => { kept = false; }); } catch (e) { kept = false; console.error('hall draw pad error:', e); } }
     async function step(way, quiet) {
       if (busy || locked || !open) return; if (live && !quiet) return; if (way < 0) {
         if (quiet ? !strokes.length : !canUndo()) return; const i = strokes.length - 1, s = strokes.pop(); points -= s.points.length; if (!quiet) ahead.push(s);
-        let anew = false; if (base.done > i && !base.undo(i)) anew = true; if (lens) { if (!lens.ready || (lens.done > i && !lens.undo(i))) { dull(); sharpen(60); } } changed(); if (anew) await repaint();
+        let anew = false; if (!base.undo(i)) anew = true; if (lens) { if (!lens.ready || !lens.undo(i)) { dull(); sharpen(60); } } changed(); if (anew) await repaint();
       } else { if (!ahead.length || leftFor() < ahead[ahead.length - 1].points.length) return; const s = ahead.pop(); strokes.push(s); points += s.points.length; for (const f of [base, lens]) if (f && f.ready) catchUp(f); changed(); }
       if (!quiet) play('pop', 0.25);
     }
