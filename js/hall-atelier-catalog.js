@@ -196,9 +196,67 @@
 
     // ==================== by theme (updates/0146_more_things.sql) ====================
     // ---- resort (js/hall-atelier-more1.js) ----
-
-
-
+    // to sit and to lie on
+    ['resort_sofa', 'floor', 'seat', 64, '라탄 소파', 'Rattan sofa', 1.83, 0.84, 0.99, { theme: 'resort', seats: 2, out: true }],
+    ['resort_peacock', 'floor', 'seat', 48, '공작 의자', 'Peacock chair', 1.11, 0.8, 1.48, { theme: 'resort', seats: 1, out: true, say: ['등받이가 공작의 꼬리처럼 펼쳐진 라탄 의자예요', 'A rattan chair whose back opens like the tail of a peacock'] }],
+    ['resort_pineapple', 'floor', 'seat', 42, '파인애플 안락의자', 'Pineapple armchair', 0.92, 0.96, 1.46, { theme: 'resort', seats: 1 }],
+    ['resort_lounger', 'floor', 'seat', 24, '줄무늬 해변 의자', 'Striped deck chair', 0.72, 0.96, 0.99, { theme: 'resort', seats: 1, out: true }],
+    ['resort_coconut', 'floor', 'seat', 13, '코코넛 스툴', 'Coconut stool', 0.52, 0.56, 0.44, { theme: 'resort', seats: 1, out: true }],
+    ['resort_daybed', 'floor', 'bed', 90, '라탄 둥지 데이베드', 'Rattan nest daybed', 1.61, 1.56, 1.26, { theme: 'resort', seats: 2, out: true }],
+    ['resort_bed', 'floor', 'bed', 98, '하늘하늘 모기장 침대', 'Bed under a net', 1.49, 2.01, 2.12, { theme: 'resort', seats: 1 }],
+    // tables, and to keep things in
+    ['resort_table', 'floor', 'table', 28, '유목 유리 탁자', 'Driftwood and glass table', 1.03, 1.03, 0.46, { theme: 'resort', top: 0.45 }],
+    ['resort_side', 'floor', 'table', 15, '라탄 곁탁자', 'Rattan side table', 0.48, 0.47, 0.5, { theme: 'resort', top: 0.5, out: true }],
+    ['resort_bar', 'floor', 'table', 56, '대나무 간이 바', 'Bamboo bar', 1.52, 0.62, 1.17, { theme: 'resort' }],
+    ['resort_boat', 'floor', 'shelf', 50, '나룻배 선반', 'Rowing-boat shelf', 0.8, 0.32, 1.87, { theme: 'resort' }],
+    ['resort_cases', 'floor', 'shelf', 34, '여행 가방 탑', 'Tower of suitcases', 0.86, 0.54, 0.75, { theme: 'resort', top: 0.74 }],
+    // light
+    ['resort_lamp', 'floor', 'light', 30, '라탄 스탠드 조명', 'Rattan floor lamp', 0.59, 0.58, 1.53, { theme: 'resort', out: true }],
+    ['resort_lamp_shell', 'floor', 'light', 14, '소라 조명', 'Sea-snail lamp', 0.31, 0.23, 0.25, { theme: 'resort', small: true }],
+    ['resort_lamp_jelly', 'floor', 'light', 32, '해파리 조명', 'Jellyfish lamp', 0.47, 0.56, 1.37, { theme: 'resort' }],
+    ['resort_lantern', 'floor', 'light', 12, '바닷가 등불', 'Seaside lantern', 0.26, 0.3, 0.43, { theme: 'resort', small: true, out: true }],
+    // plants
+    ['resort_palm', 'floor', 'plant', 28, '바구니 야자', 'Palm in a basket', 1.14, 1.17, 1.18, { theme: 'resort', out: true }],
+    ['resort_banana', 'floor', 'plant', 32, '바나나 나무', 'Banana tree', 1.22, 1.26, 1.5, { theme: 'resort', out: true }],
+    ['resort_strelitzia', 'floor', 'plant', 24, '극락조화 화분', 'Bird-of-paradise flower', 0.5, 0.37, 1.27, { theme: 'resort', out: true, say: ['날아오르는 새를 닮은 꽃이 피어요', 'Its flowers look like birds about to fly off'] }],
+    ['resort_island', 'floor', 'plant', 13, '유리 속 작은 섬', 'Little island under glass', 0.32, 0.32, 0.41, { theme: 'resort', small: true }],
+    // for making things, music, company
+    ['resort_ukulele', 'floor', 'play', 20, '바다색 우쿨렐레', 'Sea-blue ukulele', 0.28, 0.32, 0.77, { theme: 'resort' }],
+    ['resort_parrot', 'floor', 'play', 36, '앵무새 횃대', 'Parrot on a ring', 0.68, 0.4, 1.46, { theme: 'resort', out: true }],
+    ['resort_easel', 'floor', 'art', 32, '바닷가 화구 이젤', 'Easel for the beach', 0.65, 0.7, 1.45, { theme: 'resort' }],
+    // for the wall
+    ['resort_surf', 'wall', 'wall', 24, '벽걸이 서프보드', 'Surfboard for the wall', 0.59, 0.12, 1.67, { theme: 'resort' }],
+    ['resort_mirror', 'wall', 'wall', 24, '햇살 라탄 거울', 'Sunburst mirror', 0.82, 0.08, 0.8, { theme: 'resort' }],
+    ['resort_macrame', 'wall', 'wall', 18, '마크라메 벽걸이', 'Macramé hanging', 0.96, 0.05, 1.03, { theme: 'resort', say: ['굵은 실을 손으로 매듭지어 만든 벽 장식이에요', 'A hanging made by knotting thick cord by hand'] }],
+    ['resort_hats', 'wall', 'wall', 16, '밀짚모자 세 개', 'Three straw hats', 1.07, 0.16, 0.61, { theme: 'resort' }],
+    ['resort_rug', 'rug', 'rug', 24, '몬스테라 잎 러그', 'Monstera-leaf rug', 1.96, 1.55, 0.02, { theme: 'resort' }],
+    ['paper_palm', 'paper', 'surface', 30, '야자잎 벽지', 'Palm-leaf wallpaper', 0, 0, 0, { theme: 'resort' }],
+    ['tiles_azul', 'boards', 'surface', 32, '바다 꽃무늬 타일', 'Painted sea-flower tiles', 0, 0, 0, { theme: 'resort' }],
+    // for the yard
+    ['resort_bench_bali', 'yard', 'yard', 44, '꽃을 새긴 나무 벤치', 'Carved flower bench', 1.53, 0.65, 1.08, { theme: 'resort', seats: 2 }],
+    ['resort_bench_tile', 'yard', 'yard', 46, '모로코 타일 벤치', 'Moroccan tile bench', 1.75, 0.72, 1.02, { theme: 'resort', seats: 2 }],
+    ['resort_bench_arch', 'yard', 'yard', 60, '하양 파랑 아치 벤치', 'White and blue arch bench', 1.97, 0.7, 1.66, { theme: 'resort', seats: 2 }],
+    ['resort_bench_peacock', 'yard', 'yard', 56, '라탄 공작 벤치', 'Peacock bench', 1.73, 0.8, 1.44, { theme: 'resort', seats: 2 }],
+    ['resort_bench_palm', 'yard', 'yard', 62, '야자 그늘 벤치', 'Bench under a palm', 1.99, 1.55, 2.18, { theme: 'resort', seats: 2 }],
+    ['resort_bench_canoe', 'yard', 'yard', 46, '카누 벤치', 'Canoe bench', 2.28, 0.68, 0.89, { theme: 'resort', seats: 2 }],
+    ['resort_bench_sail', 'yard', 'yard', 80, '돛 그늘 데이베드', 'Daybed under a sail', 2.03, 1.23, 2.02, { theme: 'resort', seats: 2 }],
+    ['resort_bench_shell', 'yard', 'yard', 54, '왕조개 벤치', 'Giant-clam bench', 1.8, 1.04, 1.27, { theme: 'resort', seats: 2 }],
+    ['resort_sunbed', 'yard', 'yard', 66, '선베드와 파라솔', 'Sunbed and parasol', 1.8, 2.3, 2.22, { theme: 'resort', seats: 1 }],
+    ['resort_hammock', 'yard', 'yard', 84, '야자수 해먹', 'Hammock between palms', 2.68, 1.2, 1.93, { theme: 'resort', seats: 1 }],
+    ['resort_pool', 'yard', 'yard', 72, '작은 물놀이장', 'Paddling pool', 1.84, 1.35, 0.52, { theme: 'resort', low: true }],
+    ['resort_hut', 'yard', 'yard', 78, '야자 지붕 바', 'Palm-roofed bar', 1.96, 1.46, 2.2, { theme: 'resort', seats: 2 }],
+    ['resort_boards', 'yard', 'yard', 42, '서프보드 세우개', 'Rack of surfboards', 1.48, 0.83, 1.71, { theme: 'resort' }],
+    ['resort_torch', 'yard', 'yard', 26, '대나무 횃불', 'Bamboo torches', 0.78, 0.5, 1.62, { theme: 'resort' }],
+    ['resort_fountain', 'yard', 'yard', 58, '파도 분수', 'Wave fountain', 1.21, 1.12, 1.02, { theme: 'resort' }],
+    ['resort_castle', 'yard', 'yard', 20, '모래성', 'Sandcastle', 1.04, 0.86, 0.77, { theme: 'resort' }],
+    ['resort_shower', 'yard', 'yard', 34, '바깥 샤워', 'Garden shower', 1.27, 1, 1.91, { theme: 'resort' }],
+    ['resort_cocopalm', 'yard', 'yard', 38, '코코넛 야자나무', 'Coconut palm', 1.43, 1.42, 2.44, { theme: 'resort' }],
+    ['fence_bamboo', 'fence', 'front', 24, '대나무 울타리', 'Bamboo fence', 1, 0.13, 0.44, { theme: 'resort' }],
+    ['fence_wave', 'fence', 'front', 34, '하얀 물결 담', 'White wave wall', 1, 0.17, 0.42, { theme: 'resort' }],
+    ['steps_shell', 'steps', 'front', 18, '조개 디딤돌', 'Shell stones', 1, 0.66, 0.04, { theme: 'resort' }],
+    ['steps_mosaic', 'steps', 'front', 22, '푸른 모자이크 길', 'Blue mosaic path', 1, 0.94, 0.05, { theme: 'resort' }],
+    ['gate_thatch', 'gate', 'front', 44, '야자 지붕 대문', 'Palm-roofed gate', 2, 0.66, 2.4, { theme: 'resort' }],
+    ['gate_azul', 'gate', 'front', 42, '하얀 아치 꽃문', 'White arch with flowers', 2.2, 0.5, 2.5, { theme: 'resort' }],
     // ---- end of more1 ----
     // ---- hanok, library, cabin (js/hall-atelier-more2.js) ----
 
