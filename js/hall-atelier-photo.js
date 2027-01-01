@@ -436,10 +436,10 @@
     function nudge(by, e) { if (e && e.detail && performance.now() - pressed0 > 320) return; push(by * 0.14, 0); }
     let pressed0 = 0;
     for (const [b, by] of [[bLeft, -1], [bRight, 1]]) { b.addEventListener('pointerdown', () => { pressed0 = performance.now(); press = { by, at: pressed0 }; }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { press = null; }); }
-    // From where a house of the village is behind me, for each I stand before: rather that than the sea. (The house: however far back its yard reaches.)
+    // From where a house of the village is behind me, for each I stand before: rather that than the sea. (The house: it is right before the back of its yard.)
     function houses(at) {
       const V = H.village, lots = V && world.photo && world.photo.plan && world.photo.plan.lots; if (!lots) return [];
-      return lots.map((k, i) => { if (!k.state || k.state === 'free') return null; const gate = V.at(V.LOTS[i], 0, 0), end = V.at(V.LOTS[i], 0, V.HOUSE.d + 0.95), near = Math.hypot(gate.x - at.x, gate.z - at.z), d = Math.hypot(end.x - at.x, end.z - at.z); return near < 3.2 && d > 1.8 && d > near - 0.5 ? Math.atan2(at.x - end.x, at.z - end.z) : null; }).filter(a => a !== null);
+      return lots.map((k, i) => { if (!k.state || k.state === 'free') return null; const gate = V.at(V.LOTS[i], 0, 0), end = V.at(V.LOTS[i], 0, world.yardDeep ? world.yardDeep(i + 1) : V.YARD.d), near = Math.hypot(gate.x - at.x, gate.z - at.z), d = Math.hypot(end.x - at.x, end.z - at.z); return near < 3.2 && d > 1.8 && d > near - 0.5 ? Math.atan2(at.x - end.x, at.z - end.z) : null; }).filter(a => a !== null);
     }
     // What grows here, and how much of it stands behind me as the camera sees me from there. (The sea is that way: -z.)
     function blooming() { const o = world.scene.children.find(k => k.userData.still && k.userData.still.kind === 'plants'), of = o && o.userData.still.of; try { return of && of.all ? of.all().map(k => H.gardenPlan.plot(k.plot)).filter(Boolean) : []; } catch (x) { return []; } }

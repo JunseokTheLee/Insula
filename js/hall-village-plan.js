@@ -29,14 +29,15 @@
 // places are u (to the right) and d (metres in from the gap): at(lot, u, d) -> { x, z }.
 //   YARD  { w, d, gap }      the fenced ground: |u| < w / 2, 0…d metres in; the fence goes round the house as well and is open only at
 //                            the gap. It is low (0.42) and solid. Until 2026-12-27 it ended at the house (4.2 × 3.05): no lot, house or spot has moved
-//   SIZES, deep(size), DEEP  A YARD GROWS (2027-01-01, by the user's wish): with the kinds of things its owner has put up it reaches further back behind
-//                            the house, size 0…3, and never shrinks (js/hall-yard-plan.js, IT GROWS). Only the back of the fence moves: the gap, the house, the spots and the
-//                            width stay. YARD.d is size 0; deep(size) metres in is the back of one of that size, DEEP that of the largest. Ask for the size of the
+//   SIZES, deep(size), DEEP  A YARD GROWS (2027-01-01, by the user's wish): with the kinds of things its owner has put up it reaches further back,
+//                            size 0…3, and never shrinks (js/hall-yard-plan.js, IT GROWS). The back of the fence moves and THE HOUSE WITH IT (the same day, by the user's wish: behind
+//                            a house that stayed nobody saw what stood there): all that is new lies before the house. The gap, the spots and the width stay.
+//                            houseAt(size): how far in the middle of the house is, home(lot, size) where; HOUSE.d is that of size 0, never to be used for a yard that is there. YARD.d is size 0; deep(size) metres in is the back of one of that size, DEEP that of the largest. Ask for the size of the
 //                            lot, never for YARD.d, wherever a yard that is there is meant
 //                            THE GROUND BEHIND EVERY LOT IS KEPT FREE up to DEEP, whatever size it has now: nothing that is built, grows, or is the same for everybody
 //                            (cats, people of the village, the blot, presents, treasures) has its place or its way there. Only I walk on what is not fenced yet
 //   HOUSE { d, w, deep, r, tall, door }   its middle is at u 0, depth d. Small: twice the doll at most, never a mansion. It is within a
-//                            circle r; one walks on both sides of it (hall-garden-land.js, lotOf), and behind it as soon as the yard is larger than size 0. The door is in the middle of the front, facing the street
+//                            circle r; one walks on both sides of it (hall-garden-land.js, lotOf), never behind it: the fence is right there. The door is in the middle of the front, facing the street
 //   THE VILLAGE IS LARGER THAN THE GARDEN: site.W × site.D (40 × 38, the garden 36 × 32), the same middle. Never use gardenPlan.W, D for it: groundOf(zone) / site(zone) say it
 //   home(lot) -> { x, z, r, yaw, stand }  in the very shape of a home of the lane (hall-garden-plan.js, THE LANE), so that
 //                            world.homes, setHomes, setInside, homeKept, shutHome do the rest: stand: where one is who has come
@@ -95,7 +96,7 @@
   const SPOTS = Object.freeze([['flower', -1.42, 0.62], ['flower', -1.42, 1.58], ['flower', 1.42, 0.62], ['flower', 1.42, 1.58], ['bush', -1.42, 2.7], ['tree', 1.5, 2.62]].map(Object.freeze));
   const at = (lot, u, d) => { const c = Math.cos(lot.yaw), s = Math.sin(lot.yaw); return { x: lot.x + c * u - s * d, z: lot.z - s * u - c * d }; };
   // Out of the door one stands in the gap and looks at the street; the house, which is between the camera and me then, dissolves.
-  const home = lot => { const m = at(lot, 0, HOUSE.d), o = at(lot, 0, 0.35); return { x: m.x, z: m.z, r: HOUSE.r, yaw: lot.yaw, stand: { ...o, yaw: lot.yaw + Math.PI } }; };
+  const houseAt = size => deep(size) - (SIZES[0].d - HOUSE.d), home = (lot, size = 0) => { const m = at(lot, 0, houseAt(size)), o = at(lot, 0, 0.35); return { x: m.x, z: m.z, r: HOUSE.r, yaw: lot.yaw, stand: { ...o, yaw: lot.yaw + Math.PI } }; };
   const PLOTS = Object.freeze(LOTS.flatMap(lot => SPOTS.map(([size, u, d], k) => Object.freeze({ n: PLOT0 + (lot.n - 1) * EACH + k + 1, size, ...at(lot, u, d), lot: lot.n }))));
   const plot = n => PLOTS[n - PLOT0 - 1] || null, lotOf = n => (plot(n) || { lot: 0 }).lot, spots = lot => PLOTS.filter(q => q.lot === lot);
   const of = zone => (zone >= FIRST && zone < FIRST + 99 ? zone - FIRST + 1 : 0), zone = village => FIRST - 1 + village;
@@ -108,5 +109,5 @@
   ]), ROUNDS = Object.freeze([{ x: 0, z: 0.6, r: 2.7 }, { x: 0, z: -12, r: 1.9 }]);
   // What hall-garden-land.js builds: the same for the garden (gardenPlan.site) and here. hall: whether the hall's front stands on the near side.
   const site = Object.freeze({ village: true, hall: false, W, D, WIDE: G.WIDE, PATHS, ROUNDS, BEDS: Object.freeze([]), GATES, PLOTS });
-  H.village = Object.freeze({ FIRST, PER, EACH, PLOT0, YARD, SIZES, DEEP, deep, HOUSE, LOTS, SPOTS, PLOTS, site, at, home, plot, lotOf, spots, of, zone });
+  H.village = Object.freeze({ FIRST, PER, EACH, PLOT0, YARD, SIZES, DEEP, deep, houseAt, HOUSE, LOTS, SPOTS, PLOTS, site, at, home, plot, lotOf, spots, of, zone });
 })(window.Hall);

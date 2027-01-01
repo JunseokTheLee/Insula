@@ -133,10 +133,10 @@
     }
     const w = V.YARD.w / 2, g = V.YARD.gap / 2;
     const yards = V.LOTS.map(l => {
-      const known = lots.find(k => k.lot === l.n) || {}, d = V.deep ? V.deep(known.yard ? known.yard.size : 0) : V.YARD.d, fence = `M${-g} 0H${-w}V${-d}H${w}V0H${g}`;      // (as far back as it has grown)
-      const state = l.n === mine ? 'mine' : known.state || '', c = Math.cos(l.yaw), s = Math.sin(l.yaw), q = V.home(l), at = `<g transform="matrix(${[c, -s, s, c, l.x, l.z].map(v => +v.toFixed(4)).join(' ')})">`;
+      const known = lots.find(k => k.lot === l.n) || {}, big = (known.yard && known.yard.size) || 0, d = V.deep(big), fence = `M${-g} 0H${-w}V${-d}H${w}V0H${g}`;      // (as far back as it has grown)
+      const state = l.n === mine ? 'mine' : known.state || '', c = Math.cos(l.yaw), s = Math.sin(l.yaw), q = V.home(l, big), at = `<g transform="matrix(${[c, -s, s, c, l.x, l.z].map(v => +v.toFixed(4)).join(' ')})">`;
       if (state === 'free') { const m = V.at(l, 0, 2.3); return `${at}<rect x="${-w}" y="${-d}" width="${2 * w}" height="${d}" rx=".5" fill="#e6f1cc" stroke="#8fab43" stroke-width=".2" stroke-dasharray=".6 .5" stroke-linecap="round"/></g><g transform="translate(${n2(m.x)} ${n2(m.z)})" fill="#8fbf4c" stroke="#5f8a35" stroke-width=".13" stroke-linejoin="round"><path fill="none" stroke-width=".22" d="M0 .9V-.1"/><path d="M0 0C-1 .05 -1.3 -.5 -1.3 -1 -.5 -1.1 0 -.7 0 0ZM0 0C1 .05 1.3 -.5 1.3 -1 .5 -1.1 0 -.7 0 0Z"/></g>`; }
-      return `${at}<path d="${fence}" fill="${state === 'mine' ? '#ffe9a8' : '#cfe6a0'}" stroke="#8a6040" stroke-width=".42" stroke-linejoin="round" stroke-linecap="round"/><path d="${fence}" fill="none" stroke="#fffaf0" stroke-width=".2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 -.2V${-V.HOUSE.d}" stroke="#fbeacb" stroke-width=".9"/></g>${HOUSE(q, state)}`;
+      return `${at}<path d="${fence}" fill="${state === 'mine' ? '#ffe9a8' : '#cfe6a0'}" stroke="#8a6040" stroke-width=".42" stroke-linejoin="round" stroke-linecap="round"/><path d="${fence}" fill="none" stroke="#fffaf0" stroke-width=".2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 -.2V${-V.houseAt(big)}" stroke="#fbeacb" stroke-width=".9"/></g>${HOUSE(q, state)}`;
     }).join('');
     const well = S.ROUNDS[0] ? `<circle cx="${S.ROUNDS[0].x}" cy="${S.ROUNDS[0].z}" r=".95" fill="#c2ab90" stroke="#a1876b" stroke-width=".16"/><circle cx="${S.ROUNDS[0].x}" cy="${S.ROUNDS[0].z}" r=".55" fill="#bfe3f0"/>` : '';
     return shore(box, S) + town + market(trade, S) + walls(gates, 0, S) + well + yards;
@@ -254,11 +254,12 @@
       const to = spots.find(s => picked && s.p.id === picked.id) || (zone === open.zone ? px(open.me) : spots[0]) || { x: wide / 2, y: tall / 2 }; view.scrollLeft = to.x - vw / 2; view.scrollTop = to.y - vh / 2;
     }
     // Of the houses: mine, and whose door is open. Below them on the near side, above them toward the sea.
+    // Beyond the house, as seen from the street; before it where the house stands near the wall, or the name would be cut off.
     function names(base, home) {
       const told = [];
       for (const l of V.LOTS) {
         const k = lots(zone).find(o => o.lot === l.n), text = l.n === home ? tr('lotMapHome') : k && k.state === 'open' && k.person ? k.person.name : ''; if (!text) continue;
-        const near = l.z > 0, q = V.home(l), wide = Math.floor(5.7 * scale), short = fitting(text, wide - 6), n = put(base, make('span', '', short.text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${wide}px`; if (short.size) n.style.fontSize = `${short.size}px`; told.push(text);
+        const big = (k && k.yard && k.yard.size) || 0, near = l.z > 0 !== big > 1, q = V.home(l, big), wide = Math.floor(5.7 * scale), short = fitting(text, wide - 6), n = put(base, make('span', '', short.text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${wide}px`; if (short.size) n.style.fontSize = `${short.size}px`; told.push(text);
       }
       field.setAttribute('aria-describedby', heard.id); heard.textContent = told.join(', ');
     }

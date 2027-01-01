@@ -155,16 +155,16 @@
     ['rock', 19.05, -17.9, 0.6], ['rock', 18.1, -18.35, 0.4], ['rock', -19.1, 8.3, 0.6], ['rock', -19.35, 9.35, 0.4], ['rock', 4.9, -18.05, 0.5], ['rock', 5.75, -18.3, 0.32], ['rock', -17.5, -18.3, 0.42], ['rock', -19.2, -3.9, 0.45]];
   // What stands on a lot as long as somebody lives there: the house, and the fence round it with its gap. nodes: where one turns on the way
   // round it, in, and past the door to either side of the house. SIDE_BY: how thick the house is there, half as much and half as long as it is.
-  // resize(size): the fence reaches as far back as a yard of that size; true if that is another than before (then blocks and nodes are new ones). Behind the
-  // house of a yard that has grown there is room to walk: two corners more to turn at.
+  // resize(size): the fence reaches as far back as a yard of that size; true if that is another than before (then blocks and nodes are new ones, and
+  // the house, which is always right before the back of the fence, is further in: home and pot say where). home.first: where it was at size 0, by which it is known.
   function lotOf(k, i) {
     const { YARD, HOUSE } = V, a = YARD.w / 2, g = YARD.gap / 2 + FENCE, at = (u, d) => V.at(k, u, d), home = V.home(k), out = 0.44;
     const rail = (u0, d0, u1, d1, r = FENCE) => { const p = at(u0, d0), q = at(u1, d1); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, a: p, b: q, r }; };
-    const sized = d => ({
-      blocks: [rail(-SIDE_BY.u, HOUSE.d, SIDE_BY.u, HOUSE.d, SIDE_BY.r), rail(-a, 0, -g, 0), rail(g, 0, a, 0), rail(-a, 0, -a, d), rail(a, 0, a, d), rail(-a, d, a, d)],
-      nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, d + out), at(a + out, d + out), at(0, -0.6), at(0, 0.6), ...[-1, 1].flatMap(q => [at(q * 0.73, 2.35), at(q * 0.92, 3.18), at(q * 1.6, HOUSE.d), ...(d > YARD.d ? [at(q * 0.84, HOUSE.d + 0.94)] : [])])],
-    }), it = { n: k.n, i, state: '', size: 0, home: { i, lot: k.n, ...home, person: null }, pot: { kind: 'house', x: home.x, z: home.z, r: home.r, tall: HOUSE.tall }, ...sized(YARD.d),
-      resize(size) { const s = V.SIZES && V.SIZES[size] ? size : 0; if (s === it.size) return false; it.size = s; Object.assign(it, sized(V.deep(s))); return true; } };
+    const sized = (d, h = HOUSE.d, on = h - HOUSE.d) => ({
+      blocks: [rail(-SIDE_BY.u, h, SIDE_BY.u, h, SIDE_BY.r), rail(-a, 0, -g, 0), rail(g, 0, a, 0), rail(-a, 0, -a, d), rail(a, 0, a, d), rail(-a, d, a, d)],
+      nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, d + out), at(a + out, d + out), at(0, -0.6), at(0, 0.6), ...[-1, 1].flatMap(q => [at(q * 0.73, 2.35 + on), at(q * 0.92, 3.18 + on), at(q * 1.6, h)])],
+    }), it = { n: k.n, i, state: '', size: 0, home: { i, lot: k.n, ...home, first: { x: home.x, z: home.z }, person: null }, pot: { kind: 'house', x: home.x, z: home.z, r: home.r, tall: HOUSE.tall }, ...sized(YARD.d),
+      resize(size) { const s = V.SIZES && V.SIZES[size] ? size : 0; if (s === it.size) return false; it.size = s; Object.assign(it, sized(V.deep(s), V.houseAt(s))); const { x, z } = V.home(k, s); Object.assign(it.home, { x, z }); Object.assign(it.pot, { x, z }); return true; } };
     return it;
   }
   // On somebody's ground or right before it: m metres round all that the yard may be one day, whatever it is now (js/hall-village-plan.js: THE GROUND BEHIND

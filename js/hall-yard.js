@@ -346,7 +346,7 @@
     // ==================== putting up, turning, putting away ====================
     // It would stand at t if nothing grew there (got: where it stands instead): a plant can be moved into a pot meanwhile.
     const growing = (i, t, got) => { if (settings.gardenPots !== true || !planted.length) return false; const q = P.spot(draft(), i, t, []); return !!q && (!got || Math.hypot(q.u - got.u, q.d - got.d) > 0.3); };
-    // It would stand there if one could still walk past: behind the house nobody is to sit who cannot get there.
+    // It would stand there if one could still walk past: beside the house nobody is to sit who cannot get there.
     const barred = (i, t, got) => { const q = P.spot(draft(), i, t, planted, true); return !!q && Math.hypot(q.u - t.u, q.d - t.d) < 0.5 && (!got || Math.hypot(q.u - got.u, q.d - got.d) > 0.6); };
     function put(key, trying = false) {
       if (!work || work.saving) return; settle(); const it = itemOf(key); if (!it || (left(key) < 1 && !(trying && mayTry(key)))) return;
