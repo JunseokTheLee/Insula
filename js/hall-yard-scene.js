@@ -45,7 +45,7 @@
     const on = new Map(); for (const q of P.seats(yard)) { if (!on.has(q.thing)) on.set(q.thing, []); on.get(q.thing).push(q); }
     for (const [n, list] of on) {
       const t = things[n], b = P.boxOf(t), m = V.at(lot, t.u, t.d), cm = v => String(Math.round((v + 4) * 100)).padStart(3, '0'), id = `y${i + 1}-${cm(t.u)}${cm(t.d)}`;
-      benches.push({ kind: 'bench', id, yard: i, thing: n, x: m.x, z: m.z, yaw: turnTo(lot.yaw + t.yaw * Q + Math.PI, 0), w: b.w, d: b.l, seats: list.map((q, j) => ({ id: `${id}-${j}`, yard: i, thing: n, ...V.at(lot, q.u, q.d), yaw: turnTo(lot.yaw + q.yaw * Q + Math.PI, 0), y: H.SEAT_Y, top: H.SEAT_Y + PAD, near: 0.6 })) });
+      benches.push({ kind: 'bench', id, yard: i, thing: n, x: m.x, z: m.z, yaw: turnTo(lot.yaw + t.yaw * Q + Math.PI, 0), w: b.w, d: b.l, seats: list.map((q, j) => ({ id: `${id}-${j}`, yard: i, thing: n, ...V.at(lot, q.u, q.d), yaw: turnTo(lot.yaw + q.yaw * Q + Math.PI, 0), y: H.SEAT_Y, top: H.SEAT_Y + PAD, near: 0.6, lie: q.lie ? { ...V.at(lot, q.lie.u, q.lie.d), y: q.lie.y, feet: q.lie.feet, yaw: turnTo(lot.yaw + q.lie.yaw * Q + Math.PI, 0), only: q.lie.only } : null })) });
     }
     return { blocks, benches };
   }

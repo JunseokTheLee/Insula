@@ -246,7 +246,7 @@
       return t0 <= t1 ? [t0, t1] : null;
     }
     const free = (x, z, r = 0.26) => { const p = photo.plan; return !!p && Math.abs(x) < p.W / 2 - r - 0.1 && Math.abs(z) < p.D / 2 - r - 0.1 && !p.blocks.some(b => photo.gapTo(b, { x, z }) < r); };
-    function seatAt(x, z) { let best = null, near = 0.16; for (const s of (photo.plan && photo.plan.seats) || []) { const d = Math.hypot(s.x - x, s.z - z); if (d < near) { near = d; best = s; } } return best && { x: best.x, z: best.z, yaw: best.yaw, y: best.y || H.SEAT_Y }; }
+    function seatAt(x, z) { const A = H.atelierPlan, best = A && A.seatAt && A.seatAt((photo.plan && photo.plan.seats) || [], x, z); return best && { x: best.x, z: best.z, yaw: best.yaw, y: best.y || H.SEAT_Y, lie: best.lie }; }
     // Whether that is in the room at all, whatever stands there.
     const inside = (x, z, r = 0.2) => { const p = photo.plan; return !!p && Math.abs(x) < p.W / 2 - r && Math.abs(z) < p.D / 2 - r; };
     // Whether something stands between an eye and somebody there, y above the floor. Not what they sit on.

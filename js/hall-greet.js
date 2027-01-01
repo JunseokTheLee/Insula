@@ -75,7 +75,8 @@
         if (!a || !other || now() > t.to || (t.by != null && apart(other) > t.within)) { drop(t); continue; }
         // The top of whatever is on its head, on the screen.
         const M = c.matrixWorldInverse.elements, Q = c.projectionMatrix.elements, y0 = a.doll.height() + (a.seat ? a.seat.y - H.RIG.body.bottom : 0) + 0.10;
-        v.x = M[0] * a.x + M[4] * y0 + M[8] * a.z + M[12]; v.y = M[1] * a.x + M[5] * y0 + M[9] * a.z + M[13]; v.z = M[2] * a.x + M[6] * y0 + M[10] * a.z + M[14];
+        const ax = a.headX ?? a.x, az = a.headZ ?? a.z;
+        v.x = M[0] * ax + M[4] * y0 + M[8] * az + M[12]; v.y = M[1] * ax + M[5] * y0 + M[9] * az + M[13]; v.z = M[2] * ax + M[6] * y0 + M[10] * az + M[14];
         const seen = v.z < -0.3 && !a.hidden, k = seen ? 1 / -v.z : 0;
         // (Q[8], Q[9]: the picture is shifted while buttons are up below, js/hall-world.js, follow)
         const x = clamp((v.x * Q[0] * k - Q[8] + 1) / 2 * w, t.w / 2 + 10, Math.max(t.w / 2 + 10, w - t.w / 2 - 10));

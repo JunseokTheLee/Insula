@@ -190,5 +190,20 @@
     return { level, most: Math.max(0, s.most | 0), wall: surface(s.wall, 'paper', 'paper_cream'), floor: surface(s.floor, 'boards', 'boards_oak'), things, who: ['all', 'follow', 'me'].includes(s.who) ? s.who : null };
   }
 
-  H.atelierPlan = Object.freeze({ LEVELS, H_WALL, DOOR, MOST_THINGS, SAME, WALL_PHOTOS, ALBUM, POSES, CAT_POSES, levelOf, size, next, toWorld, toRoom, roomId, ownerOf, clean });
+  // Where one lies on a thing (`lie` in js/hall-atelier-catalog.js), for each of its seats, in its own space: { x, y, z, yaw, feet, only }, or
+  // null. Seats side by side across the bed have a place of their own each; else there is one for all of them, and only who is
+  // alone on it lies down (only).
+  function lies(item, seats) {
+    const l = item && item.lie; if (!Array.isArray(l) || l.length < 4 || !l.every(Number.isFinite)) return seats.map(() => null);
+    const [x, y, z, yaw, feet = 0] = l, c = Math.cos(yaw), s = Math.sin(yaw), off = seats.map(q => q.x * c - q.z * s), mid = off.reduce((a, b) => a + b, 0) / (off.length || 1);
+    const own = off.every((a, i) => off.every((b, j) => i === j || Math.abs(a - b) > 0.58));
+    return off.map(a => { const k = own ? a - mid : 0; return { x: x + k * c, y, z: z - k * s, yaw, feet, only: !own }; });
+  }
+  // Which of these seats (in the world) somebody is on who is AT (x, z). A photo needs no word for lying: whoever lies is where the
+  // middle of their body is, not at the edge of the bed, and that alone says it. { x, z, yaw, y, lie }, lie only for them, or null.
+  function seatAt(seats, x, z) {
+    let best = null, near = 0.16; const on = (q, s, lie) => { const d = Math.hypot(q.x - x, q.z - z); if (d < near) { near = d; best = { x: q.x, z: q.z, yaw: lie ? H.util.turnTo(lie.yaw + Math.PI, 0) : s.yaw, y: s.y, lie }; } };
+    for (const s of seats) { on(s, s, null); if (s.lie) on(s.lie, s, s.lie); } return best;
+  }
+  H.atelierPlan = Object.freeze({ lies, seatAt, LEVELS, H_WALL, DOOR, MOST_THINGS, SAME, WALL_PHOTOS, ALBUM, POSES, CAT_POSES, levelOf, size, next, toWorld, toRoom, roomId, ownerOf, clean });
 })(window.Hall);

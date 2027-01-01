@@ -12,6 +12,8 @@
 //
 //   actors.me                      my own actor: { x, z, yaw, vx, vz, seat, eat, art, still, walking }
 //   actors.peers                   Map<id, actor>
+//   A seat with a `lie` (world.seats: { x, y, z, yaw, only }, js/hall-atelier-plan.js, lies) is a bed: who sits down there lies down. a.x and
+//                                  a.z stay at its edge, a.headX and a.headZ are where its head is
 //   actors.people                  everybody, me included, as of this frame: [{ id, x, z, up, seat, yaw, walking, size, air, lift }]
 //                                  up: metres a bench lifts them; seat: its id, or null; size: of the doll, 1 or smaller;
 //                                  air: how far it floats, 0 … 1, and lift: how much of that comes from here, metres
@@ -139,9 +141,12 @@
         sx: 0, sz: 0, news: 0, ux: 0, uz: 0, off: false, pop: null, slow: 0,
         says: null, way: null, led: null, heads: 0, grip: null, pair: 0,       // hand in hand (Hall.hands)
         wand: null,
+        bed: null, headX: 0, headZ: 0,              // what it lies on, or has just got up from (the `lie` of its seat); where its head is, lying or not
         low: null, game: null,                      // on its knees or on the floor, for a cat; the toy it plays with
       };
-      doll.height = () => tall() * a.size + a.lift + 0.19 * a.air + (a.seat ? H.RIG.body.bottom * (1 - a.size) : a.low && a.low.on ? (a.low.do === 'ground' ? FLOOR - H.RIG.body.bottom : -0.07) * a.size : 0);
+      // (on a bed: what those who ask add for the bench is taken off again)
+      doll.height = () => { const k = a.bed ? doll.lain : 0, h = upright(); return k ? lerp(h, a.bed.y + 0.80 * a.size - (a.seat ? a.seat.y - H.RIG.body.bottom : 0), k) : h; };
+      const upright = () => tall() * a.size + a.lift + 0.19 * a.air + (a.seat ? H.RIG.body.bottom * (1 - a.size) : a.low && a.low.on ? (a.low.do === 'ground' ? FLOOR - H.RIG.body.bottom : -0.07) * a.size : 0);
       // Every bite can be heard: mine clearly, somebody else's only from nearby.
       doll.onBite = n => {
         const near = a === me ? 1 : clamp(1 - Math.hypot(a.x - me.x, a.z - me.z) / HEAR_RANGE, 0, 1) * 0.6;
@@ -149,7 +154,22 @@
       };
       return a;
     }
-    function pose(a) { a.doll.root.position.set(a.x, a.lift, a.z); a.doll.root.rotation.y = a.yaw; if (!a.pop) a.doll.root.scale.setScalar(a.size); }
+    // On a bed the doll lies further up than the edge where it sat down. Everything else goes by that edge, a.x and a.z: the others hear
+    // of a seat and no more, and know from that that it lies.
+    function pose(a) {
+      let x = a.headX = a.x, z = a.headZ = a.z, yaw = a.yaw; const b = a.bed, k = b ? a.doll.lain : 0;
+      if (k) {
+        const f = forward(b.yaw), up = H.RIG.height / 2 * (1 - a.size), tx = b.x + f.x * up, tz = b.z + f.z * up; x = lerp(x, tx, k); z = lerp(z, tz, k); yaw += turnTo(b.yaw + Math.PI, yaw) * k;
+        a.headX = x + f.x * 0.3 * a.size * k; a.headZ = z + f.z * 0.3 * a.size * k;
+      } else if (b && !(a.seat && a.seat.lie)) a.bed = null;
+      a.doll.root.position.set(x, a.lift, z); a.doll.root.rotation.y = yaw; if (!a.pop) a.doll.root.scale.setScalar(a.size);
+    }
+    // Whether it may lie there: not while it is still on its way up, nor beside somebody on a bed for one.
+    function bedOf(a) {
+      const l = a.seat && !a.hop ? a.seat.lie : null; if (!l) return null; const on = id => id.slice(0, id.lastIndexOf('-'));
+      if (l.only && [me, ...peers.values()].some(o => o !== a && o.seat && on(o.seat.id) === on(a.seat.id))) return null;
+      a.bed = l; return { y: l.y / a.size, feet: (l.feet || 0) / a.size };
+    }
     // As large, and as high up, as its snack has it. Whatever needs hands or feet
     // in their own place is done standing, and full-sized: the cat, the can, a flower on the floor.
     function shape(a, dt) {
@@ -534,7 +554,9 @@
       for (let i = games.length - 1; i >= 0; i--) if (!games[i].update(dt)) games.splice(i, 1);
       makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
       actors.people = [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom * a.size : 0, seat: a.seat ? a.seat.id : null, yaw: a.yaw, walking: a.walking, size: a.size, air: a.air, lift: a.lift }));
-      sparks.update(dt, actors.people, world.camera); treats.update(dt, actors.people, world.camera);
+      sparks.update(dt, actors.people, world.camera);
+      // (what a snack does is seen round the body, also of somebody who lies)
+      const lie = a => a && a.bed && a.doll.lain > 0.5; treats.update(dt, [me, ...peers.values()].some(lie) ? actors.people.map((p, i) => { const a = i ? peers.get(p.id) : me; return lie(a) ? { ...p, x: a.doll.root.position.x, z: a.doll.root.position.z } : p; }) : actors.people, world.camera);
     }
     // The camera stands well behind my doll, so somebody may well stand between
     // the two, and a hat that near would cover the whole picture. They are left
@@ -664,7 +686,7 @@
       // (the doll hears first that it stands still: walking, it strokes nothing)
       // (its legs are shorter when it is tiny, and take more steps; the bench is as high as ever)
       if (a.grip) pose(a);                  // (its hand is to be in a place of the room: so the doll has to know where it stands by now)
-      if (a.leap > 0) a.leap -= dt; nibbles(a, dt); lowly(a, dt); wanding(a, dt); shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : a.low && a.low.on && a.low.do === 'ground' ? FLOOR : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
+      if (a.leap > 0) a.leap -= dt; nibbles(a, dt); lowly(a, dt); wanding(a, dt); shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : a.low && a.low.on && a.low.do === 'ground' ? FLOOR : 0, lie: bedOf(a) }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
       if (mine) { if (me.seat && !me.hop && world.room && !world.seats.some(s => s.id === me.seat.id)) stand(); maybeSit(); }      // (what I sat on has been taken away)
     }

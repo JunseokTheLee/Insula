@@ -517,7 +517,7 @@
       if (!n.back && n.which === 'arms' && o.seat && !o.hop) { n.which = 'lap'; o.doll.cradle('lap'); n.t = 0; n.from = { x: m.x, y: m.y, z: m.z, yaw: m.yaw }; m.doing = 'lap'; }
       const k = ease(n.t / HOP); let to = n.back ? { ...n.to, y: 0 } : o.doll.nest(n.which, NEST); m.v = 0;
       // Asleep on a lap it does not go along with every sway of the shoulders above it, or its feet would be walking.
-      if (!n.back && n.which === 'lap') { const s = n.lies, u = 1 - Math.exp(-dt * 1.5); n.lies = s && k === 1 ? { x: lerp(s.x, to.x, u), y: to.y, z: lerp(s.z, to.z, u) } : { x: to.x, y: to.y, z: to.z }; to = n.lies; to.yaw = o.yaw - Math.PI / 2; }
+      if (!n.back && n.which === 'lap') { const tip = o.doll.lain || 0, s = n.tip === tip ? n.lies : null, u = 1 - Math.exp(-dt * 1.5); n.tip = tip; n.lies = s && k === 1 ? { x: lerp(s.x, to.x, u), y: to.y, z: lerp(s.z, to.z, u) } : { x: to.x, y: to.y, z: to.z }; const lain = to.yaw; to = n.lies; to.yaw = tip ? lain : o.yaw - Math.PI / 2; }
       m.x = lerp(n.from.x, to.x, k); m.z = lerp(n.from.z, to.z, k); m.y = lerp(n.from.y, to.y, k) + 0.16 * Math.sin(Math.PI * k) * (k < 1 ? 1 : 0); m.yaw = n.from.yaw + turnTo(to.yaw, n.from.yaw) * k;
       if (n.back) { if (n.t >= HOP) { letGo(m); m.whim = Math.max(m.whim, 20); } return; }
       m.body.rest(k < 1 || n.which === 'arms' ? 'held' : 'curl'); n.purr = (n.purr || 1.2) - dt; if (n.purr < 0 && m.body.onSound) { n.purr = 5 + Math.random() * 4; m.body.onSound('purr'); }
