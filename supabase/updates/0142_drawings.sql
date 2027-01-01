@@ -67,7 +67,7 @@
 -- the number in it, preview, which the bell shows. Neither has an actor. What goes wrong with them is a warning in the log, and the rest is done all the same.
 --
 -- DEFINED AGAIN HERE: the list of notification types (0140); the two policies for the members' rooms in the hall (0093) and hall_open_may (0123), each with the gallery beside
--- what was there. If 0063, 0070, 0093 or supabase_hall.sql (policies), 0123 (hall_open_may) or any file that makes the list of types (0066, 0079, 0080, 0084, 0085, 0120, 0126, 0140) is
+-- what was there; join_kind (0136), with 'draw'. If 0063, 0070, 0093 or supabase_hall.sql (policies), 0123 (hall_open_may), 0090, 0097, 0128, 0129 or 0136 (join_kind) or any file that makes the list of types (0066, 0079, 0080, 0084, 0085, 0120, 0126, 0140) is
 -- ever run again, run this one after it.
 --
 -- IT SWITCHES ITSELF ON: the site options drawEnabled and drawGallery, unless an admin has decided about them before. TO TAKE IT BACK: switch them off on the admin page; nothing is lost.
@@ -739,7 +739,8 @@ begin
     return jsonb_build_object('ok', false, 'reason', v_no);
   end if;
 
-  insert into public.drawing_reports (drawing_id, user_id, why) values (p_id, v_uid, p_why);
+  -- (clock_timestamp: one that has waited here for an admin's decision is later than it, and comes onto their list again.)
+  insert into public.drawing_reports (drawing_id, user_id, why, at) values (p_id, v_uid, p_why, clock_timestamp());
   update public.drawings d
      set told_at = coalesce(d.told_at, now()),
          hidden_at = case when d.judged is null and (select count(*) from public.drawing_reports r where r.drawing_id = p_id) >= round(public.hall_number('drawHideAt', 2, 1, 20))
@@ -913,7 +914,20 @@ $fn$;
 revoke execute on function public.hall_open_may(text) from public;
 grant execute on function public.hall_open_may(text) to anon, authenticated;
 
--- ── 11. Switch it on ────────────────────────────────────────────────────
+-- ── 11. Asked to sign in, because of a drawing ─────────────────────────
+-- As in 0136 (KINDS in js/guest.js), with one more word: 'draw'.
+create or replace function public.join_kind(p_kind text)
+returns boolean
+language sql
+immutable
+set search_path = public
+as $fn$
+  select coalesce(p_kind in ('top', 'other', 'game', 'inapp', 'hello', 'flower', 'view', 'garden', 'atelier', 'polaroid',
+                             'letter', 'look', 'present', 'snack', 'cat', 'items', 'photo', 'lot', 'claim', 'make', 'picnic', 'shop', 'draw'), false);
+$fn$;
+revoke execute on function public.join_kind(text) from public, anon, authenticated;
+
+-- ── 12. Switch it on ────────────────────────────────────────────────────
 -- Only while nobody has decided about it (see the header).
 update public.site_settings
    set settings = jsonb_build_object('drawEnabled', true, 'drawGallery', true) || settings, updated_at = now()
