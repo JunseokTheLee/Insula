@@ -6,7 +6,7 @@
 //   view.open(drawing, { list, acts, onClose, onGone, onSignIn })
 //        list: what ‹ › goes through, the drawing among them · acts: [{ key, icon, label, run }] or drawing -> [ … ]. run() may take its time; then
 //        the buttons are asked for anew. { soft: true } for one that is to keep quiet (throwing away), { main: true } for the first one to press
-//        onGone(drawing): reported by me. It is out of this list already; take it off the walls · onSignIn(what): a guest wants to leave a flower;
+//        onGone(drawing): reported by me. It is out of this list already; take it off the walls · onSignIn(what, drawing): a guest wants to leave a flower;
 //        without it a line of words says so
 //   view.book({ mine: Mine, acts(drawing) -> [ … ], onNew, onClose })      a draft is given to acts as { id: null, draft: true, ink, at, mine: true, by }
 //   view.update(mine)     what is in my book now, after something has been done with it. An act may give back the new Mine instead
@@ -107,9 +107,9 @@ window.Hall = window.Hall || {};
     }
     const run = a => busy(async () => { const r = await a.run(); if (r && Array.isArray(r.drawings)) update(r); });
     const flower = () => busy(async (d, mine, line) => {
-      if ((typeof me === 'undefined' || !me.id) && mine.onSignIn) { mine.onSignIn('flower'); return; }
+      if ((typeof me === 'undefined' || !me.id) && mine.onSignIn) { mine.onSignIn('flower', d); return; }
       const r = D().flower ? await D().flower(d.id) : { ok: false, reason: 'error' }; if (r.ok || r.reason === 'already') left.add(d.id); if (r.ok) play('flower');
-      if (r.reason === 'signin' && mine.onSignIn) { mine.onSignIn('flower'); return; }
+      if ((r.reason === 'signin' || r.reason === 'name') && mine.onSignIn) { mine.onSignIn('flower', d); return; }
       line(tr(r.ok ? 'drawViewFlowerSaid' : r.reason === 'already' ? 'drawViewFlowerAlready' : r.reason === 'signin' || r.reason === 'name' ? 'drawViewFlowerSignin' : r.reason === 'gone' ? 'drawViewGone' : 'drawViewFlowerFailed', { name: nameOf(d) }));
     });
 
@@ -132,14 +132,14 @@ window.Hall = window.Hall || {};
     const tell = () => busy(async (d, mine, line) => {
       const why = mine.why; if (!why) return; const r = await D().report(d.id, why); if (!r.ok && r.reason !== 'already' && r.reason !== 'gone') { line(tr(r.reason === 'signin' || r.reason === 'name' ? 'drawViewReportSignin' : r.reason === 'many' ? 'drawViewReportMany' : 'drawViewReportFailed')); return; }
       // Whatever becomes of it, I do not have to look at it any longer.
-      say(tr(r.ok ? 'drawViewReportDone' : r.reason === 'gone' ? 'drawViewGone' : 'drawViewReportAlready'), 6); large.delete(keyOf(d)); small.delete(keyOf(d)); if (mine.onGone) mine.onGone(d); if (now !== mine) return;
+      say(tr(r.ok ? 'drawViewReportDone' : r.reason === 'gone' ? 'drawViewGone' : 'drawViewReportAlready'), 6); for (const m of [inks, large, small]) m.delete(keyOf(d)); if (mine.onGone) mine.onGone(d); if (now !== mine) return;
       const i = mine.list.findIndex(k => keyOf(k) === keyOf(d)); mine.list.splice(i, 1); mine.why = null; if (!mine.list.length) { shut(); return; } mine.d = mine.list[Math.min(i, mine.list.length - 1)]; mine.seen = false; page(); el.focus({ preventScroll: true });
     });
 
     function leafTo(step) { if (!now || now.busy || now.why !== null) return; const d = now.list[at() + step]; if (!d) return; now.d = d; now.seen = false; play('step'); page(); }
     let sweep = null; const drop = () => { sweep = null; };
     leaf.addEventListener('pointerdown', e => { sweep = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; }); leaf.addEventListener('pointercancel', drop);
-    leaf.addEventListener('pointerup', e => { const s = sweep; sweep = null; if (!s) return; const dx = e.clientX - s.x; if (Math.abs(dx) > 44 && Math.abs(dx) > 1.6 * Math.abs(e.clientY - s.y)) leafTo(dx < 0 ? 1 : -1); });
+    leaf.addEventListener('pointerup', e => { const s = sweep; sweep = null; if (!s || (window.visualViewport && visualViewport.scale > 1.05)) return; const dx = e.clientX - s.x; if (Math.abs(dx) > 44 && Math.abs(dx) > 1.6 * Math.abs(e.clientY - s.y)) leafTo(dx < 0 ? 1 : -1); });
     // keep: another one takes its place at once.
     function shut(keep) {
       if (!now) return; const was = now; end(); if (was.stop) was.stop.abort(); now = null; el.classList.remove('on'); H.ui.endDialog(el); clearTimeout(hideTimer);
