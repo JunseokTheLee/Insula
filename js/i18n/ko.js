@@ -469,7 +469,7 @@ const T = {
   monsterNews_wonFar: '마을에서 먹보\u00a0얼룩을 물리쳤어요!', monsterNews_wonNear: '먹보\u00a0얼룩이 알록달록해져서 바다로 돌아갔어요!', monsterBow: '마을 하늘에 무지개가 떴어요',
   monsterNews_lostFar: '먹보\u00a0얼룩이 마을의 색을 먹고 갔어요', monsterNews_lostNear: '먹보\u00a0얼룩이 배불리 먹고 바다로 돌아갔어요', monsterNews_greyFar: '마을이 지금 잿빛이에요', monsterNews_greyNear: '마을이 잿빛이 되었어요', monsterWashBack: '얼룩을 씻으면 색이 돌아와요',
   monsterInMinutes: '{n}분 안에 도착해요', monsterMinutesLeft: '{n}분쯤 남았어요', monsterADay: '하루', monsterHour: '{n}시간', monsterHours: '{n}시간',
-  monsterTitle: '먹보\u00a0얼룩을 물리쳐요', monsterHow1: '물감 채우기', monsterHow1Text: '잔디의 이젤 곁 둥근 선 안에 서면 물감이 차요. 한 번에 {n}발이고, 가득 찰 때까지 계속 차요', monsterHow2: '얼룩에게 쏘기', monsterHow2Text: '가까이 가서 큰 단추를 눌러요. 맞은 자리가 그림의 색으로 물들어요', monsterHow3: '먹물 피하기', monsterHow3Text: '먹물이 날아오면 옆으로 비켜요. 맞아도 잠깐 느려질 뿐이에요',
+  monsterTitle: '먹보\u00a0얼룩을 물리쳐요', monsterHow1: '물감 채우기', monsterHow1Text: '이젤 둘레의 둥근 선 안에 서 있으면 {n}발씩 계속 차요', monsterHow2: '얼룩에게 쏘기', monsterHow2Text: '가까이 가서 큰 단추를 눌러요. 맞은 자리가 그림의 색으로 물들어요', monsterHow3: '먹물 피하기', monsterHow3Text: '먹물이 날아오면 옆으로 비켜요. 맞아도 잠깐 느려질 뿐이에요',
   monsterTogether: '혼자서도 할 수 있고, 여럿이면 더 쉬워요.', monsterGift: '물감을 {least}번 이상 맞히고 물리치면 그림열매 {n}개를 받아요', monsterRisk: '시간 안에 물리치지 못하면 마을이 {time} 동안 잿빛이 돼요. 그래도 집과 식물은 그대로이고, 얼룩을 씻으면 색이 돌아와요.', monsterRiskFruits: '마당의 열매는 그때까지 기다려요.',
   monsterWashTitle: '마을의 색을 되찾아요', monsterWash1: '얼룩 씻기', monsterWash1Text: '바닥의 얼룩 앞에서 큰 단추를 눌러요. 몇 번이면 씻겨요', monsterWash2: '색 돌아오기', monsterWash2Text: '씻은 자리부터 색이 돌아오고, 가까이 있는 망가진 물건도 고쳐져요',
   monsterClock: '남은 시간', monsterClockSoon: '먹보\u00a0얼룩이 올 때까지', monsterStainsLeft: '얼룩 {n}곳', monsterStains: '남은 얼룩', monsterFilled: '먹보\u00a0얼룩이 색으로 물든 정도', monsterCrowd: '{n}명이 함께해요', monsterCrowd1: '한 명이 물리치고 있어요',
