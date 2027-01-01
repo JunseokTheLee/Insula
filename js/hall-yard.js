@@ -33,7 +33,7 @@
 //
 // A thing that stands in the atelier or on the village's common ground cannot stand here as well: it is in the tray all the same and says where it is.
 //
-// TRIED OUT. While things are bought at the shop only (js/hall-shops-plan.js, 5) what is not mine can stand here all the same until "done",
+// TRIED OUT. While things are sold at the shop only (js/hall-shops-plan.js, 5) what is not mine can stand here all the same until "done",
 // and goes into the basket then. It is told apart by counting, as in the atelier: js/hall-atelier-shop.js, "TRYING THINGS OUT".
 "use strict";
 (function (H) {
@@ -201,8 +201,10 @@
       // What has been saved by itself meanwhile is taken back as well.
       busy = true; h.village().mineYard(back, true); send(back).then(r => { if (it === turn) busy = false; if (by !== me.id) return; if (r.ok || elsewhere(back, r)) saved(r.yard || back); else lost(w); });
     }
-    async function done() {
+    async function done(asked = false) {
       if (!work || work.saving) return; settle(); const w = work; if (!changed() && (!ways() || w.house.gate)) { forget(); end(); refresh(w); play('pop'); if (w.auto) say(tr('yardSaved'), 5); return; }
+      // Some of it is not mine yet: now, for fruits, or done without (js/hall-atelier-shop.js, bill).
+      const had0 = asked !== true && canGet() && trial(w); if (had0 && had0.size && !sheetOpen()) { openSheet({ bill: { had: () => (work === w ? trial(w) : null), done } }); if (sheetOpen()) return; }
       const by = me.id, left1 = real(w), sent = meant(left1), had = trial(w), tell2 = ms => { if (had && had.size) setTimeout(() => T.keep(had, say), ms); };
       if (had && !w.growing && !w.loose && sign(left1) === w.was && (!ways() || left1.house.gate)) { forget(); end(); refresh(w); play('pop'); tell2(0); return; }
       select(-1); w.saving = true; quiet(true); const r = await send(sent); w.saving = false;
@@ -238,13 +240,13 @@
       const el = make('section', 'hallas hallyd'), top = make('div', 'hallas-top'), pill = make('div', 'hallas-pill'), count = make('strong'), more = make('span'), tray = make('div', 'hallas-tray'), tabs = make('div', 'hallas-tabs'), list = make('div', 'hallas-list'), tools = make('div', 'hallas-tools'), name = make('span', 'hallas-name'), live = make('p', 'hallu-sr');
       el.inert = true; el.setAttribute('aria-label', tr('yardFit')); pill.setAttribute('role', 'status'); live.setAttribute('role', 'status'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('atelierTray')); tools.setAttribute('role', 'group');
       const no = button({ cls: 'h-btn small', text: tr('atelierArrangeCancel') }, cancel), yes = button({ cls: 'h-btn main small', icon: 'check', text: tr('atelierArrangeDone') }, done);
-      const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway()), swap = button({ cls: 'h-btn small', icon: 'fruit', text: tr('atelierSell') }, () => sellThis());
+      const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway()), swap = button({ cls: 'h-btn small', icon: 'fruit', text: tr('atelierSell') }, () => sellThis()), buy = button({ cls: 'h-btn small main', icon: 'fruit', text: '' }, () => { const t = work && work.things[work.sel]; if (!t || work.saving) return; play('pop'); openSheet({ key: t.key, tried: true }); }); buy.hidden = true;
       const kinds = [['things', 'yardTabThings', 'box'], ['colours', 'yardTabColours', 'palette'], ['front', 'yardTabFront', 'yard'], [GATE, 'yardTabGate', 'gate']].map(([id, word1, pic]) => {
         const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); reveal(BUILT); say(hint(), 3); });
         b.dataset.tab = id; return b;
       });
-      pill.append(count, more); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away, swap); tray.append(tabs, list); el.append(top, tools, tray, live); if (ours) mount.append(el);
-      return { el, top, count, more, tray, list, tools, name, round, away, swap, kinds, live, done: yes, word: yes.lastElementChild };
+      pill.append(count, more); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away, swap, buy); tray.append(tabs, list); el.append(top, tools, tray, live); if (ours) mount.append(el);
+      return { el, top, count, more, tray, list, tools, name, round, away, swap, buy, kinds, live, done: yes, word: yes.lastElementChild };
     })();
     let size = { w: 0, h: 0, side: false, room: 0, top: 0 };
     function measure() { const w = stage.clientWidth, t = hud.tray, tall = stage.clientHeight, side = w > tall; size = { w, h: tall, side, room: side ? t.offsetWidth : t.offsetHeight, top: hud.top.offsetHeight + hud.top.offsetTop }; }
@@ -264,7 +266,7 @@
     }
     function things() {
       const out = [], keys = [...owned.keys()].reverse().filter(k => Y.may(k) && owned.get(k) > 0), box = keys.filter(k => left(k) > 0), away = keys.filter(k => left(k) <= 0 && (up.get(k) || 0) + (given.get(k) || 0) > 0).sort((a, b) => !!given.get(a) - !!given.get(b));
-      if (canGet()) { const more = button({ cls: 'h-tile hallas-more', text: tr(tries() ? 'furnTrayTryYard' : 'atelierTrayMore') }, () => { play('pop'); openSheet({}); }); more.prepend(icon('plus')); more.dataset.key = 'more'; out.push(more); }
+      if (canGet()) { const more = button({ cls: 'h-tile hallas-more', text: tr('atelierTrayMore') }, () => { play('pop'); openSheet({}); }); more.prepend(icon('plus')); more.dataset.key = 'more'; out.push(more); }
       out.push(...trade());
       for (const k of box) out.push(tile(k, { n: left(k), label: left(k) > 1 ? tr('atelierShopHave', { n: left(k) }) : '' }, () => put(k)));
       if (!box.length && !work.things.length && !away.length) out.push(make('p', 'hallas-none', tr('yardNothing')));
@@ -319,7 +321,7 @@
       const out = [];
       for (const i of window.ATELIER_ITEMS.filter(k => k.kind === kind)) {
         const have = (owned.get(i.key) || 0) > 0; if (!have && !canGet()) continue;
-        const b = tile(i.key, { label: have ? '' : tr('atelierShopFruits', { n: i.price }), pressed: work.house[kind] === i.key }, () => { if (work.saving) return; if (owned.get(i.key)) dress({ [kind]: i.key }); else { play('pop'); openSheet({ key: i.key }); } });
+        const b = tile(i.key, { label: have ? '' : tr('atelierShopFruits', { n: i.price }), pressed: work.house[kind] === i.key }, () => { if (work.saving) return; if (owned.get(i.key)) dress({ [kind]: i.key }); else { play('pop'); openSheet({ key: i.key, tried: tries() && work.house[kind] === i.key }); } });
         if (!have) { const cost = make('span', 'hallas-cost'); cost.append(icon('fruit'), make('b', '', String(i.price))); if (fruits != null && i.price > fruits) cost.classList.add('dear'); b.append(cost); b.classList.add('hallyd-get'); if (tries() && work.house[kind] === i.key) T.mark(b); }
         out.push(b);
       }
@@ -339,7 +341,7 @@
     }
     function select(i) {
       if (!work) return; work.sel = i; const t = work.things[i]; if (world.yard.airy) world.yard.airy(!!t); hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
-      hud.tools.classList.toggle('tried', !!t && beyond(work.things, i)); if (t) { hud.swap.hidden = !canGet() || beyond(work.things, i) || !itemOf(t.key).price || !mayGo(t.key); hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); showPad(t, itemOf(t.key), lift(i)); } else hidePad();
+      hud.tools.classList.toggle('tried', !!t && beyond(work.things, i)); hud.buy.hidden = !t || !canGet() || !beyond(work.things, i); if (!hud.buy.hidden) hud.buy.lastElementChild.textContent = tr('furnBuyFor', { n: itemOf(t.key).price }); if (t) { hud.swap.hidden = !canGet() || beyond(work.things, i) || !itemOf(t.key).price || !mayGo(t.key); hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); showPad(t, itemOf(t.key), lift(i)); } else hidePad();
       if (work.tab === 'things') hud.list.querySelectorAll('[data-at]').forEach(b => { const is = b.dataset.at === `at${i}`; b.setAttribute('aria-pressed', String(is)); if (is) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     }
 

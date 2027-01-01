@@ -34,6 +34,10 @@
 .furn-pics{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;}
 .furn-emblem{position:relative;display:grid;place-items:center;width:150px;height:150px;border-radius:42px;background:#fff1d2;box-shadow:0 5px 0 var(--h-lip);}
 
+/* ---- "done", and what has been tried out is not mine yet ---- */
+.furn-bill{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:290px;} .furn-billed{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:26px;background:#fff1d2;box-shadow:0 4px 0 var(--h-lip);} .furn-billed .h-badge{position:absolute;right:-6px;top:-6px;}
+@media (max-height:480px){ .furn-bill{max-width:210px;gap:8px;} .furn-billed{width:64px;height:64px;border-radius:20px;} }
+
 /* ---- only being tried out ---- a little basket on the tile. */
 .furn-mark{--font:var(--h-cute);position:absolute;left:-5px;top:-8px;z-index:1;display:inline-flex;align-items:center;gap:1px;padding:3px 4px;border-radius:999px;background:var(--h-milk);box-shadow:0 0 0 2px var(--h-ink,#5a3f30);font-size:14px;line-height:1;} .furn-mark .hi{font-size:19px;} .furn-mark b{padding-right:4px;font-weight:400;}
 .hallas-tools.tried .hallas-name::after{content:'';display:inline-block;width:22px;height:22px;margin-left:5px;vertical-align:-5px;background:var(--furn-basket) center/contain no-repeat;}

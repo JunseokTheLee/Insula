@@ -774,10 +774,10 @@ const T = {
   furnLack: '열매가 {n}개 모자라요.', furnLackOut: '이것을 빼면 살 수 있어요: {what}', furnLackMore: '정원에서 열매를 더 모은 다음에 와 주세요. 담은 것은 그대로 있어요',
   furnLost: '답이 오지 않아 멈췄어요. 다시 눌러도 열매가 두 번 쓰이지 않아요', furnFailed: '지금은 더 사지 못했어요. 남은 것은 장바구니에 그대로 있어요', furnWait: '가구 상점을 열고 있어요', furnClosed: '지금은 가구 상점을 열 수 없어요. 조금 뒤에 다시 와 주세요',
   furnCame: '가구 {n}개를 데려왔어요!', furnCameSome: '{n}개를 데려왔어요.', furnCameText: '모두 보관함에 있어요. 이제 마음에 드는 자리에 놓아 보세요', furnGoRoom: '내 아뜰리에로 가서 놓기', furnGoYard: '내 마당으로 가서 놓기',
-  furnTrayTry: '새 가구 놓아 보기', furnTrayTryYard: '새로 놓아 보기', furnTryingYard: '마당 소품 놓아 보기', furnTrying: '가구 놓아 보기', furnTry: '놓아 보기', furnTried: '놓아 보는 중', furnKeptOne: '놓아 본 것은 장바구니에 담아 두었어요', furnKept: '놓아 본 {n}가지는 장바구니에 담아 두었어요', furnKeptSome: '장바구니가 가득 찼어요. 놓아 본 것 가운데 {lost}개는 담지 못했어요',
+  furnBill: '놓아 본 것', furnBillOne: '{name}, 데려올까요?', furnBillAsk: '놓아 본 {n}개를 데려올까요?', furnBillSum: '모두 그림열매 {cost}개예요.', furnBillFew: '그림열매 {cost}개가 필요한데 {n}개가 모자라요.', furnBillLater: '사지 않으면 가구 상점 장바구니에 담아 둘게요', furnBillNot: '사지 않고 완료', furnMine: '{name}, 이제 내 것이에요', furnBuyGive: '사서 놓기', furnTry: '놓아 보기', furnTried: '놓아 보는 중', furnKeptOne: '놓아 본 것은 가구 상점 장바구니에 담아 두었어요', furnKept: '놓아 본 {n}가지는 가구 상점 장바구니에 담아 두었어요', furnKeptSome: '장바구니가 가득 찼어요. 놓아 본 것 가운데 {lost}개는 담지 못했어요',
   furnGuideTown: '아뜰리에 마을 가운데, 바다로 내려가는 길 옆에 가구 상점이 있어요. 놓여 있는 가구도 거기서 바로 팔 수 있어요',
-  furnGuide: '사고파는 일은 가구 상점에서 해요', furnGuideText: '우리의 정원 바닷가에 가구 상점이 있어요. 놓여 있는 가구도 거기서 바로 팔 수 있어요', furnGuideGo: '가구 상점으로 가기', furnGuideStay: '계속 꾸미기',
-  furnTryingHere: '내 화면에만 보여요. 떠나면 장바구니로 가요', furnTryHere: '놓아 보는 중', furnTryingTitle: '{thing} · 놓아 보는 중', furnTryHereText: '아직 내 것이 아니라서 내 화면에만 보여요. 가구 상점에서 사면 마을에 놓을 수 있어요', furnTryOther: '다른 것 고르기', furnTryOff: '치우기',
+  furnGuide: '파는 일은 가구 상점에서 해요', furnGuideText: '우리의 정원 바닷가에 가구 상점이 있어요. 놓여 있는 가구도 거기서 바로 팔 수 있어요', furnGuideGo: '가구 상점으로 가기', furnGuideStay: '계속 꾸미기',
+  furnTryingHere: '내 화면에만 보여요. 마음에 들면 바로 사서 놓아 보세요', furnTryHere: '놓아 보는 중', furnTryingTitle: '{thing} · 놓아 보는 중', furnTryHereText: '아직 내 것이 아니라서 내 화면에만 보여요. 사면 바로 마을에 놓여요', furnTryOther: '다른 것 고르기', furnTryOff: '치우기',
   // shops: D, above this line only
 
   // ----

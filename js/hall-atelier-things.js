@@ -144,7 +144,7 @@
 
   // ==================== for everybody ====================
   function made(THREE, key, far = false) {
-    const id = far ? key + ' far' : key; if (!shapesOf.has(id)) { const make = models[key], item = window.atelierItem(key); if (!make || !item) return null; const k = kit(THREE, far); make(k); shapesOf.set(id, k.done((item.kind === 'floor' || item.kind === 'yard') && !item.small && !item.flat)); }
+    const id = far ? key + ' far' : key; if (!models[key]) return null; if (!shapesOf.has(id)) { const make = models[key], item = window.atelierItem(key); if (!item) return null; const k = kit(THREE, far); make(k); shapesOf.set(id, k.done((item.kind === 'floor' || item.kind === 'yard') && !item.small && !item.flat)); }
     return shapesOf.get(id);
   }
   const skin = (THREE, name) => { if (!skins.has(name)) { const m = new THREE.MeshBasicMaterial(name === 'glow' ? { vertexColors: true } : { vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false }); m.userData.shared = true; skins.set(name, m); } return skins.get(name); };

@@ -68,8 +68,9 @@
 // for a yard can be got in here, too, and lies in the box in the same way; a fence and stepping stones are
 // chosen in the yard only. While there are no yards nothing of this is seen, and nothing counted.
 //
-// TRYING THINGS OUT (js/hall-shops-plan.js, 5; Hall.tryOuts, js/hall-shops-furniture.js). While things are bought at the shop
-// only, one that is not mine can be put up all the same. Nothing marks it in the draft: of each key as many as I have
+// TRYING THINGS OUT (js/hall-shops-plan.js, 5; Hall.tryOuts, js/hall-shops-furniture.js). While things are sold at the shop
+// only, one that is not mine can be put up all the same, and be bought where it stands: from its own button, or all of them
+// on "done" (bill). Nothing marks it in the draft: of each key as many as I have
 // are mine, and the last ones beyond that are only being tried out (extra, tried). So whatever is sent is what is mine by
 // its own counting (real), and one that becomes mine meanwhile simply is.
 "use strict";
@@ -180,9 +181,9 @@
       if (document.activeElement && hud.el.contains(document.activeElement)) document.activeElement.blur();
     }
     function cancel() { if (!work || work.saving) return; forget(); end(); refresh(); play('pop', 0.7); }
-    async function done() {
+    async function done(asked = false) {
       if (!work || work.saving) return; settle(); if (!changed()) { forget(); end(); refresh(); play('pop'); return; }
-      const w = work, mine = turn, sent = real(w), had = trial(w); if (had && sign(sent) === w.was) { forget(); end(); refresh(); play('pop'); T.keep(had, say); return; }
+      const w = work, mine = turn, sent = real(w), had = trial(w); if (asked !== true && had && had.size) { openSheet('bill', { bill: { had: () => (work === w ? trial(w) : null), done } }); if (sheet.open) return; } if (had && sign(sent) === w.was) { forget(); end(); refresh(); play('pop'); T.keep(had, say); return; }
       select(-1); w.saving = true; hud.el.classList.add('saving'); hud.done.setAttribute('aria-disabled', 'true'); hud.word.textContent = tr('atelierArrangeSaving'); const r = await send(sent); w.saving = false;
       if (r.ok) { forget(); if (had && had.size) { const grows = room && r.state && r.state.level > room.state.level; setTimeout(() => T.keep(had, say), grows ? 4200 : 160); } } if (mine !== turn || work !== w) { if (r.ok && mine === turn && !work) saved(r.state); return; }
       hud.el.classList.remove('saving'); hud.done.removeAttribute('aria-disabled'); hud.word.textContent = tr('atelierArrangeDone');
@@ -214,10 +215,10 @@
       const el = make('section', 'hallas'), top = make('div', 'hallas-top'), pill = make('div', 'hallas-pill'), count = make('strong'), how = make('span'), tray = make('div', 'hallas-tray'), tabs = make('div', 'hallas-tabs'), list = make('div', 'hallas-list'), tools = make('div', 'hallas-tools'), name = make('span', 'hallas-name'), live = make('p', 'hallu-sr');
       el.inert = true; el.setAttribute('aria-label', tr('atelierArrange')); pill.setAttribute('role', 'status'); live.setAttribute('role', 'status'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('atelierTray')); tools.setAttribute('role', 'group');
       const no = button({ cls: 'h-btn small', text: tr('atelierArrangeCancel') }, cancel), yes = button({ cls: 'h-btn main small', icon: 'check', text: tr('atelierArrangeDone') }, done);
-      const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway());
+      const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway()), buy = button({ cls: 'h-btn small main', icon: 'fruit', text: '' }, () => { const t = work && work.things[work.sel]; if (!t || work.saving) return; play('pop'); openSheet(undefined, { only: itemOf(t.key), tried: true }); }); buy.hidden = true;
       const kinds = [['box', 'atelierTrayBox', 'box'], ['up', 'atelierTrayUp', 'home'], ['paper', 'atelierTrayPaper', 'picture'], ['boards', 'atelierTrayBoards', 'fit']].map(([id, word, pic]) => { const b = button({ cls: 'h-tab', icon: pic, text: tr(word) }, () => { if (!work || work.tab === id) return; work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); }); b.dataset.tab = id; return b; });
-      pill.append(count, how); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away); tray.append(tabs, list); el.append(top, tools, tray, live); mount.append(el);
-      return { el, top, count, how, tray, list, tools, name, round, away, kinds, live, done: yes, word: yes.lastElementChild };
+      pill.append(count, how); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away, buy); tray.append(tabs, list); el.append(top, tools, tray, live); mount.append(el);
+      return { el, top, count, how, tray, list, tools, name, round, away, buy, kinds, live, done: yes, word: yes.lastElementChild };
     })();
     let size = { w: 0, h: 0, side: false, room: 0, top: 0 };
     function measure() { const w = stage.clientWidth, h = stage.clientHeight, side = w > h, t = hud.tray; size = { w, h, side, room: side ? t.offsetWidth : t.offsetHeight, top: hud.top.offsetHeight + hud.top.offsetTop }; }
@@ -233,7 +234,7 @@
       if (tab === 'up') {
         work.things.forEach((t, i) => { const b = tile(t.key, { on: i === work.sel }, () => { play('pop', 0.6); select(i === work.sel ? -1 : i); }); b.dataset.at = `at${i}`; if (tried(i)) T.mark(b); list1.push(b); }); if (!list1.length) list1.push(make('p', 'hallas-none', tr('atelierTrayNone')));
       } else {
-        const more = button({ cls: 'h-tile hallas-more', text: tr(tries() ? 'furnTrayTry' : 'atelierTrayMore') }, () => { play('pop'); openSheet(tab === 'box' ? undefined : 'surface'); }); more.prepend(icon('plus')); more.dataset.key = 'more'; list1.push(more);
+        const more = button({ cls: 'h-tile hallas-more', text: tr('atelierTrayMore') }, () => { play('pop'); openSheet(tab === 'box' ? undefined : 'surface'); }); more.prepend(icon('plus')); more.dataset.key = 'more'; list1.push(more);
         // (There with everything put up as well: the sheet says then what to do.)
         if (window.ATELIER_ITEMS.some(i => i.price && owned.get(i.key) > out(i.key) && mayGo(i) > 0 && (tab === 'box' ? !surface(i) : i.kind === tab))) { const trade = button({ cls: 'h-tile hallas-trade', text: tr('atelierSell') }, () => { play('pop'); openSheet('sell'); }); trade.prepend(icon('fruit')); trade.dataset.key = 'trade'; list1.push(trade); }
         if (tab === 'box') {
@@ -245,7 +246,7 @@
             const n = out(k), away1 = !inYard(k) && given(k), word = n ? tr(away1 ? 'commonsUp' : 'atelierInYard') : tr(lot === false ? 'atelierForYardNoLot' : 'atelierForYard'), b = tile(k, { label: word }, () => { play('pop', 0.6); say(n ? tr(away1 ? 'commonsUpHow' : 'atelierInYardOf', { name: named(k) }) : word, 5); });
             b.dataset.key = `yard-${k}`; b.classList.add('away'); const chip = make('span', 'hallas-where', tr(away1 ? 'commonsChip' : 'atelierGroupYard')); chip.setAttribute('aria-hidden', 'true'); b.append(chip); list1.push(b);
           }
-        } else for (const i of window.ATELIER_ITEMS) if (i.kind === tab && owned.get(i.key)) list1.push(tile(i.key, { on: (tab === 'paper' ? work.wall : work.floor) === i.key }, () => dress(i))); else if (i.kind === tab && (work.wall === i.key || work.floor === i.key)) list1.push(T.mark(tile(i.key, { on: true }, () => play('pop', 0.6))));
+        } else for (const i of window.ATELIER_ITEMS) if (i.kind === tab && owned.get(i.key)) list1.push(tile(i.key, { on: (tab === 'paper' ? work.wall : work.floor) === i.key }, () => dress(i))); else if (i.kind === tab && (work.wall === i.key || work.floor === i.key)) list1.push(T.mark(tile(i.key, { on: true, label: tr('atelierShopFruits', { n: i.price }) }, () => { if (work.saving) return; play('pop'); openSheet(undefined, { only: i, tried: true }); })));
       }
       list.textContent = ''; list.append(...list1); list.scrollTo(...at); if (focus) { const b = list.querySelector(`[data-at="${focus}"],[data-key="${focus}"]`) || list.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
     }
@@ -256,7 +257,7 @@
     }
     function select(i) {
       if (!work) return; work.sel = i; const t = work.things[i]; hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
-      if (t) { const it = itemOf(t.key), wall = it.kind === 'wall'; hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); hud.tools.classList.toggle('tried', tried(i)); hud.round.toggleAttribute('hidden', wall); showPad(t, it, P.lift(work.things, i)); } else hidePad();
+      if (t) { const it = itemOf(t.key), wall = it.kind === 'wall'; hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); hud.tools.classList.toggle('tried', tried(i)); hud.buy.hidden = !tried(i); if (tried(i)) hud.buy.lastElementChild.textContent = tr('furnBuyFor', { n: it.price }); hud.round.toggleAttribute('hidden', wall); showPad(t, it, P.lift(work.things, i)); } else hidePad();
       if (work.tab === 'up') { hud.list.querySelectorAll('[data-at]').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); const b = hud.list.children[i]; if (t && b && b.dataset.at) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     }
 
@@ -497,7 +498,7 @@
       if (sheet.open || work || !H.yard) return false; const used = o.used, only = o.key ? itemOf(o.key) : null; if (o.key && !only) return false;
       const counted = n => (typeof n === 'function' ? k => n(k) || 0 : k => (n instanceof Map ? n.get(k) : (n || {})[k]) || 0);
       outside = { ...o, only, used: counted(used), saved: counted(o.saved) }; owned = new Map(o.owned instanceof Map ? o.owned : Object.entries(o.owned || {})); fruits = o.fruits == null ? null : o.fruits;
-      openSheet(o.sell ? 'sell' : undefined); return true;
+      openSheet(o.sell ? 'sell' : o.bill ? 'bill' : undefined, { only, tried: !!o.tried, bill: o.bill }); return sheet.open;
     }
     // ---- at the furniture shop ----
     // One page of it after the other, in the same sheet.
@@ -509,15 +510,16 @@
     }
     // One of it is paid for. A ticket nobody knows the end of is kept beyond this page as well (T.ticket): it is sent again, and never paid twice.
     async function pay(key) {
-      const from = outside, m = market(), id = tickets.get(key) || (m && T.ticket(key)) || ticket(); tickets.set(key, id); if (m) T.ticket(key, id);
+      const from = outside, m = market(), kept = m || tries(), id = tickets.get(key) || (kept && T.ticket(key)) || ticket(); tickets.set(key, id); if (kept) T.ticket(key, id);
       let r = null; try { r = await data.buy(key, id); } catch (e) { console.error('hall atelier shop error:', e); r = { ok: false, lost: true }; }
-      if (m ? r.ok || ['fruits', 'full', 'none'].includes(r.reason) : !r.lost) { tickets.delete(key); if (m) T.ticket(key, null); }
+      if (kept ? r.ok || ['fruits', 'full', 'none'].includes(r.reason) : !r.lost) { tickets.delete(key); if (kept) T.ticket(key, null); }
       if (r.owned) owned = keepOrder(r.owned, r.ok ? key : null); if (r.fruits != null) { fruits = r.fruits; if (shop.onFruits) shop.onFruits(fruits); }
       if (from && r.owned && from.onOwned) from.onOwned(new Map(owned), fruits); if (m && sheet.open && outside === from) purse(); return r;
     }
-    function openSheet(tab) {
+    // only: the card of this one and nothing else; tried: it stands there already; bill: what has been tried out, on "done" (bill).
+    function openSheet(tab, { only = null, tried = false, bill: due = null } = {}) {
       if (sheet.open || (!outside && (!work || work.saving))) return; settle(); select(-1); if (H.fruits && H.fruits.have != null) fruits = H.fruits.have;
-      if (tab && WORD[tab]) sheet.tab = tab; sheet.selling = tab === 'sell'; if (market()) { sheet.el.dataset.market = ''; sheet.tabs.before(market().bar); } else delete sheet.el.dataset.market; sheet.title.textContent = outside && outside.title ? outside.title : tr(sheet.selling ? 'atelierSell' : outside ? (tries() && !market() ? 'furnTryingYard' : 'yardStore') : tries() ? 'furnTrying' : 'atelierShop'); sheet.open = true; clearTimeout(sheet.timer); sheet.el.hidden = false; sortTabs(); if (market()) show(market().first); else if (sheet.selling && tries()) guide(); else if (outside && outside.only) { purse(); look(outside.only); } else if (sheet.selling && outside && outside.part) { purse(); part(itemOf(outside.part)); } else if (sheet.selling) sale(); else browse(); void sheet.el.offsetWidth; sheet.el.classList.add('on'); cover(); dialog(sheet.el, { onEscape: () => { if (sheet.back && !sheet.busy) sheet.back(); else closeSheet(); } }); seeTab();
+      sheet.only = only; sheet.tried = tried; if (tab && WORD[tab]) sheet.tab = tab; sheet.selling = tab === 'sell'; if (market()) { sheet.el.dataset.market = ''; sheet.tabs.before(market().bar); } else delete sheet.el.dataset.market; sheet.title.textContent = outside && outside.title ? outside.title : tr(sheet.selling ? 'atelierSell' : due ? 'furnBill' : outside ? 'yardStore' : 'atelierShop'); sheet.open = true; clearTimeout(sheet.timer); sheet.el.hidden = false; sortTabs(); if (market()) show(market().first); else if (sheet.selling && tries()) guide(); else if (due) bill(due); else if (only) { purse(); look(only); } else if (sheet.selling && outside && outside.part) { purse(); part(itemOf(outside.part)); } else if (sheet.selling) sale(); else browse(); void sheet.el.offsetWidth; sheet.el.classList.add('on'); cover(); dialog(sheet.el, { onEscape: () => { if (sheet.back && !sheet.busy) sheet.back(); else closeSheet(); } }); seeTab();
     }
     function closeSheet() {
       if (!sheet.open) return; const o = outside; outside = null; sheet.open = false; sheet.back = null; sheet.el.classList.remove('on'); endDialog(sheet.el); sheet.timer = setTimeout(() => { sheet.el.hidden = true; sheet.body.textContent = ''; if (o && o.market) o.market.bar.remove(); }, still() ? 0 : FADE); uncover(); fill(); tell(); if (o && o.onClose) o.onClose();
@@ -547,11 +549,36 @@
       }
       sheet.body.textContent = ''; sheet.body.append(list.length ? grid : make('p', 'hallas-none', tr(m ? 'furnSellNone' : outside ? 'yardSellNone' : 'atelierSellNone'))); if (data.giftedOf && window.ATELIER_ITEMS.some(i => data.giftedOf(i.key))) sheet.body.append(make('p', 'h-text hallas-given', tr('giftFurnitureNoTrade'))); sheet.body.scrollTop = top; if (focus) (sheet.body.querySelector(`[data-key="${focus}"]`) || sheet.body.querySelector('button') || sheet.el).focus({ preventScroll: true });
     }
-    // While I decorate, and things are bought and sold at the shop only: where that is.
+    // While I decorate, and things are sold at the shop only: where that is.
     function guide() {
       const card = make('div', 'hallas-one'), pic = make('div', 'furn-emblem'), words = make('div', 'hallas-say'), row = make('div', 'hallc-row hallas-row'), stay = button({ cls: 'h-btn', text: tr('furnGuideStay') }, () => closeSheet()), go = T.go && button({ cls: 'h-btn main', icon: 'walk', text: tr('furnGuideGo') }, () => { closeSheet(); setTimeout(T.go, 80); });
       pic.append(window.atelierItemPic('armchair_butter', 104)); words.append(make('strong', 'hallas-called', tr('furnGuide')), make('p', 'h-text hallas-about', tr(H.gardenPlan && H.gardenPlan.stalls && H.gardenPlan.stalls(101).length ? 'furnGuideTown' : 'furnGuideText'))); row.append(...[go, stay].filter(Boolean)); card.append(pic, words, row);
       sheet.back = null; sheet.calm = performance.now() + CALM; sheet.tabs.hidden = true; sheet.el.dataset.step = 'one'; purse(); sheet.body.replaceChildren(card); sheet.body.scrollTop = 0; (go || stay).focus({ preventScroll: true });
+    }
+    // "Done", and some of what stands there is not mine yet: all of it for fruits now, or done without. { had(): Map<key, n> | null, as it is now · done(true) }
+    function bill(due) {
+      const card = make('div', 'hallas-one'), pic = make('div', 'furn-bill'), words = make('div', 'hallas-say'), ask = make('p', 'hallas-ask'), note = make('p', 'h-text hallas-note'), row = make('div', 'hallc-row hallas-row');
+      ask.setAttribute('role', 'status'); ask.id = 'hallasAsk'; note.id = 'hallasNote'; words.append(ask, note); card.append(pic, words, row);
+      sheet.back = null; sheet.calm = performance.now() + CALM; sheet.tabs.hidden = true; sheet.el.dataset.step = 'one'; purse(); sheet.body.replaceChildren(card); sheet.body.scrollTop = 0;
+      const list = () => [...(due.had() || [])], sum = l => l.reduce((n, [k, q]) => n + itemOf(k).price * q, 0), over = () => { closeSheet(); due.done(true); };
+      const no = button({ cls: 'h-btn', text: tr('furnBillNot') }, () => { if (!sheet.busy) over(); }), stay = button({ cls: 'h-btn', text: tr('furnGuideStay') }, () => { if (!sheet.busy) closeSheet(); });
+      function draw(word = '') {
+        const l = list(), cost = sum(l), n = l.reduce((a, [, q]) => a + q, 0), lack = fruits == null ? 0 : cost - fruits, few = lack > 0 && !l.some(([k]) => tickets.has(k) || T.ticket(k));
+        pic.replaceChildren(...l.slice(0, 6).map(([k, q]) => { const b = make('span', 'furn-billed'); b.append(window.atelierItemPic(k, 66)); if (q > 1) b.append(make('span', 'h-badge', `×${q}`)); return b; }));
+        ask.textContent = tr(n === 1 ? 'furnBillOne' : 'furnBillAsk', { n, name: named(l[0][0]) }); note.textContent = [word, few ? tr('furnBillFew', { cost, n: lack }) : tr('furnBillSum', { cost }), tr('furnBillLater')].filter(Boolean).join(' '); card.classList.toggle('few', few);
+        const yes = few ? null : button({ cls: 'h-btn main', icon: 'fruit', text: tr('furnBuyFor', { n: cost }) }, go); if (yes) yes.setAttribute('aria-describedby', 'hallasAsk hallasNote');
+        row.replaceChildren(...[yes, no, stay].filter(Boolean)); row.firstElementChild.focus({ preventScroll: true });
+      }
+      // One after the other, each with a ticket of its own; the first that is refused ends it, and what has come by then is mine.
+      async function go() {
+        if (sheet.busy || performance.now() < sheet.calm) return; sheet.busy = true; card.classList.add('busy'); for (const b of row.children) b.setAttribute('aria-disabled', 'true'); note.textContent = '';
+        const mine = turn, all = list().flatMap(([k, q]) => Array(q).fill(k)); let r = { ok: true }, n = 0;
+        for (const k of all) { ask.textContent = tr('furnBuying', { n: ++n, all: all.length }); r = await pay(k); if (!r.ok) break; if (T.count(k)) T.take(k); if (!sheet.open || !card.isConnected || mine !== turn) break; }
+        sheet.busy = false; card.classList.remove('busy'); if (!sheet.open || !card.isConnected || mine !== turn) return; purse();
+        if (!list().length) { play('gift', 0.8); over(); return; }
+        sheet.calm = performance.now() + CALM; draw(tr(r.lost ? 'atelierShopLost' : 'atelierShopFailed'));
+      }
+      draw();
     }
     // One of them, large: gone for good, so it is asked once more.
     function part(i) {
@@ -610,7 +637,7 @@
     // One of them, large: what it costs, and whether it comes along.
     function look(i) {
       const top = sheet.body.scrollTop, card = make('div', 'hallas-one'), pic = make('div', 'hallas-pic'), words = make('div', 'hallas-say'), ask = make('p', 'hallas-ask'), note = make('p', 'h-text hallas-note'), row = make('div', 'hallc-row hallas-row');
-      const alone = !!outside && !!outside.only, back = () => { if (alone) { closeSheet(); return; } sheet.calm = performance.now() + CALM; browse(i.key, top); }, no = button({ cls: 'h-btn', text: tr(alone ? 'atelierShopNotNow' : 'atelierShopNo') }, () => { if (!sheet.busy) back(); });
+      const alone = !!sheet.only, back = () => { if (alone) { closeSheet(); return; } sheet.calm = performance.now() + CALM; browse(i.key, top); }, no = button({ cls: 'h-btn', text: tr(alone ? 'atelierShopNotNow' : 'atelierShopNo') }, () => { if (!sheet.busy) back(); });
       ask.setAttribute('role', 'status'); ask.id = 'hallasAsk'; note.id = 'hallasNote'; words.append(make('strong', 'hallas-called', named(i.key)), ask, note);
       // What it is, where that is not known to everybody.
       // And where it stands, or may.
@@ -621,7 +648,7 @@
       function price() { ask.textContent = ''; const c = make('span', 'hallas-cost large'); c.append(icon('fruit'), make('b', '', tr('atelierShopFruits', { n: i.price }))); ask.append(c); }
       // Put up, wherever that is: in here, or in the yard I am standing in.
       const pick = () => { const o = outside; closeSheet(); if (o) { o.onPick(i.key); return; } work.tab = surface(i) ? i.kind : 'box'; if (surface(i)) dress(i); else put(i.key); };
-      // At the shop: for fruits at once, or into the basket. While decorating, there is no paying (js/hall-shops-plan.js, 5).
+      // At the shop: for fruits at once, or into the basket. While decorating: for fruits at once, or tried out first (js/hall-shops-plan.js, 5).
       const into = () => { const b = btn(tr('furnInto'), () => { if (market() && !market().may()) return; const ok1 = T.add(i.key); play(ok1 ? 'gift' : 'pop', 0.5); first(); ask.textContent = tr(ok1 ? 'furnIntoDone' : 'furnFull', { n: T.count(i.key), most: T.MOST }); }, 'basket', 'h-btn'); return b; };
       const main = b => { b.classList.add('main'); return b; }, basketful = () => { const n = T.count(i.key); return n ? tr('furnInBasket', { n }) : ''; };
       function deal() {
@@ -630,31 +657,28 @@
         if (lack > 0 && !tickets.has(i.key) && !T.ticket(i.key)) { note.textContent = [note.textContent, tr('atelierShopFew', { n: lack })].filter(Boolean).join(' · '); card.classList.add('few'); offer(...[room1 && main(into()), no].filter(Boolean)); return; }
         offer(...[btn(tr('furnBuyFor', { n: i.price }), () => { if (market().may()) sure(); }, 'fruit'), room1 && into(), no].filter(Boolean));
       }
-      function trying() {
-        const n = owned.get(i.key) || 0, have = !single(i) && (outside || inHere(i)) && left(i.key) > 0, use = single(i) && n > 0 && (outside || surface(i)), up = outside && !single(i) && n && !have ? outside.allUp || tr('yardAllUp') : ''; card.classList.remove('sure', 'few');
-        if (i.price) price(); else ask.textContent = tr('atelierShopFree'); note.textContent = [n && i.price && !use ? tr('atelierShopHave', { n }) : '', up, basketful()].filter(Boolean).join(' · '); if (use && i.price) ask.textContent = tr('atelierShopMine');
-        const put1 = use ? btn(tr('atelierShopUse'), pick, 'check') : have ? btn(outside && outside.put ? outside.put : tr(outside ? 'yardPut' : 'atelierShopPut'), pick, outside ? 'sprout' : 'home') : null; if (use || !i.price) { offer(...[put1, no].filter(Boolean)); return; }
-        const may = !put1 && (outside ? !!outside.onTry && (!outside.mayTry || outside.mayTry(i.key)) : mayTry(i)), test = may && btn(tr('furnTry'), () => { const o = outside; closeSheet(); if (o) o.onTry(i.key); else if (surface(i)) { work.tab = i.kind; dress(i); } else { work.tab = 'box'; put(i.key, true); } }, 'eye');
-        const room1 = n + T.count(i.key) < most(i); if (!room1 && n >= most(i)) ask.textContent = tr('atelierShopFull', { n: most(i) }); const list = [put1, test, room1 && into()].filter(Boolean); if (list.length) main(list[0]); offer(...list, no);
-      }
+      let asked = false;           // what stands there already has been looked at: its button goes straight to the question
       function first() {
-        if (market()) { deal(); return; } if (tries()) { trying(); return; }
-        const n = owned.get(i.key) || 0, spare = !single(i) && (outside || inHere(i)) && left(i.key) > 0, use = single(i) && n > 0 && (outside || surface(i)), full = n >= most(i); card.classList.remove('sure'); const allUp = outside && !single(i) && n && !spare ? outside.allUp || tr('yardAllUp') : '', join = (...l) => l.filter(Boolean).join(' · '); note.textContent = join(n && i.price && tr('atelierShopHave', { n }), allUp);
+        if (market()) { deal(); return; }
+        const n = owned.get(i.key) || 0, spare = !single(i) && (outside || inHere(i)) && left(i.key) > 0, use = single(i) && n > 0 && (outside || surface(i)), full = n >= most(i); card.classList.remove('sure'); const allUp = outside && !single(i) && n && !spare ? outside.allUp || tr('yardAllUp') : '', join = (...l) => l.filter(Boolean).join(' · '); const wish = tries() ? basketful() : ''; note.textContent = join(n && i.price && tr('atelierShopHave', { n }), allUp, wish);
         if (i.price) price(); else ask.textContent = tr('atelierShopFree');
         const put1 = use ? btn(tr('atelierShopUse'), pick, 'check') : spare ? btn(outside && outside.put ? outside.put : tr(outside ? 'yardPut' : 'atelierShopPut'), pick, outside ? 'sprout' : 'home') : null;
+        const may = tries() && !put1 && !sheet.tried && (outside ? !!outside.onTry && (!outside.mayTry || outside.mayTry(i.key)) : mayTry(i)), test = may && btn(tr('furnTry'), () => { const o = outside; closeSheet(); if (o) o.onTry(i.key); else if (surface(i)) { work.tab = i.kind; dress(i); } else { work.tab = 'box'; put(i.key, true); } }, 'eye', 'h-btn');
         if (use || !i.price) { offer(...[put1, no].filter(Boolean)); if (use && i.price) ask.textContent = tr('atelierShopMine'); if (use) note.textContent = ''; return; }
         if (full) { ask.textContent = tr('atelierShopFull', { n: most(i) }); offer(...[put1, no].filter(Boolean)); return; }
-        const lack = fruits == null ? 0 : i.price - fruits; if (lack > 0 && !tickets.has(i.key)) { note.textContent = join(allUp, tr('atelierShopFew', { n: lack })); card.classList.add('few'); offer(...[put1, no].filter(Boolean)); return; }
-        const buy = btn(tr('atelierShopBuy', { n: i.price }), sure, 'fruit'); if (put1) put1.classList.remove('main'); offer(...[buy, put1, no].filter(Boolean));
+        const lack = fruits == null ? 0 : i.price - fruits; if (lack > 0 && !tickets.has(i.key) && !(tries() && T.ticket(i.key))) { note.textContent = join(allUp, tr('atelierShopFew', { n: lack }), wish); card.classList.add('few'); offer(...[put1, test && main(test), no].filter(Boolean)); return; }
+        const buy = btn(tr(tries() ? 'furnBuyFor' : 'atelierShopBuy', { n: i.price }), sure, 'fruit'); if (sheet.tried && !asked) { asked = true; sure(); return; } if (put1) put1.classList.remove('main'); offer(...[buy, put1, test, no].filter(Boolean));
       }
       function sure() {
-        sheet.calm = performance.now() + CALM; card.classList.add('sure'); ask.textContent = tr('atelierShopSure', { n: i.price }); note.textContent = fruits == null ? '' : tr('atelierShopLeft', { n: Math.max(0, fruits - i.price) }); const yes = btn(tr('atelierShopYes'), go, 'heart'); sheet.back = () => { sheet.calm = performance.now() + CALM; sheet.back = back; first(); };
+        sheet.calm = performance.now() + CALM; card.classList.add('sure'); ask.textContent = tr('atelierShopSure', { n: i.price }); note.textContent = fruits == null ? '' : tr('atelierShopLeft', { n: Math.max(0, fruits - i.price) }); const yes = btn(tr('atelierShopYes'), go, 'heart'); sheet.back = () => { if (sheet.tried) { back(); return; } sheet.calm = performance.now() + CALM; sheet.back = back; first(); };
         offer(yes, button({ cls: 'h-btn', text: tr('atelierShopNotNow') }, () => { if (!sheet.busy) sheet.back(); }));
         async function go() {
           if (sheet.busy) return; sheet.busy = true; card.classList.add('busy'); for (const b of row.children) b.setAttribute('aria-disabled', 'true'); ask.textContent = tr('atelierShopWait'); note.textContent = '';
           const mine = turn, from = outside, r = await pay(i.key); sheet.busy = false;
           const here = sheet.open && card.isConnected && mine === turn; card.classList.remove('busy'); for (const b of row.children) b.removeAttribute('aria-disabled'); if (here) purse();
           if (r.ok && from && from.market) { if (T.count(i.key)) T.take(i.key); play('gift', 0.8); toast(tr('furnBought', { name: named(i.key) })); if (here) back(); return; }       // (what was meant in the basket has come home)
+          if (r.ok && tries() && T.count(i.key)) T.take(i.key);
+          if (r.ok && here && sheet.tried && !single(i)) { play('gift', 0.8); toast(tr('furnMine', { name: named(i.key) })); closeSheet(); return; }          // (it stands there already)
           if (r.ok) { play('gift', 0.8); if (here && (outside || inHere(i) || surface(i))) pick(); else { toast(tr('atelierShopCame', { name: named(i.key) })); if (here) back(); else if (work) fill(); } return; }
           const word = tr(r.lost ? 'atelierShopLost' : r.reason === 'full' ? 'atelierShopFull' : r.reason === 'none' ? 'atelierShopSoon' : 'atelierShopFailed', { n: most(i) }); if (!here) { toast(word); return; }
           sheet.calm = performance.now() + CALM; if (r.reason === 'fruits' || (r.reason === 'full' && owned.get(i.key) && single(i))) { sheet.back = back; first(); return; } ask.textContent = word; note.textContent = ''; if (r.reason === 'full' || r.reason === 'none') { sheet.back = back; offer(no); }
