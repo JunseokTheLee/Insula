@@ -863,6 +863,8 @@ const T = {
   drawReport: '신고하기', drawReportText: '어떤 점이 걱정되나요? 누가 알렸는지는 그린 사람에게 알리지 않아요.', drawReported: '알려 주셔서 고마워요. 확인할게요', drawWhySexual: '성적인 그림이에요', drawWhyHate: '누군가를 미워하거나 괴롭혀요', drawWhyViolence: '잔인하거나 무서워요', drawWhyPrivate: '개인 정보가 보여요', drawWhyCopied: '다른 사람의 그림을 베꼈어요', drawWhyOther: '다른 까닭이 있어요',
   drawGallery: '마을 전시장', drawGalleryN: '마을 전시장 {n}', drawGalleryPlate: '직접 그린 그림', drawGalleryFailed: '그림을 아직 불러오지 못했어요. 나갔다가 다시 들어와 주세요',
   drawHintEasel: '이젤 앞이에요. 그림을 그려 볼까요?', drawHintEaselOld: '그리던 그림이 기다리고 있어요', drawHintNear: '그림을 누르면 크게 볼 수 있어요', drawHintGallery: '여기 그림은 모두 전시장에 온 분들이 직접 그렸어요', drawHintEmpty: '아직 빈 벽이에요. 내 그림을 첫 번째로 걸어 볼까요?', drawHintEmptyGuest: '아직 빈 벽이에요. 곧 그림이 걸릴 거예요',
+  drawTip: '이 이젤에서 직접 그림을 그릴 수 있어요', drawTipText: '아래 "그림 그리기"를 눌러 손가락으로 그려 보세요. 벽에 걸거나 마을에 전시할 수도 있어요.', drawTipTextMouse: '아래 "그림 그리기"를 눌러 마우스로 그려 보세요. 벽에 걸거나 마을에 전시할 수도 있어요.',
+  drawTipOld: '그리던 그림이 기다리고 있어요', drawTipOldText: '아래 "그림 그리기"를 누르면 이 이젤에서 이어서 그릴 수 있어요.',
   drawHelp: '그림 그리기', drawHelpText: '내 아뜰리에의 이젤 앞이나 메뉴의 "내 그림"에서 그려요. 작품에서 모은 색이 팔레트에 들어 있어요. 다 그리면 내 벽에 걸거나 마을 전시장에 전시할 수 있어요.', drawHelpTextAlone: '내 아뜰리에의 이젤 앞이나 메뉴의 "내 그림"에서 그려요. 작품에서 모은 색이 팔레트에 들어 있어요. 다 그리면 내 벽에 걸 수 있어요.',
   drawJoin: '나도 그려 볼까요?', drawJoinText: '로그인하면 작품에서 모은 색으로 그림을 그리고, 내 그림책에 간직할 수 있어요.', drawJoinFlower: '이 그림에 꽃을 놓을까요?', drawJoinFlowerText: '로그인하고 돌아오면 이 그림 앞에 바로 꽃이 놓여요.', drawJoinReport: '이 그림을 알려 주시겠어요?', drawJoinReportText: '신고는 로그인한 뒤에 할 수 있어요. 돌아오면 바로 이어져요.',
   // [/draw: the visitor's side]

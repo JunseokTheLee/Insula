@@ -6,6 +6,21 @@
    -ring, -eye, -hint, -fit, -card) has a layer of its own from the moment the pad
    is open and keeps it: shown and hidden by opacity alone, never by display. */
 html.drawing{overscroll-behavior:none;}
+
+/* What the easel in my atelier is for, under the name of the room (js/hall-draw.js, explain). It has its layer as long as I am in there. */
+.halldr-tip{
+  position:absolute;left:50%;top:calc(var(--h-top) + 64px);transform:translate3d(-50%,0,0);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(430px,calc(100vw - 32px));box-sizing:border-box;padding:12px 20px 12px 15px;border-radius:24px;
+  background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);color:var(--h-ink);opacity:0;pointer-events:none;will-change:opacity;transition:opacity .25s linear;
+}
+.halldr-tip[hidden]{display:none;}
+.halldr-tip.on{opacity:1;}
+.halldr-tip > .hi{flex:none;font-size:calc(38px * var(--tx,1));}
+.halldr-tip p{margin:0;min-width:0;word-break:keep-all;overflow-wrap:anywhere;}
+.halldr-tip b{display:block;--font:var(--h-cute);font-weight:400;font-size:calc(17px * var(--tx,1));line-height:1.3;}
+.halldr-tip span:not(.hi){display:block;margin-top:3px;font-size:14px;line-height:1.45;color:var(--h-ink-2);}
+.hall:is(.dressing,.changing,.talking) .halldr-tip{opacity:0;}
+@media (max-width:760px) and (min-height:481px){ .halldr-tip{top:calc(var(--h-top) + 116px);} }
+@media (max-height:480px){ .halldr-tip{top:calc(var(--h-top) + 54px);padding:7px 16px 7px 12px;border-radius:20px;} .halldr-tip > .hi{font-size:28px;} .halldr-tip b{font-size:calc(15px * var(--tx,1));} .halldr-tip span:not(.hi){font-size:12.5px;line-height:1.35;margin-top:1px;} }
 .halldr{
   position:absolute;inset:0;z-index:5;display:grid;grid-template:"top" auto "stage" minmax(0,1fr) "tools" auto / minmax(0,1fr);box-sizing:border-box;outline:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
