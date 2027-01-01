@@ -788,6 +788,16 @@ const T = {
   adminRecentGuest: 'Guest', adminRecentIos: 'iPhone', adminRecentAndroid: 'Android', adminRecentPc: 'Computer', adminRecentAppIos: 'iPhone app', adminRecentAppAndroid: 'Android app', adminRecentOther: 'Other',
   adminRecentToday: 'Today {time}', adminRecentMoment: 'under 1 min', adminRecentMinutes: '{m} min', adminRecentHours: '{h} h {m} min', adminRecentHoursOnly: '{h} h',
   adminRecentHall: 'Hall', adminRecentSite: 'Other page', adminRecentStill: 'No activity', adminRecentQuietShow: 'Show guests without activity', adminRecentQuietHide: 'Leave out guests without activity',
+  // [draw: the pad, js/hall-draw-pad.js]
+  // [/draw: the pad]
+  // [draw: looking and the book, js/hall-draw-view.js]
+  // [/draw: looking and the book]
+  // [draw: the gallery and walls, js/hall-draw-room.js]
+  // [/draw: the gallery and walls]
+  // [draw: the visitor's side, js/hall-draw.js]
+  // [/draw: the visitor's side]
+  // [draw: notifications and the admin page, js/notifications.js and js/admin-drawings.js]
+  // [/draw: notifications and the admin page]
   // [admin: the monster of the village, js/admin-monster.js]
   adminMonsterCame: 'Times it came', adminMonsterWon: 'Times driven off', adminMonsterFighters: 'Members fighting, on average', adminMonsterMessages: 'Messages this month', adminMonsterTimes: '{n}', adminMonsterPeople: '{n}', adminMonsterPeriod: 'Last 30 days', adminMonsterHere: 'It is in the village right now', adminMonsterNone: 'None is over yet', adminMonsterWonShare: '{n}% · got away: {lost}', adminMonsterMembers: 'Members with at least one hit: {n}', adminMonsterShare: '{n}% of the limit of {most}', adminMonsterFruits: 'Picture fruits given: {n}', adminMonsterGrey: 'Grey villages right now: {n}', adminMonsterMuted: 'Members who switched the notification off: {n}',
   adminStepsStep: 'Step', adminStepsPhone: 'Phone', adminStepsPc: 'Computer', adminStepsDid: 'What they did', adminStepsStayed: 'How long they stayed', adminStepsOfTip: '{n}% of those who got to “{step}”', adminStepsFailed: 'The numbers could not be loaded. Please press again in a moment.', adminStepsFew: 'There are too few visits yet to say where most of them stop.',

@@ -783,6 +783,16 @@ const T = {
   adminRecentGuest: '손님', adminRecentIos: '아이폰', adminRecentAndroid: '안드로이드', adminRecentPc: 'PC', adminRecentAppIos: '아이폰 앱', adminRecentAppAndroid: '안드로이드 앱', adminRecentOther: '그 밖',
   adminRecentToday: '오늘 {time}', adminRecentMoment: '1분 미만', adminRecentMinutes: '{m}분', adminRecentHours: '{h}시간 {m}분', adminRecentHoursOnly: '{h}시간',
   adminRecentHall: '전시장', adminRecentSite: '다른 페이지', adminRecentStill: '움직임 없음', adminRecentQuietShow: '움직임 없는 손님도 보기', adminRecentQuietHide: '움직임 없는 손님 빼고 보기',
+  // [draw: the pad, js/hall-draw-pad.js]
+  // [/draw: the pad]
+  // [draw: looking and the book, js/hall-draw-view.js]
+  // [/draw: looking and the book]
+  // [draw: the gallery and walls, js/hall-draw-room.js]
+  // [/draw: the gallery and walls]
+  // [draw: the visitor's side, js/hall-draw.js]
+  // [/draw: the visitor's side]
+  // [draw: notifications and the admin page, js/notifications.js and js/admin-drawings.js]
+  // [/draw: notifications and the admin page]
   // [admin: the monster of the village, js/admin-monster.js]
   adminMonsterCame: '나타난 횟수', adminMonsterWon: '물리친 횟수', adminMonsterFighters: '평균 참여 인원', adminMonsterMessages: '이번 달 메시지', adminMonsterTimes: '{n}번', adminMonsterPeople: '{n}명', adminMonsterPeriod: '최근 30일', adminMonsterHere: '지금 마을에 나와 있어요', adminMonsterNone: '아직 끝난 것이 없어요', adminMonsterWonShare: '{n}% · 놓친 것 {lost}번', adminMonsterMembers: '한 번이라도 맞힌 회원 {n}명', adminMonsterShare: '한도 {most}건의 {n}%', adminMonsterFruits: '나눠 준 그림열매 {n}개', adminMonsterGrey: '지금 잿빛인 마을 {n}곳', adminMonsterMuted: '알림을 끈 회원 {n}명',
   adminStepsStep: '단계', adminStepsPhone: '휴대폰', adminStepsPc: 'PC', adminStepsDid: '무엇을 했나', adminStepsStayed: '얼마나 머물렀나', adminStepsOfTip: '‘{step}’ 까지 온 방문의 {n}%', adminStepsFailed: '숫자를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.', adminStepsFew: '아직 방문이 적어 어디서 많이 나가는지 말하기 이릅니다.',
