@@ -9,8 +9,8 @@
 //         a push · other people's purchases · grey, gradients, glass, colour emoji
 //
 // 1 THE PLACE   SMALL THINGS: by the sea in the garden's zone 1, left of the way there, inside of the great tree (PLACES).
-//     FURNITURE: in every village the same (TOWN), on the green right where one comes in, for what it sells is for the houses there (the site owner's wish, 2027-01-01). It hides neither the sea
-//     nor a lot, and the blot's ways pass it by. While there is no village (gardenData.hasLots) it stands by the sea in the garden, on the right, where it was: PLACES has both.
+//     FURNITURE: in every village the same (TOWN), in its middle, right of the way down to the sea, for what it sells is for the houses there (the site owner's wish, 2027-01-01). Its sign is seen
+//     as soon as one comes in, the way keeps its view of the sea, and the blot's ways pass it by. (Beside the gate it stood right behind whoever came in, before the camera.) While there is no village (gardenData.hasLots) it stands by the sea in the garden, on the right, where it was: PLACES has both.
 //     at(zone, town) says which stand in a zone; town: there are villages. gardenPlan.stalls(zone) is the same for this page. A place says itself by which way one gets there: way, round, from.
 //     What one sees on coming in stays free: the middle of the sea (x -6 … 6). Their ground is blocked for walking, for cats and for the people of the village alike, the same for everybody.
 //     A paved way leads from the round place by the sea to each front. No more than 4 draw calls and 9,000 triangles for each shop, all of it; js/hall-pace.js must not hide them.
@@ -71,8 +71,8 @@
     place('goods', -8, -14.1, 0.32, SHOP[0], [[0, -12], [-3.6, -12.72], [-7.5, -12.72]], { x: -7.5, z: -12.72, r: 1.12 }, { x: -4.56, z: -12.77 }),
     place('furniture', 8, -14.1, -0.32, SHOP[1], [[0, -12], [3.6, -12.72], [7.5, -12.72]], { x: 7.5, z: -12.72, r: 1.12 }, { x: 4.56, z: -12.77 }),
   ]);
-  // (Measured: 0.8 m and more between it and the nearest street, lot, thing on the common ground, and way of the blot. The ground is V.site's; whatever is moved there is to be measured again.)
-  const TOWN = Object.freeze([place('furniture', 14.5, 1.85, 0.79, SHOP[1], [[16.85, 4.15], [16.2, 3.5], [15.56, 2.88]], { x: 15.56, z: 2.88, r: 1.12 }, { x: 17.7, z: 2.2 })]);
+  // (Measured: 0.6 m and more between it and the nearest street, lot, thing on the common ground, and way of the blot. The ground is V.site's; whatever is moved there is to be measured again.)
+  const TOWN = Object.freeze([place('furniture', 3.25, -8.65, 0, SHOP[1], [[3.25, -6.1], [3.25, -6.65], [3.25, -7.19]], { x: 3.25, z: -7.19, r: 1.12 }, { x: 1.5, z: -4.9 })]);
   const at = (zone, town) => (zone > 100 ? (town ? TOWN : []) : zone === 1 ? (town ? PLACES.filter(p => p.kind !== 'furniture') : PLACES) : []);
   const on = s => !!s && s.shopsEnabled === true && s.gardenEnabled === true && s.gardenFruitEnabled === true && s.hallEnabled !== false;
   const today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);          // the day in Korea, as a number
