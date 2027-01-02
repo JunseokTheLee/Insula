@@ -150,6 +150,11 @@ function kit() {
   K.bot = async (i, o) => { for (let n = 0; n < 80 && !(Hall.mockWalker && Hall.mockWalker(`bot-${i}`)); n++) await new Promise(r => setTimeout(r, 100)); Hall.mockWalker(`bot-${i}`).put({ look: K.B, ...o }); };
   K.wait = ms => new Promise(r => setTimeout(r, ms));
   K.play = name => { h().actors.me.doll.play(name); };
+  // A cat that keeps still for its picture, in one of its poses: on the ground, or 'held' in my arms.
+  K.cat = async (kind, pose, { x = 0, z = 0, yaw = 0, wear = {} } = {}) => {
+    const { THREE, world, actors } = h(); await Hall.catBody.ready(THREE, kind); const c = Hall.catBody.create({ THREE, kind, posed: true }), me = actors.me; c.wear(wear); world.scene.add(c.root); Object.assign(c.at, { x, y: 0.01, z, yaw }); c.pose(pose, true);
+    if (pose === 'held') me.doll.cradle('arms'); let was = performance.now(); const beat = now => { const dt = Math.min(0.05, Math.max(0, now - was) / 1000); was = now; if (pose === 'held') { me.doll.cradle('arms'); Object.assign(c.at, me.doll.nest('arms')); } if (c.eyes) c.look(...c.eyes); c.update(dt, now / 1000); requestAnimationFrame(beat); }; requestAnimationFrame(beat); return c;
+  };
   // The corners of a camera's finder.
   K.finder = () => { const el = document.createElement('div'), L = 'position:absolute;width:110px;height:110px;border:14px solid #fffdf7;'; el.className = 'tip-shown'; el.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999'; for (const [a, b] of [['left', 'top'], ['right', 'top'], ['left', 'bottom'], ['right', 'bottom']]) { const c = document.createElement('i'); c.style.cssText = `${L}${a}:64px;${b}:64px;border-${a === 'left' ? 'right' : 'left'}:0;border-${b === 'top' ? 'bottom' : 'top'}:0;border-${b}-${a}-radius:34px`; el.append(c); } document.body.append(el); pins.push({ el, x: 0, y: 0, z: 0, still: true }); };
   // Village: one lot as I want it. state 'free' (nobody's) or 'mine'; things { key, u, d, yaw } of the yard, house its colours and pieces;
@@ -318,6 +323,14 @@ const SCENES = {
     await p.open('garden&room=garden&cat=mine&fullcat'); await p.run(() => { K.me(5.2, 8.2, PI); }); await p.until(() => { const c = __hall.mates.mine, m = __hall.actors.me; return !!c && Math.hypot(c.x - m.x, c.z - m.z) < 1.8; }, 12);
     await p.run(async () => { await K.wait(1500); const c = __hall.mates.mine, m = __hall.actors.me; m.yaw = Math.atan2(-(c.x - m.x), -(c.z - m.z)); let yaw = Math.atan2(-(c.z - m.z), c.x - m.x); if (Math.cos(yaw) < 0) yaw += PI; m.yaw += Math.sin(m.yaw - yaw) > 0 ? 0.7 : -0.7; K.cam({ x: (c.x + m.x) / 2, y: 0.55, z: (c.z + m.z) / 2, yaw, pitch: 0.14, dist: 3.6, fov: 32 }); }); await shot(700);
     await p.run(async () => { __hall.mates.sit(); await K.wait(4500); const c = __hall.mates.mine, m = __hall.actors.me; K.cam({ x: (c.x + m.x) / 2, y: 0.5, z: (c.z + m.z) / 2, yaw: m.yaw + PI - 0.2, pitch: 0.12, dist: 3.3, fov: 32 }); }); await shot(900);
+  },
+  async adopt(p, shot) {
+    await p.open(GARDEN); await p.run(async () => {
+      const x = -5.2, z = 11.4; K.me(x + 0.95, z - 0.05, PI / 2); const c = await K.cat('calico', 'sit', { x, z, yaw: PI + 1 }); c.eyes = [x + 1.1, 0.75, z + 0.35];
+      __hall.actors.kneel(__hall.actors.me, { x: x + 0.35, z: z + 0.5, for: 20 }, 'open'); K.cam({ x: x + 0.46, y: 0.5, z, yaw: 0, pitch: 0.13, dist: 3.05, fov: 32 }); K.pin('heart', x + 0.02, 0.98, z, 160);
+    }); await shot(2200);
+    await p.open(ROOM); await furnish(p, [{ key: 'bed_cat', x: 1.7, z: 1.1, yaw: 0.2 }, { key: 'ball_wool', x: 2, z: 1.95, yaw: 0 }, { key: 'plant_monstera', x: 4.1, z: 0.7, yaw: 0 }]); await inRoom(p, 2.75, 1.9, PI - 0.3); await camRoom(p, 2.6, 1.8, 0.66, 0, 0.1, 3.1);
+    await p.run(async () => { const m = __hall.actors.me, c = await K.cat('calico', 'held', { wear: { neck: 'ribbon' } }); c.eyes = [m.x - 0.5, 0.75, m.z + 3]; K.pin('home', m.x + 0.52, 1.28, m.z, 150); }); await shot(2200);
   },
   async gate(p, shot) {
     await p.open(TOWN); const plants = [[0, 'tulip', 1], [2, 'daisy', 1], [5, 'tangerine', 1]], house = { ...HOUSE, roof: 'lilac', door: 'sky' };
