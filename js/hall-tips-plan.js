@@ -85,7 +85,7 @@
       ['마을 광장과 길가에 벤치나 가로등을 놓아 보세요. 언제든 다시 거둘 수 있어요.', 'Put a bench or a lamp on the square or by the road. You can take it back any time.']),
   ];
   // Where to press in the first picture (made together with it by tools/tip-pictures.js).
-  const TAPS = { tent: null, workshop: null, bed: null, goods: null };
+  const TAPS = { tent: [0.71, 0.5], workshop: [0.65, 0.7], bed: [0.65, 0.5], goods: [0.32, 0.49] };
   for (const t of LIST) if (TAPS[t.key]) t.tap = TAPS[t.key];
   const V = 1, SIZE = 360;
   H.tipsPlan = Object.freeze({
