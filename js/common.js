@@ -981,6 +981,9 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallStoryEnabled: true,
   // A guest who is here for the first time and touches nothing: their doll strolls to a few pictures by itself (js/hall-first.js). Needs no SQL
   hallFirstSteps: true,
+  // The tip of the day (js/hall-tips-plan.js): a card a day for members, about something they have not tried yet. Off until updates/0149_tips.sql
+  // switches it on; one card in so many days (1 … 14). The database reads both.
+  tipsEnabled: false, tipsEvery: 1,
   hallSoundDefault: true,
   hallMusicVolume: 60,
   hallWaveVolume: 25,

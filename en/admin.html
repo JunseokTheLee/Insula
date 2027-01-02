@@ -715,6 +715,13 @@
                 <label><input type="checkbox" data-setting="hallFirstSteps" disabled> <strong>A new guest's character takes its first steps by itself</strong> &mdash; when a guest who is in the hall for the first time does nothing for a few seconds, their character strolls to the nearest pictures (three at most) and takes on their colors. The first touch stops it, and it never comes twice in the same browser. <em>(Default: on)</em></label>
               </div>
               <div class="admin-setting">
+                <label><input type="checkbox" data-setting="tipsEnabled" disabled> <strong>Tip of the day</strong> &mdash; when members come into the hall for the first time that day, a picture card tells them of one thing they have not tried yet. Only one card comes, at a quiet moment; in the menu members can read all tips again or stop the cards from coming by themselves. Applying <code>0149 tips</code> in the "DB updates" tab switches this on. <em>(default: off)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminTipsEvery"><strong>Days between two tips</strong>: one card in so many days; 1 means one every day. Days are counted in Korean time. <em>(default: 1)</em></label>
+                <div class="admin-range"><input id="adminTipsEvery" type="range" min="1" max="14" step="1" data-setting="tipsEvery" disabled><output for="adminTipsEvery" data-setting-output="tipsEvery">1</output></div>
+              </div>
+              <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallPatternEnabled" disabled> <strong>Pieces of pictures on clothes</strong> &mdash; the spot pressed in a large picture is sewn onto the character's clothes (the last 5). Off hides them on everybody; saved pieces are kept. Artists can leave an artwork out in its editor. <em>(default: on)</em></label>
               </div>
             </div>

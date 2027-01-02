@@ -152,6 +152,10 @@
 //                      &blotfull: today's fruits have all been given; =3: all but three; &blotlost: the first answer does not arrive, what was asked is done all the same; =2: the first two; &nofruit: there are no fruits at all.
 //                      &blots=slow, bouncy or gold (js/hall-blots.js puts one right before me): whichever is caught is one of that kind then, and its turn is not looked at.
 //                      Hall.mockBlots: { asked: every request there has been, caught: [{ zone, lane, turn, kind, fruits, at }], daily(n): so many of today's fruits are left }
+//   ?mock&tips          the tip of the day (js/hall-tips-plan.js): js/hall-tips-data.js is answered from here, by the rules of updates/0149_tips.sql. Without &tips there is none, whatever the site
+//                      options say. I have tried nothing and a card may come; &tips=<key>: all but this one; =done: all of them; =shown: today's card has been there already; =muted; =lost: no answer ever
+//                      comes. Hall.mockTips: { asked: every request there has been, state, lose(n): the next n answers are lost, what was asked is done all the same,
+//                      day(n): the last card was n days ago, other(key): another device shows this one now }
 //   ?mock&draw          drawings made in the hall (js/hall-draw-plan.js): js/hall-draw-mock.js says what there is
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
@@ -229,6 +233,7 @@
     if (H.workshopPlan) startWorkshop(params, settings, () => (guest ? '' : me.id), items);
     if (H.mockCats) startCats(params, settings, () => (guest ? '' : me.id), items, key => own(key));
     settings.folkEnabled = !!H.folkPlan && !params.has('nofolk'); if (H.talePlan) startNear(params, settings, () => (guest ? '' : me.id), items, key => own(key)); if (settings.folkEnabled) startFolk(params, settings, () => (guest ? '' : me.id), fresh); if (H.waterPlan) startWater(params, settings, () => (guest ? '' : me.id)); if (H.monsterPlan) startMonster(params, settings, () => (guest ? '' : me.id)); if (H.blotPlan) startBlots(params, settings, () => (guest ? '' : me.id));
+    settings.tipsEnabled = params.has('tips'); if (settings.tipsEnabled) startTips(params, settings, () => (guest ? '' : me.id));
 
     // ---- what a snack helps with ----
     const POWER = { drink: 'paint', bite: 'treasure', sweet: 'grow' }, powers = new Map(), found = { left: 0, day: Number(params.get('day0') || 15), n: 0, done: new Map() }; settings.hallTreatPowers = !params.has('nopower') && !!H.powers;
@@ -476,6 +481,29 @@
     };
     // Whoever reloads has left; a round with nobody but the rivals of this page in it would keep the garden busy.
     window.addEventListener('pagehide', () => { load(); for (const r of rounds.filter(o => !o.done && o.players.some(p => p.id === myId()))) { rpc.water_leave(myId(), r); if (!here(r).some(p => !/^bot-/.test(p.id)) && rounds.includes(r)) drop(r); } save(); });
+  }
+
+  // ---------- the tip of the day, played ----------
+  // The rules of updates/0149_tips.sql. In this page only: after a reload everything is as the address says.
+  function startTips(params, settings, myId) {
+    const want = params.get('tips'), KEYS = H.tipsPlan ? H.tipsPlan.KEYS : [], FINE = /^[a-z]{2,20}$/, day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), asked = []; let losing = want === 'lost' ? Infinity : 0;
+    const it = { tried: want === 'done' ? [...KEYS] : KEYS.includes(want) ? KEYS.filter(k => k !== want) : [], shown: [], muted: want === 'muted', on: want === 'shown' ? day() : null };
+    if (want === 'shown' && KEYS.length) it.shown.push(KEYS[0]);
+    const join = (have, more) => [...have, ...[...new Set(more || [])].filter(k => typeof k === 'string' && FINE.test(k) && !have.includes(k))].slice(0, 100);
+    const due = () => !it.muted && (it.on == null || day() - it.on >= Math.min(14, Math.max(1, Math.round(Number(settings.tipsEvery) || 1))));
+    const rpc = {
+      tips_mine: () => ({ ok: true, reason: null, due: due(), muted: it.muted, tried: [...it.tried], shown: [...it.shown] }),
+      tips_note({ p_shown: key = null, p_tried: tried = null, p_muted: muted = null }) {
+        if (muted != null) it.muted = !!muted; it.tried = join(it.tried, tried && tried.slice(0, 60)); let card = null;
+        if (key != null) { card = FINE.test(key) && !it.shown.includes(key) && due(); if (card) { it.shown = join(it.shown, [key]); it.on = day(); } }
+        return { ok: true, reason: null, card, due: due(), muted: it.muted };
+      },
+    };
+    H.tipsServer = async (fn, args = {}) => {
+      asked.push({ fn, ...args }); await new Promise(go => setTimeout(go, 120)); const a = !myId() ? { ok: false, reason: 'signin' } : settings.tipsEnabled !== true ? { ok: false, reason: 'off' } : rpc[fn](args);
+      if (losing > 0) { losing--; throw new Error('the answer was lost'); } return a;
+    };
+    H.mockTips = { asked, state: it, lose(n) { losing = n; }, day(n) { it.on = day() - n; }, other(key) { return rpc.tips_note({ p_shown: key }).card; } };
   }
 
   // ---------- the tiny blots, played ----------
