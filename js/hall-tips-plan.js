@@ -33,6 +33,8 @@
 (function (H) {
   const T = (key, at, go, press, title, one, two, text) => ({ key, at, go, press, tap: null, title, one, two, text });
   const LIST = [
+    T('lot', 'home', 'village', ['home', 'lotYes'], ['마을에 내 집 짓기', 'Build your home'], ['빈 집터를 골라요', 'Choose an empty lot'], ['내 집이 생겨요', 'Your home is there'],
+      ['아뜰리에 마을에 작은 집과 나만의 정원이 생겨요. 한번 고른 자리는 옮길 수 없어요.', 'You get a little house with a garden of your own in the village. The place cannot be changed later.']),
     T('tent', 'home', 'yard', null, ['텐트에서 쉬기', 'Rest in a tent'], ['텐트를 눌러요', 'Press the tent'], ['쏙 들어가 쉬어요', 'Crawl in and rest'],
       ['마당이나 아뜰리에에 놓은 텐트를 누르면 안으로 들어가 얼굴을 내밀고 쉬어요.', 'Press a tent in your yard or atelier to crawl in and rest with your face peeking out.']),
     T('water', 'garden', 'water', ['squirt', 'waterOffer'], ['물총 싸움', 'Water fight'], ['바구니 앞에 서요', 'Stand at the basket'], ['물총을 쏘며 놀아요', 'Squirt and play'],
