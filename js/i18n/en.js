@@ -915,6 +915,7 @@ const T = {
   adminNoUsername: '(no username yet)',
   adminRoleAdmin: 'admin',
   adminLink: 'Admin', adminYou: 'you',
+  deployLast: 'Deployed {when}', deployVersion: 'Version {version}', deployTip: 'Last deploy {when}, version {version} · {title}',
   visitsToday: 'Today', visitsSplit: '{members} members · {guests} guests', visitsTodayTip: '{total} visitors today ({members} members, {guests} guests)',
   hallNow: '{total} now', hallNowSplit: 'in the hall', hallNowTip: '{total} in the exhibition hall now ({members} members, {guests} guests)', hallNowTipMembers: '{total} members in the exhibition hall now (guests are not known)',
   adminLoadError: 'Could not load admin data',

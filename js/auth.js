@@ -1687,8 +1687,36 @@ const hallNow = (() => {
     update() { if (!wanted()) { if (lines.length) stop(); heads = [null, null]; draw(); } else if (!document.hidden) start(); else if (lines.length && !leaving) leaving = setTimeout(stop, LINGER); },
   };
 })();
+// ---------- the last deploy of the site (admins only) ----------
+// When it was and which version, as the last of the pills beside the logo
+// (2027-01-02); what it changed is in the log it leads to. From /deploys/last.json
+// (functions/deploys/), not the database, and kept in this tab for DEPLOY_FRESH.
+const lastDeploy = (() => {
+  const KEY = 'weavoLastDeploy', DEPLOY_FRESH = 300000; let asking = false;
+  const kept = () => { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  function draw(d) {
+    let el = document.getElementById('lastDeploy'); const logo = document.getElementById('logoHome'), at = d && new Date(d.at);
+    if (!me.isAdmin || !d || isNaN(at)) { if (el) el.hidden = true; return; }
+    if (!el) { if (!logo || !logo.closest('.topnav')) return; el = visitsPill('lastDeploy', 'clock', 'admin#log'); el.closest('.topnav').classList.add('has-deploy'); }
+    const two = n => String(n).padStart(2, '0'), when = `${at.getFullYear()}.${at.getMonth() + 1}.${at.getDate()} ${two(at.getHours())}:${two(at.getMinutes())}`;
+    const title = (d.title && (d.title[CURRENT_LANG] || d.title.ko)) || '', version = d.version || d.id;
+    fillVisitsPill(el, tr('deployLast', { when }), tr('deployVersion', { version }), tr('deployTip', { when, version, title }));
+  }
+  async function update() {
+    if (!me.isAdmin) { draw(null); return; }
+    const k = kept(); draw(k); if (asking || document.hidden || (k && Date.now() - k.got < DEPLOY_FRESH)) return;
+    asking = true;
+    try {
+      const r = await fetch('/deploys/last.json', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); d.got = Date.now();
+      try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* private mode: asked again on the next page */ }
+      draw(d);
+    } catch (e) { /* what is shown stays */ } finally { asking = false; }
+  }
+  return { update };
+})();
+
 async function showVisitsToday() {
-  hallNow.update();
+  hallNow.update(); lastDeploy.update();
   if (!me.isAdmin) { clearInterval(visitsTimer); visitsTimer = 0; drawVisitsToday(null); return; }
   const kept = visitsKept(); drawVisitsToday(kept); hallNow.draw();
   if (!visitsTimer) visitsTimer = setInterval(() => { if (!document.hidden) showVisitsToday(); }, VISITS_FRESH * 2);

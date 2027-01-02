@@ -910,6 +910,7 @@ const T = {
   adminNoUsername: '(이름 미설정)',
   adminRoleAdmin: '관리자',
   adminLink: '관리', adminYou: '나',
+  deployLast: '배포 {when}', deployVersion: '버전 {version}', deployTip: '마지막 배포 {when}, 버전 {version} · {title}',
   visitsToday: '오늘', visitsSplit: '회원 {members} · 게스트 {guests}', visitsTodayTip: '오늘 방문자 {total}명 (회원 {members}, 게스트 {guests})',
   hallNow: '{total}명', hallNowSplit: '전시장', hallNowTip: '지금 전시장에 {total}명 있어요 (회원 {members}, 게스트 {guests})', hallNowTipMembers: '지금 전시장에 회원 {total}명이 있어요 (게스트 수는 알 수 없어요)',
   adminLoadError: '관리 데이터를 불러올 수 없습니다',

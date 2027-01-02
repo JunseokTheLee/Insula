@@ -230,13 +230,13 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   background-image:url('../logo-96.png?v=20261225');background-size:cover;background-position:center;
 }
 .logo:hover{opacity:.75;}
-/* Today's visitors and who is in the hall, beside the logo and for admins only (auth.js showVisitsToday, hallNow). */
+/* Today's visitors, who is in the hall and the last deploy, beside the logo and for admins only (auth.js showVisitsToday, hallNow, lastDeploy). */
 .logo-side{display:flex;align-items:center;gap:9px;flex-shrink:0;}
 .visits-today{
   --font:var(--h-cute);display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:3px 13px 2px 9px;box-sizing:border-box;border-radius:999px;
   background:var(--h-oat);color:var(--h-ink);font-size:15px;line-height:1;white-space:nowrap;text-decoration:none;
 }
-.visits-today[hidden]{display:none;} .visits-text{display:grid;gap:2px;}
+#lastDeploy{order:1;} .visits-today[hidden]{display:none;} .visits-text{display:grid;gap:2px;}
 .visits-today b{font-weight:400;font-variant-numeric:tabular-nums;} .visits-today small{font-size:11.5px;line-height:1;color:#7a5a49;font-variant-numeric:tabular-nums;}
 .visits-today .hi{font-size:20px;margin-top:-2px;}
 @media (hover:hover){ .visits-today:hover{background:var(--h-lilac);} }
@@ -290,6 +290,10 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 @media (min-width:1101px) and (max-width:1420px){
   .topnav.has-visits{display:flex;column-gap:10px;row-gap:8px;padding-bottom:12px;}
   .has-visits .nav-links{order:3;width:100%;justify-content:center;} .has-visits #identity{margin-left:auto;}
+}
+@media (min-width:1101px){ /* With the last deploy there as well, no row of 1400px has room for the menu */
+  .topnav.has-deploy{display:flex;column-gap:10px;row-gap:8px;padding-bottom:12px;}
+  .has-deploy .nav-links{order:3;width:100%;justify-content:center;} .has-deploy #identity{margin-left:auto;}
 }
 @media (min-width:1101px){ /* English does not fit into the frame in one row at any width */
   .topnav.has-visits:lang(en){display:flex;column-gap:10px;row-gap:8px;padding-bottom:12px;}
