@@ -138,7 +138,7 @@
         if (!shown || v !== visit) return; const why = r && r.reason; if (why === 'signin') { paint(); h.ask('make', { thing: t.key }); return; }
         tellOn(t.key, why === 'short' ? where(t) || tr('workshopLost') : tr({ has: 'workshopHave', full: t.key === 'lunch' ? 'workshopFullLunch' : 'workshopFull', off: 'workshopShut' }[why] || 'workshopLost')); return;
       }
-      if (by !== me.id) return; const things = (r.left && r.left.things) || {}, a = rooms();
+      if (by !== me.id) return; if (H.tipsData) H.tipsData.did('workshop'); const things = (r.left && r.left.things) || {}, a = rooms();
       for (const key of Object.keys(things)) if (a && a.found) try { a.found(key); } catch (e) { console.warn('workshop atelier:', e); }
       joy(); if (table.onMade) try { table.onMade(t.key); } catch (e) { console.error('workshop onMade error:', e); }
       if (shown && v === visit) showMade(t); else h.say(tr('workshopMadeSay', { thing: P.say(t.name) }), 5);

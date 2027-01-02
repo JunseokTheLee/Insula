@@ -187,7 +187,7 @@
       if (busy) return; const by = me.id, id = idOf(c); busy = c; c.note = ''; c.step = c.step === 'sure' ? 'sure' : ''; draw(); let r = null;
       try { r = await go(); } catch (e) { console.error('hall shop error:', e); } if (!r) r = { ok: false, reason: 'lost' };
       snap = null; const here = shown && one === c; if (here) calm = performance.now() + CALM / 2; if (by !== me.id) { busy = null; unsure.clear(); if (here) showShelf(); return; }
-      if (r.ok || r.reason !== 'lost') unsure.delete(id); else unsure.add(id);
+      if (r.ok && H.tipsData) H.tipsData.did('goods'); if (r.ok || r.reason !== 'lost') unsure.delete(id); else unsure.add(id);
       if (r.fruits != null && H.fruits && H.fruits.set) H.fruits.set(r.fruits); const text = done(r); busy = null; c.step = r.ok ? 'done' : ''; c.note = r.ok ? text : ['fruits', 'signin', 'has'].includes(r.reason) ? '' : reason(r.reason, c);
       if (!here) { if (shown && !one) refresh(); toast(r.ok ? text : c.note || (r.reason === 'has' ? reason('has', c) : tr(c.sell ? 'goodsSellFailed' : 'goodsFailed'))); return; }
       money(); draw(); if (r.reason === 'signin') h.ask('shop'); else if (r.ok) h.sound.play('gift', 0.8); else nudge();
@@ -235,7 +235,7 @@
           url = URL.createObjectURL(blob); photos.set(id, url);
         }
         const im = new Image(), small = item(c.key, 58); im.alt = ''; im.draggable = false; im.src = url; await im.decode(); if (gone()) return;
-        small.classList.add('hallgd-small'); box.classList.add('me'); box.replaceChildren(im, small);
+        small.classList.add('hallgd-small'); if (H.tipsData) H.tipsData.did('goods'); box.classList.add('me'); box.replaceChildren(im, small);
       } catch (e) { console.error('hall shop picture error:', e); }
     }
     return goods;

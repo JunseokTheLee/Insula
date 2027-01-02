@@ -76,7 +76,7 @@
     const question = (key, one) => { let colors = null; try { colors = one && one.art && one.art.work ? h.colors(one.art) : null; } catch (e) { /* no picture yet */ } return { who: key, one, sky: sky(), next: next(), mind: mind(), room: place(), colors }; };
     // A tale and a favour are talks, too: the days we have talked are counted by them (js/hall-folk-plan.js, WARM).
     function told(key, line, answer, plain = true) {
-      if (plain) L.heard(key, line, answer); const d = data(); if (!d || !d.talk) return;
+      if (H.tipsData) H.tipsData.did('folk'); if (plain) L.heard(key, line, answer); const d = data(); if (!d || !d.talk) return;
       try { Promise.resolve(d.talk(key, line, answer || null)).catch(e => console.warn('folk talk:', e)); } catch (e) { console.warn('folk talk:', e); }
     }
 

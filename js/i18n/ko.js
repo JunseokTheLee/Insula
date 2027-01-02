@@ -377,6 +377,14 @@ const T = {
   hallPanelHere: '지금 여기', hallPanelHereShort: '여기', hallPanelAlone: '혼자 둘러보고 있어요', hallPanelTogether: '{n}명이 함께 있어요', hallPanelSignIn: '회원가입 · 로그인',
   hallPanelFlowers: '지금까지 받은 꽃', hallPanelFlowersN: '{n}송이', hallPanelRooms: '전시장의 방', hallPanelWorks: '작품 {n}점', hallPanelHome: 'Weavo 홈', hallPanelArtworks: '작품 탐색', hallPanelSnack: '{name}, {n}개 있음',
   // What I do in the hall adds up (js/hall-activity.js). Never a task, never a hurry: see there.
+  // The tip of the day (js/hall-tips.js). The tips themselves are in js/hall-tips-plan.js.
+  tipsMenu: '팁 모아 보기', tipsDay: '오늘의 팁', tipsOne: '이렇게 해요', tipsTitle: '이런 것도 할 수 있어요', tipsSub: '궁금한 것을 눌러 보세요',
+  tipsOk: '알겠어요', tipsGo: '해 보러 가기', tipsBack: '목록으로', tipsDone: '해 봤어요', tipsDaily: '하루에 하나씩 보여 주기',
+  tipsMute: '이제 저절로 보지 않기', tipsMuted: '이제 저절로 나오지 않아요. 메뉴의 “팁 모아 보기”에서 언제든 볼 수 있어요',
+  tipsCannot: '지금은 갈 수 없어요. 잠시 뒤에 다시 눌러 주세요', tipsLotFull: '지금은 빈 집터가 없어요. 새 마을이 열리면 지을 수 있어요',
+  tipsTentHere: '텐트를 눌러 보세요', tipsBedHere: '침대나 해먹을 눌러 보세요', tipsNoTent: '아직 텐트가 없어요. 가구에서 데려와 놓은 다음 눌러 보세요', tipsNoBed: '아직 침대가 없어요. 가구에서 데려와 놓은 다음 눌러 보세요',
+  tipsBlot: '꼬마\u00a0얼룩은 가끔 나타나요. 천천히 거닐며 찾아보세요', tipsMonster: '지금은 조용해요. 하루 두 번쯤 올라오니 그때 물총을 들어 주세요', tipsPicnic: '공방에서 도시락을 먼저 만들어요',
+  tipsAdopt: '마음에 들면 “어떤 고양이일까?”를 눌러 찜해 보세요', tipsFolk: '지금은 가까이에 주민이 없어요. 정원과 마을에서 만날 수 있어요', tipsCommonsFull: '지금은 빈자리가 없어요. 자리가 나면 놓을 수 있어요',
   activityTitle: '나의 활동', activityLine: '나의 활동: {level}', activityNext: '다음 선물까지 {n}점', activityOk: '좋아요',
   activityLevel1: '새싹', activityLevel2: '잎새', activityLevel3: '꽃봉오리', activityLevel4: '꽃', activityLevel5: '나무', activityLevel6: '큰 나무', activityLevelMore: '큰 나무 {n}',
   activityText: '전시장과 정원에서 보낸 시간이 조금씩 쌓여요. 한 단계 자랄 때마다 그림열매 {n}개를 드려요.', activityNote: '나에게만 보여요. 천천히 즐겨도 줄어들지 않아요.',
