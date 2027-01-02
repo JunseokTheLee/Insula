@@ -74,10 +74,13 @@
       if (key === 'tend') return grown(); if (key === 'pot') return plants(); if (key === 'cat') return !!(h.life().cat && h.life().cat.mine); if (key === 'adopt') return !h.life().cat; return true;
     }
     const beside = t => !t.go;      // it takes another member
-    const FIRSTS = ['lot', 'adopt'];        // a house, then a cat, before anything else, whoever is here (told by the user 2027-01-02)
+    // A house, then a cat, before anything else, whoever is here (told by the user 2027-01-02). Each until it has been done or its card
+    // has been up. undefined: whether I have one is not known: nothing else goes before it, so there is no card until it is.
+    const FIRSTS = [['lot', () => house() !== undefined], ['adopt', () => !!h.life().cat || h.life().known === true]];
     function pick() {
+      for (const [key, sure] of FIRSTS) { const t = P.of(key); if (!t || !has(key) || state.tried.has(key) || done.has(key) || state.shown.has(key)) continue; if (!sure()) return undefined; if (able(key)) return t; }
       const left = P.LIST.filter(t => !state.tried.has(t.key) && !done.has(t.key) && !state.shown.has(t.key) && has(t.key) && able(t.key));
-      return left.find(t => FIRSTS.includes(t.key)) || (h.company() && left.find(beside)) || left.find(t => !beside(t)) || left.find(beside) || null;
+      return (h.company() && left.find(beside)) || left.find(t => !beside(t)) || left.find(beside) || null;
     }
 
     // ==================== the sheet ====================
@@ -185,7 +188,7 @@
     function update() {
       if (!live() || !h.member()) return; if (h.anyOpen()) { last = now(); if (!shown && watching) met(); } if (h.guided()) met(); if (!h.ready() || m.walking || m.path) busy = now();       // (what opens at the end of a walk has been pressed for)
       if (now() - looked < 450) return; looked = now(); if (!h.moving()) look();
-      if (asking || shown || !may() || !moment()) return; if (skipped()) { another = true; return; } const t = owed || pick(); if (!t) { given = true; return; }
+      if (asking || shown || !may() || !moment()) return; if (skipped()) { another = true; return; } const t = owed || pick(); if (t === undefined) return; if (!t) { given = true; return; }
       // In turn with whatever else waits for a quiet moment, and only if it is one still when the pictures are there.
       const it = turn; asking = true; Promise.race([picture(t.key), pause(WAIT).then(() => false)]).then(async pics => {
         if (it !== turn || !may() || !moment()) return; if (!owed) await learn(); await h.calm(); if (it !== turn || !may() || !moment() || (!owed && (tried(t.key) || state.shown.has(t.key)))) return;

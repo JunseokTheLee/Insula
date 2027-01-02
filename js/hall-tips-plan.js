@@ -21,7 +21,7 @@
 // A TIP: { key, at, go, press, tap, title, one, two, text }
 //   at      where it belongs, for the list: one of PLACES
 //   go      where "Try it" leads (js/hall-tips.js, lead): 'yard' 'atelier' 'garden' 'village' 'shop' 'workshop' 'water' 'dance' 'cat' 'camera'
-//           'cats' (any of them) 'folk'; null: it takes somebody beside me, there is nowhere to lead to
+//           'adopt' 'folk'; null: it takes somebody beside me, there is nowhere to lead to
 //   press   [icon, key of js/i18n, how]: the button of the hall that does it, drawn onto the first picture in the visitor's language.
 //           how: none, a large one of the row below; 'small', one on a card; 'round', only its sticker
 //   tap     [x, y] in the first picture, 0..1: the spot to press, a ring (TAPS below; not together with press)
@@ -36,8 +36,8 @@
   const LIST = [
     T('lot', 'home', 'village', ['home', 'lotHere'], ['마을에 내 집 짓기', 'Build your home'], ['빈 집터를 골라요', 'Choose an empty lot'], ['내 집이 생겨요', 'Your home is there'],
       ['아뜰리에 마을에 작은 집과 나만의 정원이 생겨요. 한번 고른 자리는 옮길 수 없어요.', 'You get a little house with a garden of your own in the village. The place cannot be changed later.']),
-    T('adopt', 'more', 'cats', ['heart', 'catLifeClaim', 'small'], ['고양이 찜하고 키우기', 'Befriend a cat'], ['마음에 드는 고양이를 찜해요', 'Choose a cat'], ['친해지면 함께 살아요', 'Live together'],
-      ['정원과 마을의 고양이를 찜하고 간식을 주며 친해지면 내 아뜰리에에서 함께 살아요.', 'Choose a cat in the garden or village and give it treats. In time it lives in your atelier.']),
+    T('adopt', 'more', 'adopt', ['heart', 'catLifeClaim', 'small'], ['고양이 찜하고 키우기', 'Make a cat your own'], ['고양이를 찜해요', 'Choose a cat'], ['함께 살아요', 'Live together'],
+      ['정원과 마을의 고양이 한 마리를 찜하고 간식을 주며 친해지면 내 아뜰리에에서 함께 살아요.', 'Choose one cat outside, make friends with treats, and it comes to live in your atelier.']),
     T('tent', 'home', 'yard', null, ['텐트에서 쉬기', 'Rest in a tent'], ['텐트를 눌러요', 'Press the tent'], ['쏙 들어가 쉬어요', 'Crawl in and rest'],
       ['마당이나 아뜰리에에 놓은 텐트를 누르면 안으로 들어가 얼굴을 내밀고 쉬어요.', 'Press a tent in your yard or atelier to crawl in and rest with your face peeking out.']),
     T('water', 'garden', 'water', ['squirt', 'waterOffer'], ['물총 싸움', 'Paint splash'], ['바구니 앞에 서요', 'Stand at the basket'], ['물총을 쏘며 놀아요', 'Squirt and play'],
