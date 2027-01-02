@@ -13,7 +13,7 @@
 -- and refuses this one while an earlier one is missing):
 --   supabase_hall.sql       hall_on, hall_number
 --   0140_monster.sql        monster_member (signing up is finished)
---   and the tables tips_known() looks into: 0063, 0069, 0076, 0093, 0099, 0110, 0111, 0113,
+--   and the tables tips_known() looks into: 0063, 0069, 0076, 0093, 0095, 0099, 0110, 0111, 0113,
 --   0125, 0128, 0129, 0132, 0139, 0140, 0142, 0143, 0145, 0148
 -- Should one of them be missing all the same, tips_known() cannot be made, and the
 -- whole file is taken back with an error: nothing half done is left.
@@ -139,6 +139,8 @@ as $fn$
     case when 'water'    <> all (p_have) and exists (select 1 from public.water_players w where w.user_id = p_user) then 'water' end,
     case when 'goods'    <> all (p_have) and exists (select 1 from public.fruit_ledger l where l.user_id = p_user and l.why in ('shop_buy', 'shop_sell')) then 'goods' end,
     case when 'give'     <> all (p_have) and exists (select 1 from public.furniture_presents f where f.from_id = p_user) then 'give' end,
+    -- (To have chosen a cat is enough, whether or not it lives with them yet.)
+    case when 'adopt'    <> all (p_have) and exists (select 1 from public.cat_friends c where c.owner_id = p_user) then 'adopt' end,
     case when 'commons'  <> all (p_have) and exists (select 1 from public.village_gifts v where v.owner_id = p_user) then 'commons' end
   ], null);
 $fn$;
