@@ -1,0 +1,63 @@
+/* The tip of the day (오늘의 팁, js/hall-tips.js, 2027-01-02): the card with its two
+   pictures, and the list of all of them. The sheet itself is the menu's (.hallp,
+   css/hall-panels.css). Nothing in here moves: no layer comes or goes. */
+.halltp-top{flex:1;min-width:0;}
+.halltp-pill{--font:var(--h-cute);display:inline-block;padding:4px 12px 3px;border-radius:999px;background:var(--h-butter);font-size:14px;line-height:1.25;color:var(--h-ink);}
+.halltp .hallp-head{align-items:flex-start;} .halltp .hallp-head h2{margin-top:5px;text-wrap:balance;}
+.halltp-back{margin-left:-6px;}
+
+/* ---- one tip ---- */
+.halltp[data-kind="card"] .hallp-body{display:grid;gap:13px;align-content:start;}
+.halltp[data-kind="card"] .hallp-sheet{width:min(520px,100%);margin-inline:auto;}
+.halltp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.halltp-step{display:flex;flex-direction:column;gap:9px;min-width:0;margin:0;}
+/* One file holds both: the left half here, the right half there. */
+.halltp-pic{position:relative;aspect-ratio:1;border:4px solid #fffdf8;border-radius:22px;background:#ffeccd 0 50%/200% 100% no-repeat;box-shadow:0 0 0 2px #f0d9b0,0 4px 0 2px #ecd2a4;}
+.halltp-step[data-n="2"] .halltp-pic{background-position:100% 50%;}
+.halltp-step figcaption{--font:var(--h-cute);display:flex;align-items:flex-start;gap:7px;padding:0 2px;font-size:16px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;}
+.halltp-step figcaption > :last-child{min-width:0;padding-top:1px;}
+.halltp-n{--font:var(--h-cute);display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:50%;background:#c4532f;color:#fff;font-size:14px;line-height:1;}
+/* The button as it looks in the hall (.hall-can, css/hall.css), a little smaller. */
+.halltp-press{
+  --font:var(--h-cute);--face:#ffe39a;--lip:var(--h-butter-lip);position:absolute;left:50%;bottom:9px;display:flex;flex-direction:column;align-items:center;gap:1px;box-sizing:border-box;width:max-content;min-width:60px;max-width:calc(100% - 20px);
+  padding:4px 8px 4px;border-radius:17px;transform:translateX(-50%);background:var(--face);color:var(--h-ink);font-size:13px;line-height:1.12;text-align:center;word-break:keep-all;text-wrap:balance;box-shadow:0 0 0 3px var(--h-milk),0 4px 0 3px var(--lip),0 8px 14px 1px rgba(122,80,38,.24);
+}
+.halltp-press .hi{font-size:28px;}
+.halltp-press.small{--face:var(--h-milk);--lip:var(--h-lip);flex-direction:row;gap:4px;padding:6px 12px 5px 9px;border-radius:999px;} .halltp-press.small .hi{font-size:19px;}
+.halltp-press.round{--face:var(--h-lilac);--lip:var(--h-lilac-lip);min-width:0;padding:8px;border-radius:50%;} .halltp-press.round .hi{font-size:30px;}
+.halltp-ring{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;box-sizing:border-box;border:4px solid #fffdf8;border-radius:50%;box-shadow:0 0 0 3px #c4532f,inset 0 0 0 3px #c4532f;}
+.halltp-text{font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;}
+.halltp-acts{display:flex;flex-wrap:wrap;gap:10px;} .halltp .halltp-acts .h-btn{flex:1 1 130px;min-width:0;padding-inline:12px;white-space:normal;}
+.halltp-mute{justify-self:center;min-height:40px;margin:-6px 0 -8px;padding:6px 12px;border:0;border-radius:999px;background:none;color:var(--h-ink-2);font-family:inherit;font-size:14px;line-height:1.35;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#d9b98c;cursor:pointer;}
+.halltp-mute:focus-visible,.halltp-row:focus-visible{outline:3px solid var(--h-coral);outline-offset:2px;}
+/* No pictures: what it is about, and the two steps one below the other. */
+.halltp-sign{display:none;place-items:center;justify-self:center;width:92px;height:92px;border-radius:50%;background:var(--h-mint);font-size:66px;}
+.halltp.nopic .halltp-sign{display:grid;} .halltp.nopic .halltp-pic{display:none;}
+.halltp.nopic .halltp-two{grid-template-columns:minmax(0,1fr);gap:7px;justify-self:center;} .halltp.nopic .halltp-step figcaption{font-size:18px;} .halltp.nopic .halltp-text{text-align:center;text-wrap:balance;}
+
+/* ---- all of them ---- */
+.halltp-sub{font-size:15px;line-height:1.4;color:var(--h-ink-2);}
+.halltp[data-kind="list"] h3{--font:var(--h-cute);margin:17px 0 2px;font-size:18px;font-weight:400;line-height:1.3;}
+.halltp-list{padding:0;list-style:none;} .halltp-list li + li{border-top:2px dashed var(--h-stitch);}
+.halltp-row{display:flex;align-items:center;gap:13px;width:100%;min-height:76px;margin:0;padding:8px 6px;box-sizing:border-box;border:0;border-radius:18px;background:none;color:var(--h-ink);font:inherit;text-align:left;cursor:pointer;}
+@media (hover:hover){ .halltp-row:hover{background:#fff1d6;} } .halltp-row:active{background:#ffeccd;}
+.halltp-thumb{display:grid;place-items:center;flex:none;width:60px;height:60px;box-sizing:border-box;border:3px solid #fffdf8;border-radius:16px;background:#ffeccd 100% 50%/200% 100% no-repeat;box-shadow:0 0 0 2px #f0d9b0;font-size:34px;} .halltp-thumb.in .hi{visibility:hidden;}
+.halltp-words{flex:1;min-width:0;} .halltp-words > *{display:block;overflow-wrap:anywhere;word-break:keep-all;}
+.halltp-words strong{--font:var(--h-cute);font-size:17px;font-weight:400;line-height:1.25;} .halltp-words small{margin-top:2px;font-size:14px;line-height:1.35;color:var(--h-ink-2);}
+.halltp-done{flex:none;background:var(--h-mint);}
+.halltp-daily:empty{display:none;} .halltp-daily{display:grid;margin-top:16px;padding-top:16px;border-top:2px dashed var(--h-stitch);}
+.halltp-switch{min-height:54px;padding:6px 14px 5px;white-space:normal;word-break:keep-all;text-align:left;font-size:16px;} .halltp-switch > span:nth-child(2){flex:1;}
+
+@media (min-width:700px){
+  .halltp[data-kind="card"] .hallp-sheet{width:min(560px,calc(100% - 48px));} .halltp[data-kind="list"] .hallp-sheet{width:min(720px,calc(100% - 48px));}
+  .halltp-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;} .halltp-list li:nth-child(2){border-top:0;}
+}
+/* A phone on its side: the pictures beside the words. */
+@media (max-height:480px) and (min-width:560px){
+  .halltp[data-kind="card"] .hallp-sheet{width:min(760px,calc(100% - 48px));} .halltp[data-kind="card"] .hallp-body{grid-template-columns:minmax(0,11fr) minmax(0,10fr);gap:8px 20px;align-items:start;}
+  .halltp-two{grid-row:1/4;} .halltp-step{gap:6px;} .halltp-step figcaption{font-size:15px;} .halltp-text{font-size:15px;line-height:1.45;} .halltp-sign{grid-column:1;} .halltp.nopic .halltp-sign{grid-row:1/2;} .halltp.nopic .halltp-two{grid-row:2/4;grid-column:1;} .halltp.nopic .halltp-text{text-align:left;} .halltp-mute{justify-self:start;padding-inline:4px;}
+  .halltp .hallp-head h2{margin-top:2px;font-size:21px;}
+}
+/* A narrow phone, or large letters on it: the badge goes below the words. */
+@media (max-width:350px){ .halltp-row{flex-wrap:wrap;gap:4px 11px;} .halltp-words{flex:1 1 150px;} .halltp-done{margin-left:71px;} .halltp-two{gap:10px;} }
+.hallp-doing .hallp-tips{grid-column:1/-1;}       /* (in the menu) */

@@ -208,7 +208,7 @@
       for (const e of events) {
         if (e.type === 'room') { report(); if (here()) play('blotcome', 0.6); continue; } if (!here() && mode !== 'wash') continue;      // (what happens in the other room is not heard)
         if (e.type === 'come') play('blotcome', 0.8); else if (e.type === 'land') play('blotland', loud(e.x, e.z));
-        else if (e.type === 'shot') play('squirt', e.by === 'me' ? 1 : 0.6 * loud(e.from.x, e.from.z)); else if (e.type === 'hit') { play('splat', e.by === 'me' ? 1 : 0.5 * loud(e.x, e.z)); if (e.by === 'me') play('point', 0.7, 0.05); }
+        else if (e.type === 'shot') play('squirt', e.by === 'me' ? 1 : 0.6 * loud(e.from.x, e.from.z)); else if (e.type === 'hit') { play('splat', e.by === 'me' ? 1 : 0.5 * loud(e.x, e.z)); if (e.by === 'me') { play('point', 0.7, 0.05); if (mode === 'fight' && H.tipsData) H.tipsData.did('monster'); } }
         else if (e.type === 'miss') play('plop', 0.6 * loud(e.x, e.z)); else if (e.type === 'ink') play('blotthrow', 0.8); else if (e.type === 'inked') { if (e.on === 'me') { play('splat'); ui.hit(); } } else if (e.type === 'splash') play('plop', 0.5 * loud(e.x, e.z));
         else if (e.type === 'stage') play('blotgulp'); else if (e.type === 'pop') play('point'); else if (e.type === 'last') play('tick');
       }

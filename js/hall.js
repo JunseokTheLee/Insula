@@ -59,6 +59,7 @@
   let mates = { mine: null, here: [], c: undefined, busy: false, set() {}, others() {}, heard() {}, tapped() {}, enter() {}, leave() {}, update() {} };
   let walks = { on: false, isOpen: false, enter() {}, leave() {}, update() {}, seen() {}, close() {} };
   let activity = { isOpen: false, resting: false, row: () => null, about() {}, stir() {}, arrived() {}, leave() {}, update() {}, close() {} };       // what I do adds up, quietly (js/hall-activity.js)
+  let tips = { on: false, isOpen: false, resting: false, open: null, arrived() {}, met() {}, saw() {}, watch() {}, leave() {}, update() {}, close() {} };       // one thing to try, once a day (js/hall-tips.js)
   let fetcher = { enter() {}, leave() {}, update() {} };          // js/hall-cat-fruits.js
   let pals = { enter() {}, leave() {}, update() {} };             // cats that play with one another (js/hall-cat-pals.js)
   let neighbours = { here: [], busy: false, enter() {}, leave() {}, update() {}, tap: () => false, offer: () => 0, near: () => null, keep: () => null, still: () => [] };       // cats of members who are not here (js/hall-neighbours.js)
@@ -141,9 +142,10 @@
   // The large view, the wardrobe, the menu and the cards for a guest share one
   // step of Back, however many of them follow each other.
   let covered = false;
-  const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen || join.isOpen || garden.isOpen || pads.isOpen || parcel.isOpen || atelier.isOpen || village.isOpen || life.isOpen || walks.isOpen || activity.isOpen || book.isOpen || spot.isOpen || talk.isOpen || workshop.isOpen || shops.isOpen || water.isOpen || monster.isOpen || blots.isOpen || draw.isOpen;
-  const layers = () => [viewer, garden, closet, panels, join, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop, shops, water, monster, blots, draw];
-  function cover() { if (tray) tray.close(); world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of layers()) if (p.isOpen) p.close(); }); } }
+  const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen || join.isOpen || garden.isOpen || pads.isOpen || parcel.isOpen || atelier.isOpen || village.isOpen || life.isOpen || walks.isOpen || activity.isOpen || book.isOpen || spot.isOpen || talk.isOpen || workshop.isOpen || shops.isOpen || water.isOpen || monster.isOpen || blots.isOpen || draw.isOpen || tips.isOpen;
+  const layers = () => [viewer, garden, closet, panels, join, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop, shops, water, monster, blots, draw, tips];
+  // (own: that is the tip of the day itself)
+  function cover(own = false) { if (!covered && own !== true) tips.saw(); if (tray) tray.close(); world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of layers()) if (p.isOpen) p.close(); }); } }
   function uncover() { setTimeout(() => { if (anyOpen()) return; world.enabled = true; if (covered) { covered = false; popScreen(); } }); }
 
   // ---------- small talk with the visitor ----------
@@ -223,6 +225,7 @@
   let returned = false;             // …at any time since this page was opened
   function cameBack() { const t = typeof signInTicket === 'function' ? signInTicket() : null; if (t && !back) back = { want: t.want || null }; if (back) returned = true; return !!back; }
   function pickUp() { const want = back && back.want; back = null; if (typeof dropSignInTicket === 'function') dropSignInTicket(); return want; }
+  const tried = key => { if (H.tipsData) H.tipsData.did(key); };       // I have just done it (js/hall-tips-plan.js)
   const pause = ms => new Promise(r => setTimeout(r, ms)), quiet = [];
   const calm = () => new Promise(r => quiet.push(r));      // until nothing lies over the hall (act)
   // What I was about to do, once, and the welcome present: before it if it is
@@ -231,18 +234,18 @@
   async function arrive() {
     if (!member()) return;
     const turn = ++arrival, gone = () => turn !== arrival || !member(), first = /^(flower|view)/, gave = giveFruits(); fruits = null;
-    gave.then(() => { if (!gone()) { activity.arrived(false); stay.arrived(false); } });          // (one after the other: both say how many fruits I have)
+    gave.then(() => { if (!gone()) { activity.arrived(false); stay.arrived(false); tips.arrived(false); } });          // (one after the other: both say how many fruits I have)
     await calm(); if (gone()) return;
     if (back) say(tr('hallBack', { name: H.data.myName() }), 4);
     await pause(back ? 900 : 1800); if (gone()) return;
     if (back && back.want && first.test(back.want.kind)) { await calm(); if (gone()) return; await resume(pickUp()); await pause(2600); if (gone()) return; }
     const got = await gave; if (gone()) return; fruits = got;
     await present(gone); if (gone()) return; await christmas(gone); if (gone()) return; const opened = new Promise(r => unpack(0, r));
-    if (fruits) { await opened; if (gone()) return; await calm(); if (gone()) return; const f = fruitCard(); if (f.fruits) { cover(); await toAtelier(await join.gift([], f)); if (gone()) return; } }
+    if (fruits) { await opened; if (gone()) return; await calm(); if (gone()) return; const f = fruitCard(); if (f.fruits) { tips.met(); cover(); await toAtelier(await join.gift([], f)); if (gone()) return; } }
     if (back) { await calm(); if (gone()) return; await resume(pickUp()); }
     if (drawings) { await opened; await calm(); if (gone()) return; drawings = false; if (!returned && draw.book) { await draw.book(); await calm(); if (gone()) return; } }
     // Last of all who would like me to come and see them: it leads away from here.
-    await opened; await pause(700); if (gone()) return; const all = letters; letters = false; if (atelier.lettersCame) await atelier.lettersCame(gone, all); if (!gone()) { activity.arrived(true); stay.arrived(true); }
+    await opened; await pause(700); if (gone()) return; const all = letters; letters = false; if (atelier.lettersCame) { tips.watch(true); try { await atelier.lettersCame(gone, all); } finally { tips.watch(false); } } if (!gone()) { activity.arrived(true); stay.arrived(true); tips.arrived(true); }
   }
   // The picture fruits everybody gets once (updates/0100_fruit_welcome.sql). They are mine as soon as I am here; what is said
   // about them goes on the first card that comes anyway — the welcome present, Christmas, what others have given me — and
@@ -288,7 +291,7 @@
     const items = [...kept, ...(r && r.ok ? r.items : [])]; if (!items.length || gone()) return;
     for (const { key, qty } of items) mine.items.set(key, (mine.items.get(key) || 0) + qty);
     await calm(); if (gone()) return;
-    cover(); await toAtelier(await join.gift(items, { kept: kept.length, ...fruitCard() }));
+    tips.met(); cover(); await toAtelier(await join.gift(items, { kept: kept.length, ...fruitCard() }));
   }
 
   // The Christmas present (js/hall-xmas.js), after the welcome present. It is told that it has been seen once the card
@@ -299,7 +302,7 @@
     const r = await H.data.christmas(); if (!r || !r.ok || !r.items.length || gone()) return;
     if (!await recount()) for (const { key } of r.items) mine.items.set(key, mine.items.get(key) || 1);
     await pause(500); if (gone()) return; await calm(); if (gone()) return;
-    cover(); const answer = parcel.arrived(r.items, { title: tr('hallXmasCame'), line: tr('hallXmasFrom'), ...fruitCard() }); H.data.christmasSeen(); tryOn(await answer);
+    tips.met(); cover(); const answer = parcel.arrived(r.items, { title: tr('hallXmasCame'), line: tr('hallXmasFrom'), ...fruitCard() }); H.data.christmasSeen(); tryOn(await answer);
   }
 
   // ---------- boot ----------
@@ -345,12 +348,12 @@
     join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
     if (presents()) { if (H.giftbox) box = H.giftbox.create({ THREE, world, settings, reduced }); }
     if (H.greet && H.namesShown(settings)) greet = H.greet.create({ stage: root, world, actors, sound, say, send: a => net.act(a), onMet: id => atelier.met(id) });
-    if (H.spot && H.spotOn(settings)) spot = H.spot.create({ mount, row: can.pet.parentElement, world, actors, sound, say, send: a => net.act(a), gazing, member, hide, sure, anyOpen, cover, uncover });
+    if (H.spot && H.spotOn(settings)) spot = H.spot.create({ mount, row: can.pet.parentElement, world, actors, sound, say, send: a => { const went = net.act(a); if (went !== false && a.type === 'spot') tried('spot'); return went; }, gazing, member, hide, sure, anyOpen, cover, uncover });
     if (H.hands && H.handsOn(settings)) hands = H.hands.create({ row: can.pet.parentElement, world, actors, sound, say, send: a => net.act(a), member, hide, sure, anyOpen, away: () => arranging() || guide.on, pouring: () => !!garden.pouring, roomOf: id => byId.get(id) || atelier.room(id), mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), goTo: (id, still) => goTo(id, false, still), curtain });
     if (H.feel && H.feelTray && H.feelingsOn(settings)) { feel = H.feel.create({ stage: root, world, actors, sound, say, send: a => net.act(a) }); tray = H.feelTray.create({ stage: root, sound, onPick: express, dances: H.dance && H.dance.on(settings) ? H.dance.KEYS : null, onDance: key => dance.start(key), pushScreen, popScreen }); }
     if (H.jump && actors.jump && H.jump.on(settings)) jump = H.jump.create({ THREE, canvas: $('hallCanvas'), world, actors, sound, settings, send: a => net.act(a), can: mayJump, shut, cats: () => mates.here || [], holding: () => !!garden.holding });
     if (H.dance && H.dance.on(settings)) dance = H.dance.create({ THREE, stage: root, world, actors, sound, settings, reduced, row: can.pet.parentElement, hide, sure, say, send: a => net.act(a), cannot: noDance });
-    actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onLow = l => { if (!picnic.tells(l)) net.act({ type: 'mate', ...l }); }; actors.resume();
+    actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onLow = l => { if (picnic.tells(l)) return; net.act({ type: 'mate', ...l }); if (l.do === 'ground' && !l.up) tried('cat'); }; actors.resume();
     if (H.magic) { magic = H.magic.create({ stage: root, actors, sound, say }); actors.onTreat = (kind, pair, key) => magic.began(key, pair); }
     garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, yard: () => myYard, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), filled: gardenFilled, mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear, life: () => life,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
@@ -358,7 +361,7 @@
     if (H.treasure) treasure = H.treasure.create({ THREE, world, actors, sound, stage: root, settings, reduced, ready: () => !moving && !anyOpen() && !guide.on && !arranging() && !document.hidden, give: found });
     if (H.guide) guide = H.guide.create({ THREE, world, actors, sound, settings, stage: root, mount, viewer, garden, pads: new Proxy({}, { get: (_, k) => pads[k] }), guest, canView, goTo, among: () => room.kind === 'main', toSeat, openArt: openViewer, toArt: walkToArt, walk,
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden || !!document.querySelector('.modal-overlay.open'),
-      over: () => water.on || monster.on || blots.on || [closet, panels, join, garden, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop, shops, water, monster, blots, draw].some(p => p.isOpen),
+      over: () => water.on || monster.on || blots.on || [closet, panels, join, garden, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop, shops, water, monster, blots, draw, tips].some(p => p.isOpen),
       sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || params.has('drawings') || params.has('monster') || /^(atelier|village|gallery)/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (water.asks || water.on || monster.on || blots.on ? '' : !can.pet.hidden || life.strokes ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
@@ -389,7 +392,7 @@
   // For looking into it on this computer.
   function expose() {
     if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, first, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, get folk() { return folk; }, get hands() { return hands; }, feel, tray, dance, get jump() { return jump; }, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, get pals() { return pals; }, get neighbours() { return neighbours; }, get workshop() { return workshop; }, get shops() { return shops; }, get favours() { return favours; }, talk, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
-    if (H.isLocal) for (const [k, f] of [['picnic', () => picnic], ['water', () => water], ['monster', () => monster], ['blots', () => blots], ['draw', () => draw]]) Object.defineProperty(window.__hall, k, { get: f });
+    if (H.isLocal) for (const [k, f] of [['tips', () => tips], ['picnic', () => picnic], ['water', () => water], ['monster', () => monster], ['blots', () => blots], ['draw', () => draw]]) Object.defineProperty(window.__hall, k, { get: f });
   }
 
   // ---------- what comes after the doors are open ----------
@@ -399,7 +402,7 @@
   const OUTSIDE = /^(garden|village|atelier|gallery)/;
   let soon = null, doorsOpen = () => {};           // soon: a promise while there is something to come, then null
   const states = new Map();                        // what the others had with them meanwhile: id → { cat, mat }
-  const NAMES = () => ({ atelier, lane, village, pads, book, parcel, myYard, stay, nose, mates, walks, activity, fetcher, pals, neighbours, workshop, shops, picnic, talk, favours, life, water, monster, blots, draw });
+  const NAMES = () => ({ atelier, lane, village, pads, book, parcel, myYard, stay, nose, mates, walks, activity, tips, fetcher, pals, neighbours, workshop, shops, picnic, talk, favours, life, water, monster, blots, draw });
   // Pressed before it is here: what was pressed last is done as soon as it is.
   let press = null;
   const whenAll = f => (...how) => { if (!soon) return f(...how); const mine = press = {}; soon.then(() => { if (press === mine) { press = null; f(...how); } }); };
@@ -410,14 +413,14 @@
     if (H.gardenLand && H.gardenLand.workshop) H.gardenLand.workshop(settings);
     if (H.gardenLand && H.gardenLand.stalls) H.gardenLand.stalls(settings);
     // In here these names mean the new ones, which know one another; the hall gets all of them in one go, once they know how things stand.
-    let { atelier, lane, village, pads, book, parcel, myYard, stay, nose, mates, walks, activity, fetcher, pals, neighbours, workshop, shops, picnic, talk, favours, life, water, monster, blots, draw } = NAMES();
+    let { atelier, lane, village, pads, book, parcel, myYard, stay, nose, mates, walks, activity, tips, fetcher, pals, neighbours, workshop, shops, picnic, talk, favours, life, water, monster, blots, draw } = NAMES();
     const mount = $('hallPanels'), rest = atOnce ? () => {} : breath;
     if (H.photoBook && H.photoData && H.photoData.has(settings)) book = H.photoBook.create({ THREE, world, mount, sound, say, cover, uncover, target: photoFor, give: presents() ? givePhoto : null, wall: () => (room.kind === 'atelier' && !moving ? { ...room.owner, mine: room.mine } : null), walls: () => !!atelier.on && settings.atelierPhotos !== false, hung: photoHung });
     if (H.gift && (presents() || xmas())) { parcel = H.gift.create({ mount, sound, photo: book.small }); parcel.onClose = uncover; }
     if (H.gardenPads) pads = H.gardenPads.create({ THREE, world, actors, sound, settings, reduced, row: can.pet.parentElement, say, walk, anyOpen, cover, uncover, hide, sure, held: () => garden.holding, putDown: () => { if (garden.putDown) garden.putDown(); }, onWork: seePlayed, onItem: won, onHall: slot => { if (slot) openBag(slot); else openCloset(); } });
     if (H.atelier) atelier = H.atelier.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, row: can.pet.parentElement, say, ask, walk, goTo, toSeat, anyOpen, cover, uncover, hide, sure, calm, pushScreen, popScreen, member, room: () => room, moving: () => moving, goOut,
       // Left at home it comes for the photo all the same: it is on every one of mine (2026-12-27).
-      pet: () => { const m = mates.mine, c = m && m.cat, k = life.cat, a = actors.me; return c && c.mine ? { kind: c.kind, wear: c.wear || {}, x: m.x, z: m.z, held: !!mates.held } : !m && k && k.mine ? { kind: k.kind, wear: k.wear || {}, x: a.x, z: a.z, held: false } : null; }, cats: () => [...(cats && cats.still ? cats.still() : []), ...(mates.still ? mates.still() : []), ...neighbours.still()], art: gazing, took: p => { if (typeof book !== 'undefined' && book.took) book.took(p); },
+      pet: () => { const m = mates.mine, c = m && m.cat, k = life.cat, a = actors.me; return c && c.mine ? { kind: c.kind, wear: c.wear || {}, x: m.x, z: m.z, held: !!mates.held } : !m && k && k.mine ? { kind: k.kind, wear: k.wear || {}, x: a.x, z: a.z, held: false } : null; }, cats: () => [...(cats && cats.still ? cats.still() : []), ...(mates.still ? mates.still() : []), ...neighbours.still()], art: gazing, took: p => { tried('album'); if (typeof book !== 'undefined' && book.took) book.took(p); },
       look: () => mine.look, paint: () => (garden.on ? { of: garden.of, colors: garden.paint.colors } : null), artists: () => rooms.filter(r => r.kind === 'artist').map(r => r.artist.id), fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); } });
     await rest();
     if (H.stay && H.stay.on(settings)) stay = H.stay.create({ THREE, world, actors, sound, settings, stage: root, reduced, say, calm, member, gazing, give: found, tell: (r, line) => { if (treasure.tell) treasure.tell(r, line); }, away: () => arranging() || guide.on,
@@ -455,6 +458,9 @@
     if (H.folkTalk && H.folkTalk.on(settings)) talk = H.folkTalk.create({ picnic: () => picnic, stage: root, mount, row: can.pet.parentElement, world, actors, sound, settings, hide, sure, walk, anyOpen, cover, uncover, folk: () => (typeof folk === 'undefined' ? null : folk), data: () => H.folkData, favours: () => (typeof favours === 'undefined' ? null : favours), took: (key, left) => { if (left == null) won({ key }); else took(key, left); }, room: () => room, moving: () => moving, busy: () => guide.on || eating || garden.holding || garden.pouring || arranging() || dance.on || !!actors.me.led || !!actors.me.petting,
       quiet: () => !guide.on && !quiet.length && !anyOpen() && !arranging() && !eating && !moving && !atelier.covers && !garden.holding && !garden.pouring && !knocking && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden && !document.querySelector('.modal-overlay.open'), colors: art => (world.picture(art.work) ? colorsOf(world.picture(art.work)) : null), workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; }, see: work => viewWork(work, [work]) });
     if (H.activity && H.activityData) activity = H.activity.create({ mount, sound, settings, actors, anyOpen, cover, uncover, calm, member, arranging, gazing, doing: () => (garden.pouring ? 'can' : pads.isOpen ? 'game' : life.cat), ready: () => !guide.on && !eating && !moving && !garden.holding && !garden.pouring && !knocking && !(tray && tray.isOpen) && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden });
+    if (H.tips && H.tips.on(settings)) tips = H.tips.create({ ...h, calm, member, putUp, finish, openBag, guided: () => guide.on, pass: () => { if (guide.pass) guide.pass(); }, errand: () => returned || ['artwork', 'closet', 'letters', 'drawings', 'monster', 'shop', 'room'].some(k => params.has(k)), show: H.mock && params.has('tip') ? params.get('tip') || 'next' : null,
+      talk: () => talk, tray: () => tray, dance: () => dance, hands: () => hands, water: () => water, monster: () => monster, draw: () => draw, workshop: () => workshop, company: () => (net.heads || 0) - (net.guests || 0) > 1 || [...actors.peers.keys()].some(id => !passing(id)),
+      ready: () => !guide.on && !eating && !moving && !atelier.covers && !garden.holding && !garden.pouring && !knocking && !activity.resting && !dance.on && !hands.with && !(tray && tray.isOpen) && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden });
     await rest();
     await Promise.all([atOnce && garden.load(), village.load(), life.load()]);
     if (lots && !H.gardenData.hasLots(settings)) { if (H.gardenLand.stalls) H.gardenLand.stalls(settings, false); const no = r => !r.village; village = { ...none, withRooms: p => ({ ...p, rooms: p.rooms.filter(no), byId: new Map([...p.byId].filter(([, r]) => no(r))) }) }; toLane(); }       // (switched on, but the database does not know it yet: updates/0093_village.sql)
@@ -462,7 +468,7 @@
     if (!atOnce && H.gardenLand && H.gardenLand.catLand && H.gardenPlan && H.gardenPlan.zoneOf && garden.on) for (const r of village.withRooms(garden.withRooms({ rooms, byId, all })).rooms) if (r.kind === 'garden') { await breath(); H.gardenLand.catLand(H.gardenPlan.zoneOf(r.id)); }
     if (!atOnce) await breath();
     while (moving && !atOnce && !held) await pause(40);
-    take({ atelier, lane, village, pads, book, parcel, myYard, stay, nose, mates, walks, activity, fetcher, pals, neighbours, workshop, shops, picnic, talk, favours, life, water, monster, blots, draw });
+    take({ atelier, lane, village, pads, book, parcel, myYard, stay, nose, mates, walks, activity, tips, fetcher, pals, neighbours, workshop, shops, picnic, talk, favours, life, water, monster, blots, draw });
     if (atOnce) garden.wear(); joinRooms({ rooms, byId, all }); if (friends() || atOnce) bringCats();
     if (atOnce) { folks(); return; }
     catsIn(room); othersIn(room, null, true); for (const [id, s] of states) { mates.others(id, s.cat); if (s.mat) picnic.told(id, s.mat); } states.clear(); if (actors.bloom) actors.bloom();
@@ -470,7 +476,7 @@
     await breath(); while (moving && !held) await pause(40); folks(); crowds(); expose();
     function folks() { if (H.folk && H.folk.can(settings)) { folk = H.folk.create({ THREE, world, settings, actors, stage: root, garden: () => garden, cats: () => cats, picnic: spread, rooms: () => [...all.filter(r => r.kind !== 'garden'), ...rooms.filter(r => r.kind === 'garden')] }); world.scene.add(folk.root); actors.reserved = actors.reserved || (id => folk.sitsOn(id)); if (H.dori && H.dori.on(settings)) H.dori.create({ ...h, picnic: spread }); } }
   }
-  function take(made) { ({ atelier, lane, village, pads, book, parcel, myYard, stay, nose, mates, walks, activity, fetcher, pals, neighbours, workshop, shops, picnic, talk, favours, life, water, monster, blots, draw } = made); }
+  function take(made) { ({ atelier, lane, village, pads, book, parcel, myYard, stay, nose, mates, walks, activity, tips, fetcher, pals, neighbours, workshop, shops, picnic, talk, favours, life, water, monster, blots, draw } = made); }
   // They hear which room I am in. late: that is where I have been for a while.
   function catsIn(next) { if (cats) cats.enter((next.kind === 'garden' && !friends()) || next.kind === 'atelier' ? null : next); }
   // (In a water fight they are players, or out of the way.)
@@ -489,7 +495,7 @@
   function whoAmI() { if (!!me.id !== mine.signedIn || me.id !== actors.selfId) readMe(); }
   async function readMe() {
     hands.leave();
-    water.drop(); monster.another(); blots.another(); draw.another(); const turn = ++asking, held = (!!seeker && seeker.drop()) || masked; if (tray) { tray.close(); tray.update({}); } myYard.leave(); net.leave(); actors.clear(); states.clear(); mates.set(null); if (H.powers) H.powers.clear(); spot.leave(); if (greet) greet.leave(); if (feel) feel.leave(); dance.leave(); activity.leave(); stay.clear(); if (!me.id) back = null; else if (about) join.close();
+    water.drop(); monster.another(); blots.another(); draw.another(); const turn = ++asking, held = (!!seeker && seeker.drop()) || masked; if (tray) { tray.close(); tray.update({}); } myYard.leave(); net.leave(); actors.clear(); states.clear(); mates.set(null); if (H.powers) H.powers.clear(); spot.leave(); if (greet) greet.leave(); if (feel) feel.leave(); dance.leave(); activity.leave(); tips.leave(); stay.clear(); if (!me.id) back = null; else if (about) join.close();
     const own = await H.data.loadMine({ bring: cameBack() }); if (turn !== asking) return;           // told twice: the later answer counts
     mine = own; actors.selfId = me.id; actors.dress(mine.look); actors.resume(); totals = null; readFlowers(room); showLogin();
     if (soon) { await soon; if (turn !== asking) return; }
@@ -1001,7 +1007,7 @@
     if (moving) return; cover();
     const own = atelier.room('atelier'), near = [own, village.home() && byId.get(village.home())].filter(Boolean), others = rooms.filter(r => !near.includes(r)), listed = [others[0], ...near, ...others.slice(1)];       // mine second, right after the main room, and then the village I live in
     panels.menu({ rooms: byId.has(room.id) ? listed : [...listed, room], current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(), cat: life.cat, onCat: life.on ? () => life.find() : null, onPeople: watching() ? openPeople : null,
-      activity: chosen => activity.row(chosen(activity.about)), onVillage: atelier.villageOn ? atelier.village : null, onPhotos: book.open ? () => openBook() : null, onDraw: draw.book ? () => draw.book() : null, onShop: H.shops && H.shops.on(settings) ? kind => H.shops.go(kind) : null, onShown: mine.signedIn && H.photoData && H.photoData.withPeople && H.photoData.withPeople(settings) ? on => H.photoData.shown(on) : null, monster: monster.menu(), onGuests: net.canShow ? on => net.shown(on) : null, onRoom: id => goTo(id, true), onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onStory: guide.story || null, onHelp: () => { cover(); panels.help({ garden: garden.on, atelier: atelier.on, village: rooms.some(r => r.village), drawing: !!draw.book, onGuide: settings.hallGuideEnabled === false || !H.guide ? null : kind => { if (room.kind === 'atelier' && kind === 'hall') goTo('main'); guide.start(kind); } }); } });
+      activity: chosen => activity.row(chosen(activity.about)), onVillage: atelier.villageOn ? atelier.village : null, onPhotos: book.open ? () => openBook() : null, onDraw: draw.book ? () => draw.book() : null, onTips: tips.open, onShop: H.shops && H.shops.on(settings) ? kind => H.shops.go(kind) : null, onShown: mine.signedIn && H.photoData && H.photoData.withPeople && H.photoData.withPeople(settings) ? on => H.photoData.shown(on) : null, monster: monster.menu(), onGuests: net.canShow ? on => net.shown(on) : null, onRoom: id => goTo(id, true), onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onStory: guide.story || null, onHelp: () => { cover(); panels.help({ garden: garden.on, atelier: atelier.on, village: rooms.some(r => r.village), drawing: !!draw.book, onGuide: settings.hallGuideEnabled === false || !H.guide ? null : kind => { if (room.kind === 'atelier' && kind === 'hall') goTo('main'); guide.start(kind); } }); } });
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
   async function openBag(slot) {
@@ -1105,7 +1111,7 @@
     // The same ticket until there is an answer: pressed again after a lost one it is not given twice.
     const id = `${to} ${key}`; if (!goodsTickets.has(id)) goodsTickets.set(id, crypto.randomUUID());
     const r = await H.atelierData.giveFurniture(goodsTickets.get(id), to, key, where || {}); if (!r.lost) goodsTickets.delete(id);
-    if (r.owned) atelier.stock(r.owned); return { ok: r.ok, left: r.left, reason: r.reason };
+    if (r.ok) tried('give'); if (r.owned) atelier.stock(r.owned); return { ok: r.ok, left: r.left, reason: r.reason };
   }
   const nearFruits = () => !!H.fruits && H.fruits.near;       // fruits can be given to somebody beside me, too
   let unsure = null;                // { key, to, had }: whether this one has been given nobody could tell me; had: how many I owned before
@@ -1185,7 +1191,7 @@
         if (H.fruits && list.some(p => p.key === 'fruit')) H.fruits.load(true); if (book.came && list.some(p => p.key === 'photo')) book.came(); if (list.some(p => p.furniture)) atelier.stock();
         if (greet) await Promise.race([pause(2500), Promise.all(list.map(async p => { if (p.from && !isUserBlocked(p.from)) p.who = await greet.name(p.from); }))]);
         await calm(); if (me.id !== id) return;
-        cover(); const answer = parcel.arrived(list, { ...fruitCard(true), den: atelier.on, yard: !village.home() || !H.yardData || !H.yardData.hasYards(settings) ? false : room.id === village.home() ? 'here' : true }); seen(); tryOn(await answer);
+        tips.met(); cover(); const answer = parcel.arrived(list, { ...fruitCard(true), den: atelier.on, yard: !village.home() || !H.yardData || !H.yardData.hasYards(settings) ? false : room.id === village.home() ? 'here' : true }); seen(); tryOn(await answer);
       }
       seen(); await pause(4000);
     } catch (e) { console.error('hall presents error:', e); } finally { unpacking = false; seen(); if (again) { again = false; unpack(); } }
@@ -1343,7 +1349,7 @@
     if (!moving) picnic.update(dt, Date.now());
     water.update(now); monster.update(now); blots.update(now);
     if (!moving && H.steps) H.steps.walks(actors.me, world.walk());
-    if (hidden) { activity.update(); stay.update(); if (atelier.covers) atelier.update(dt); guide.update(dt); return; }
+    if (hidden) { activity.update(); stay.update(); tips.update(); if (atelier.covers) atelier.update(dt); guide.update(dt); return; }
     // A phone may take the graphics away from a page in the background. three.js
     // draws everything anew once they are back; if that never happens, say so.
     if (world.renderer.getContext().isContextLost()) { if ((dark += dt) > 6 && dark - dt <= 6) fail('hallLoadFailed'); return; }
@@ -1355,7 +1361,7 @@
     if (atelier.camera) atelier.camera(!moving && room.kind !== 'gallery' && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, m.walking || m.path ? 'walk' : eating || m.hop || m.petting || garden.pouring ? 'busy' : null);
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, near: toTell() != null, walking: m.walking, dance: dance.on }); }
     if (seeker) seeker.update(); first.update(dt);
-    book.update(dt); treasure.update(dt); lane.update(dt); village.update(dt); activity.update(); stay.update(); talk.update(); if (!moving) { favours.update(dt); draw.update(dt); }
+    book.update(dt); treasure.update(dt); lane.update(dt); village.update(dt); activity.update(); stay.update(); tips.update(); talk.update(); if (!moving) { favours.update(dt); draw.update(dt); }
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.
   function ahead(d) { const m = actors.me, c = world.camera.position; return Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), H.util.heading(c.x, c.z, m.x, m.z))) < 1.4; }
@@ -1364,7 +1370,7 @@
     const m = actors.me, art = gazing(), open = anyOpen();
     // What comes by itself waits until I have been shown around, and then a moment longer.
     if (guide.on) { if (showAt) showAt = Math.max(showAt, performance.now() + 2500); }
-    else if (!open && !arranging() && !activity.resting && (quiet.length || showAt) && !document.querySelector('.modal-overlay.open')) {
+    else if (!open && !arranging() && !activity.resting && !tips.resting && (quiet.length || showAt) && !document.querySelector('.modal-overlay.open')) {
       if (quiet.length) quiet.shift()();
       if (showAt && performance.now() > showAt && !inVillage()) {         // (in the village there is nowhere to sow before one has a lot)
         const late = performance.now() > showAt + 3000, may = guest() && m.still > 1 && !m.hop && !m.seat && !m.petting && !garden.holding, sow = garden.on; showAt = 0;

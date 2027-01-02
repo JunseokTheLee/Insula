@@ -383,7 +383,7 @@
       if (!work || work.saving) return; settle(); const it = itemOf(key); if (!it || (left(key) < 1 && !(trying && mayTry(key)))) return;
       if (work.things.length >= Y.mostOf(work.size)) { say(tr('yardMost', { n: Y.mostOf(work.size) }), 6); return; }
       const t = P.first(draft(), key, planted); if (!t) { say(P.first(draft(), key, planted, true) ? tr('yardNoWay') : mayClear() && planted.length && P.first(draft(), key, []) ? grownThere() : tr('atelierNoRoomFor', { name: named(key) }), 6); return; }
-      work.things = [...work.things, t]; const i = work.things.length - 1; hold(i); held.from = { x: held.at.x, y: held.at.y + 0.55, z: held.at.z }; if (held.root) held.root.position.y += 0.55; fill(); tell(); fly(i, t); play('sit', 0.8);
+      if (left(key) < 1 && H.tipsData) H.tipsData.did('tryout'); work.things = [...work.things, t]; const i = work.things.length - 1; hold(i); held.from = { x: held.at.x, y: held.at.y + 0.55, z: held.at.z }; if (held.root) held.root.position.y += 0.55; fill(); tell(); fly(i, t); play('sit', 0.8);
     }
     function turnIt() {
       if (work) settle(); const i = work ? work.sel : -1, t = work && work.things[i]; if (!t || work.saving) return;

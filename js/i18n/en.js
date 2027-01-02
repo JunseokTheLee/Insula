@@ -383,6 +383,14 @@ const T = {
   hallPanelHere: 'You are here', hallPanelHereShort: 'Here', hallPanelAlone: 'Looking around on your own', hallPanelTogether: '{n} people here together', hallPanelSignIn: 'Sign up · Sign in',
   hallPanelFlowers: 'Flowers received so far', hallPanelFlowersN: '{n}', hallPanelRooms: 'Rooms', hallPanelWorks: 'Artworks: {n}', hallPanelHome: 'Weavo home', hallPanelArtworks: 'Browse artworks', hallPanelSnack: '{name}, you have {n}',
   // What I do in the hall adds up (js/hall-activity.js). Never a task, never a hurry: see there.
+  // The tip of the day (js/hall-tips.js). The tips themselves are in js/hall-tips-plan.js.
+  tipsMenu: 'All the tips', tipsDay: 'Tip of the day', tipsOne: 'How it works', tipsTitle: 'Things you can do here', tipsSub: 'Press whatever makes you curious',
+  tipsOk: 'Got it', tipsGo: 'Try it', tipsBack: 'Back to the list', tipsDone: 'Tried it', tipsDaily: 'Show me one a day',
+  tipsMute: 'No more tips by themselves', tipsMuted: 'They will not come by themselves any more. You find them in the menu, under “All the tips”',
+  tipsCannot: 'You cannot go there right now. Please try again in a moment', tipsLotFull: 'There is no empty lot just now. You can build when a new village opens',
+  tipsTentHere: 'Press the tent', tipsBedHere: 'Press the bed or the hammock', tipsNoTent: 'You have no tent yet. Get one from the furniture, put it up, and press it', tipsNoBed: 'You have no bed yet. Get one from the furniture, put it up, and press it',
+  tipsBlot: 'Little blots turn up now and then. Take a stroll and look for them', tipsMonster: 'All is quiet now. It comes up about twice a day: take a squirter then', tipsPicnic: 'Make a lunch at the workshop first',
+  tipsAdopt: 'If you like this one, press “Who is this cat?”', tipsFolk: 'No villager is close by just now. You can meet them in the garden and the village', tipsCommonsFull: 'There is no empty place just now. You can put something up when one is free',
   activityTitle: 'My activity', activityLine: 'My activity: {level}', activityNext: 'To the next present: {n}', activityOk: 'Lovely',
   activityLevel1: 'Sprout', activityLevel2: 'Leaf', activityLevel3: 'Bud', activityLevel4: 'Flower', activityLevel5: 'Tree', activityLevel6: 'Great tree', activityLevelMore: 'Great tree {n}',
   activityText: 'Your time here adds up little by little. Each time you grow, there are {n} picture fruits for you.', activityNote: 'Only you can see this. Take your time: it never goes down.',

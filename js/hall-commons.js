@@ -110,7 +110,7 @@
     }
     async function put(n, key) {
       const old = at(n); if (busy || (old && old.key === key)) return;
-      if (await change(() => D.give(room.village, n, key), n)) { sound.play('gift', 0.8); say(tr('commonsThanks'), 6); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); }
+      if (await change(() => D.give(room.village, n, key), n)) { if (H.tipsData) H.tipsData.did('commons'); sound.play('gift', 0.8); say(tr('commonsThanks'), 6); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); }
     }
     async function takeBack(n) { const old = at(n); if (busy || !old) return; if (await change(() => D.back(room.village, n), n)) { sound.play('pop'); say(tr('commonsTaken', { thing: named(old.key) }), 6); } }
     // Taken back and given away for half its price, in one go. Refused after that, it lies among my things.

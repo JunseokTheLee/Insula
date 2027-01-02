@@ -66,7 +66,7 @@
     // ==================== one is caught ====================
     // (js/hall-blot-data.js tells of them one after another, and again when no answer has come.)
     function won(e) {
-      const who = account; play('gift', 0.8); play('point', 1, 0.05); if (!h.member()) { ui.caught({ kind: e.kind, fruits: null, reason: 'guest' }); return; } if (rules.daily <= 0) { ui.caught({ kind: e.kind, fruits: null, reason: null }); return; }
+      if (H.tipsData) H.tipsData.did('blot'); const who = account; play('gift', 0.8); play('point', 1, 0.05); if (!h.member()) { ui.caught({ kind: e.kind, fruits: null, reason: 'guest' }); return; } if (rules.daily <= 0) { ui.caught({ kind: e.kind, fruits: null, reason: null }); return; }
       if (performance.now() < full) { ui.caught({ kind: e.kind, fruits: 0, reason: 'daily' }); return; }
       D.catch1({ zone: e.zone, lane: e.lane, turn: e.turn }).then(r => {
         if (who !== account) return; if (r.have != null) h.fruits(r.have); if (r.reason === 'daily') full = performance.now() + AGAIN;

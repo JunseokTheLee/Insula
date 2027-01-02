@@ -96,7 +96,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onStory = null, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onDraw = null, onShown = null, onGuests = null, monster = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onStory = null, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onDraw = null, onShown = null, onGuests = null, onTips = null, monster = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -126,6 +126,7 @@
       if (onShown) doing.append(toggle('photoShown', 'people', onShown));
       if (onGuests) doing.append(toggle('guestsShown', 'sprout', onGuests, tr('guestsShownNote'))); if (monster) doing.append(monster);
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
+      if (onTips) doing.append(button({ cls: 'h-btn hallp-tips', icon: 'sparkle', text: tr('tipsMenu') }, chosen(onTips)));       // what one can do here (js/hall-tips.js)
       if (onStory) doing.append(button({ cls: 'h-btn hallp-story', icon: 'heart', text: tr('hallStoryName') }, chosen(onStory)));       // what this place is, once more (js/hall-guide.js)
       side.append(doing); const mine = activity && activity(chosen); if (mine) side.append(mine); H.ui.sheet(el);
 

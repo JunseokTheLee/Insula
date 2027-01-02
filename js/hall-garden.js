@@ -271,7 +271,7 @@
         if (r && r.ok) {
           take(r.paint || { ...paint, works: [], colors: [], full: false }); first = false; told = false;
           // Told by the plant that got the paint, not by the one I pressed: after a lost answer it can be the one before.
-          const had = r.plant && list.find(p => p.id === r.plant.id && p.stage >= p.max), again = r.gave ? r.gave === 'fruits' : !!had; if (again && F) { if (F.again) F.again(r.plant); else F.load(true); }
+          const had = r.plant && list.find(p => p.id === r.plant.id && p.stage >= p.max), again = r.gave ? r.gave === 'fruits' : !!had; if (had || r.gave === 'posy' || r.gave === 'fruits') { if (H.tipsData) H.tipsData.did('tend'); } if (again && F) { if (F.again) F.again(r.plant); else F.load(true); }
           if (here === turn && !r.plant) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } wear(); }
           else if (here === turn && (r.gave === 'posy' || (had && r.plant.tended > had.tended))) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say((H.gardenUi.words.poured || H.gardenUi.words.bloomed)(r.plant, again ? 'fruits' : 'posy', r.twice), 6); } }
           else if (here === turn && again) { const s = whereIs(r.plant); if (life) life.burst({ x: s.x, y: 0.12, z: s.z, colors, kind: 'grow' }); wear(); actors.gesture(null, 'cheer'); say(tr('gardenFruitAgain'), 6); }
@@ -335,7 +335,7 @@
     async function lift(p) {
       const here = turn, r = await D.pot(p.id);
       if (!r.ok) { if (r.reason === 'notmine') zoneAnew(); return tr({ full: 'gardenPotFull', notmine: 'gardenPotMoved', off: 'gardenPotOff', signin: 'gardenPotOff' }[r.reason] || 'gardenPotFailed'); }
-      mineNow = null; tour = null; if (F && F.lifted) F.lifted(p.id); if (here !== turn) return ''; net().act({ type: 'pot', zone: p.zone, plot: p.plot, plant: p.id });
+      if (H.tipsData) H.tipsData.did('pot'); mineNow = null; tour = null; if (F && F.lifted) F.lifted(p.id); if (here !== turn) return ''; net().act({ type: 'pot', zone: p.zone, plot: p.plot, plant: p.id });
       if (card && card.plant.id === p.id) ui.card(null); off(p.id); show(); if (!actors.me.seat && !actors.me.path) actors.gesture(null, 'cheer'); say(tr('gardenPotted'), 6); return '';
     }
     async function zoneAnew() { const here = turn, z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } }

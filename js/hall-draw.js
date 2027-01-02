@@ -211,7 +211,7 @@
     // quiet(): nobody waits for it any more.
     async function complete(text, quiet = () => false) {
       const r = await Promise.resolve(D().finish(text)).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); if (!r.ok || !r.drawing) { if (!quiet()) flash(tr(NOT[r.reason] || 'drawNotFinished', { n: (own && own.r.keep) || settings.drawKeep || 100 })); return null; }
-      const d = { ...r.drawing, ink: r.drawing.ink || text, mine: true }; edits++; if (own) own.r = { ...own.r, draft: null, drawings: [d, ...own.r.drawings.filter(k => k.id !== d.id)] }; return d;
+      const d = { ...r.drawing, ink: r.drawing.ink || text, mine: true }; edits++; if (H.tipsData) H.tipsData.did('draw'); if (own) own.r = { ...own.r, draft: null, drawings: [d, ...own.r.drawings.filter(k => k.id !== d.id)] }; return d;
     }
     // signal: aborted when it took too long and drawing goes on. The sheet may be gone by then as well, and another one open.
     async function finish(one, strokes, signal) {
